@@ -1,0 +1,368 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { api } from "../lib/api";
+import { isWebDemo } from "../lib/mode";
+
+interface Structured { title: string; company: string; required_skills: string[]; bonus_skills: string[]; salary: string; location: string; deadline: string }
+interface Jd { id: string; structured: Structured }
+interface Match { claimed_score: number; verified_score: number; missing: string[]; verified_detail: { skill: string; level: string }[] }
+interface App { id: string; jd_id: string; stage: string; note: string; title: string }
+interface PoolJob {
+  id: string; source: string; source_label: string; region: string; source_url: string; company: string; title: string;
+  location: string; salary: string; tags: string[]; posted_at: string | null; fetched_at: string;
+}
+interface SourceMeta { id: string; label: string; home: string; region: string }
+interface BlockedMeta { id: string; label: string; home: string; reason: string }
+interface CrawlStatus { source: string; label: string; home: string; region: string; ok: boolean; count: number; error: string }
+
+const STAGES = [
+  { id: "want", label: "想投" },
+  { id: "applied", label: "已投" },
+  { id: "interview", label: "面试中" },
+  { id: "offer", label: "Offer" },
+  { id: "rejected", label: "挂了" },
+];
+const SOURCE_TINT: Record<string, string> = {
+  tencent: "bg-accent/10 text-accent",
+  alibaba: "bg-warn/10 text-warn",
+  netease: "bg-seal/10 text-seal",
+  shixiseng: "bg-held/10 text-held",
+  remotive: "bg-grape/10 text-grape",
+  remoteok: "bg-info/10 text-info",
+  jobicy: "bg-ink/10 text-ink",
+  hn: "bg-muted/15 text-muted",
+};
+
+export default function RadarPage() {
+  const { id } = useParams();
+  const [raw, setRaw] = useState("");
+  const [jds, setJds] = useState<Jd[]>([]);
+  const [sel, setSel] = useState<string>("");
+  const [match, setMatch] = useState<Match | null>(null);
+  const [apps, setApps] = useState<App[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState<string>("");
+
+  const [pool, setPool] = useState<PoolJob[]>([]);
+  const [sources, setSources] = useState<SourceMeta[]>([]);
+  const [blocked, setBlocked] = useState<BlockedMeta[]>([]);
+  const [hint, setHint] = useState<BlockedMeta | null>(null);
+  const [poolTotal, setPoolTotal] = useState(0);
+  const [snapshotAt, setSnapshotAt] = useState("");
+  const [query, setQuery] = useState("ai llm agent");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [crawling, setCrawling] = useState(false);
+  const [statuses, setStatuses] = useState<CrawlStatus[]>([]);
+  const [crawlNote, setCrawlNote] = useState("");
+  const [poolSource, setPoolSource] = useState("");
+  const [poolRegion, setPoolRegion] = useState("");
+  const [poolQ, setPoolQ] = useState("");
+  const [adopting, setAdopting] = useState("");
+  const pasteRef = useRef<HTMLTextAreaElement>(null);
+
+  const loadJds = async () => { setJds(await api.get<Jd[]>(`/profiles/${id}/jds`)); };
+  const loadApps = async () => { setApps(await api.get<App[]>(`/profiles/${id}/applications`)); };
+  const loadPool = async () => {
+    const r = await api.get<{ sources: SourceMeta[]; blocked: BlockedMeta[]; total: number; jobs: PoolJob[]; snapshot_at?: string }>("/jd-pool");
+    setSources(r.sources); setBlocked(r.blocked || []); setPool(r.jobs); setPoolTotal(r.total);
+    setSnapshotAt(r.snapshot_at || "");
+    setPicked((p) => (p.size ? p : new Set(r.sources.filter((s) => s.region === "cn").map((s) => s.id))));
+  };
+  useEffect(() => { loadJds(); loadApps(); loadPool(); }, [id]);
+
+  const extract = async () => {
+    if (!raw.trim()) return;
+    setBusy(true);
+    try {
+      const r = await api.post<{ jd_id: string }>("/jds/extract", { profile_id: id, raw_text: raw });
+      setRaw(""); await loadJds(); setSel(r.jd_id);
+    } finally { setBusy(false); }
+  };
+
+  const doCrawl = async () => {
+    setCrawling(true); setCrawlNote("");
+    try {
+      const r = await api.post<{ added: number; updated: number; total: number; statuses: CrawlStatus[] }>(
+        "/jd-pool/crawl", { query, sources: [...picked] });
+      setStatuses(r.statuses);
+      setCrawlNote(`抓取完成：新增 ${r.added} 条，刷新 ${r.updated} 条，池内共 ${r.total} 条。`);
+      await loadPool();
+    } catch (e) {
+      setCrawlNote(`抓取失败：${(e as Error).message}`);
+    } finally { setCrawling(false); }
+  };
+
+  const adopt = async (jid: string) => {
+    setAdopting(jid);
+    try {
+      const r = await api.post<{ jd_id: string }>(`/jd-pool/${jid}/adopt`, { profile_id: id });
+      await loadJds(); setSel(r.jd_id);
+      setCrawlNote("已采纳进个人雷达，下方可做双匹配分。");
+    } catch (e) {
+      setCrawlNote(`采纳失败：${(e as Error).message}`);
+    } finally { setAdopting(""); }
+  };
+
+  useEffect(() => {
+    if (!sel) { setMatch(null); return; }
+    api.get<Match>(`/profiles/${id}/match/${sel}`).then(setMatch);
+  }, [sel, id]);
+
+  const addToBoard = async () => {
+    if (!sel) return;
+    await api.post(`/profiles/${id}/applications`, { jd_id: sel, stage: "want" });
+    loadApps();
+  };
+  const move = async (aid: string, stage: string) => {
+    await api.patch(`/profiles/${id}/applications/${aid}`, { stage });
+    setApps((a) => a.map((x) => (x.id === aid ? { ...x, stage } : x)));
+  };
+
+  const selJd = jds.find((j) => j.id === sel);
+  const poolShown = useMemo(() => {
+    let out = pool;
+    if (poolRegion) out = out.filter((j) => j.region === poolRegion);
+    if (poolSource) out = out.filter((j) => j.source === poolSource);
+    if (poolQ.trim()) {
+      const ql = poolQ.trim().toLowerCase();
+      out = out.filter((j) => `${j.title} ${j.company} ${j.tags.join(" ")}`.toLowerCase().includes(ql));
+    }
+    return out;
+  }, [pool, poolRegion, poolSource, poolQ]);
+  const cnSources = sources.filter((s) => s.region === "cn");
+  const globalSources = sources.filter((s) => s.region !== "cn");
+  const focusPaste = () => {
+    pasteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    pasteRef.current?.focus();
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="card rise p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">全网 JD 抓取</h2>
+            <p className="mt-1 text-xs text-muted">
+              {isWebDemo
+                ? "在线演示版的 JD 池是真实抓取快照（含来源与抓取时间），不支持浏览器实时抓取；粘贴 JD 全文照常可用。实时抓取请运行本地完整版。全部数据只存你的浏览器。"
+                : "国内直连腾讯 / 阿里 / 网易 / 实习僧公开接口；字节 / 美团 / 京东 / 百度 / 华为 / 小米 / 拼多多 / 快手 / 滴滴与 Boss直聘 / 智联 / 前程无忧 / 猎聘 / 拉勾需登录或风控，点带锁芯片看原因并粘贴导入。海外：Remotive / Remote OK / Jobicy / HN。全部只读公开页，不登录、不存 Cookie 到云端。"}
+            </p>
+          </div>
+          {isWebDemo ? (
+            <span className="rounded-full border border-line bg-bg px-3 py-1 text-[11px] font-medium text-muted">
+              快照{snapshotAt ? ` · 抓取于 ${snapshotAt.slice(0, 10)}` : ""} · 实时抓取见本地完整版
+            </span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="关键词，空格分隔（如 ai llm agent）"
+                className="input w-64" />
+              <button onClick={doCrawl} disabled={crawling || picked.size === 0} className="btn-primary text-xs">
+                {crawling ? "抓取中…" : "开始抓取"}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="mt-3 space-y-1.5">
+          {[{ name: "国内", list: cnSources }, { name: "海外", list: globalSources }].map((g) => (
+            <div key={g.name} className="flex flex-wrap items-center gap-1.5">
+              <span className="w-8 shrink-0 text-[11px] font-medium text-muted">{g.name}</span>
+              {g.list.map((s) => (
+                <button key={s.id} onClick={() => setPicked((p) => { const n = new Set(p); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${picked.has(s.id) ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
+                  {s.label}
+                </button>
+              ))}
+              {g.name === "国内" && blocked.map((b) => (
+                <button key={b.id} onClick={() => setHint(hint?.id === b.id ? null : b)} title={b.reason}
+                  className={`inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-[11px] font-medium transition ${hint?.id === b.id ? "border-warn bg-warn/10 text-warn" : "border-line bg-surface text-muted hover:border-warn/60 hover:text-ink"}`}>
+                  <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.4">
+                    <rect x="2.2" y="5.2" width="7.6" height="5" rx="1.2" /><path d="M4 5.2V3.6a2 2 0 0 1 4 0v1.6" />
+                  </svg>
+                  {b.label}
+                </button>
+              ))}
+              {g.name === "国内" && (
+                <span className="ml-auto text-[11px] text-muted">池内 {poolTotal} 条 · {isWebDemo ? "仅存你的浏览器" : "仅存本地 SQLite"}</span>
+              )}
+            </div>
+          ))}
+        </div>
+        {hint ? (
+          <div className="mt-3 rounded-xl border border-warn/30 bg-warn/5 px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-warn">{hint.label}</span>
+              <span className="text-[11px] text-muted">{hint.reason}</span>
+              <a href={hint.home} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline">官网 ↗</a>
+              <button onClick={focusPaste} className="btn-soft ml-auto text-[11px]">粘贴导入 →</button>
+              <button onClick={() => setHint(null)} className="rounded-full px-1.5 text-[11px] text-muted transition hover:text-ink" aria-label="关闭">×</button>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              在该站打开岗位、复制 JD 全文，用下方「粘贴 JD」一样进雷达做双匹配——能公开拿的才拿，拿不到的诚实降级。
+            </p>
+          </div>
+        ) : (
+          <p className="mt-2 text-[11px] text-muted">
+            带锁芯片 = 需登录 / 风控站点（{blocked.length} 家）：点芯片看实测受限原因，粘贴 JD 全文同等进雷达。
+          </p>
+        )}
+        {statuses.length > 0 && (
+          <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+            {statuses.map((s) => (
+              <div key={s.source} className={`rounded-xl border px-3 py-2 text-[11px] ${s.ok ? "border-held/30 bg-held/5" : "border-seal/30 bg-seal/5"}`}>
+                <div className="flex items-center justify-between font-medium">
+                  <a href={s.home} target="_blank" rel="noreferrer" className="hover:underline">{s.label}</a>
+                  <span className={s.ok ? "text-held" : "text-seal"}>{s.ok ? `${s.count} 条` : "失败"}</span>
+                </div>
+                {!s.ok && <div className="mt-0.5 break-all text-seal/80">{s.error}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+        {crawlNote && <p className="mt-2 text-xs text-accent">{crawlNote}</p>}
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line/50 px-4 py-3">
+          <span className="text-sm font-semibold">抓取池</span>
+          <div className="seg">
+            {[{ id: "", label: "全部" }, { id: "cn", label: "国内" }, { id: "global", label: "海外" }].map((r) => (
+              <button key={r.id} onClick={() => { setPoolRegion(r.id); setPoolSource(""); }}
+                className={`seg-item ${poolRegion === r.id ? "active" : ""}`}>{r.label}</button>
+            ))}
+          </div>
+          <select value={poolSource} onChange={(e) => setPoolSource(e.target.value)} className="input w-auto py-1.5 text-xs">
+            <option value="">全部来源</option>
+            {sources.filter((s) => !poolRegion || s.region === poolRegion).map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+          <input value={poolQ} onChange={(e) => setPoolQ(e.target.value)} placeholder="过滤岗位 / 公司 / 标签…" className="input max-w-56 flex-1" />
+          <span className="ml-auto text-xs text-muted">{poolShown.length} 条</span>
+        </div>
+        <div className="max-h-[46vh] overflow-auto">
+          <table className="w-full min-w-[900px] border-collapse text-left text-xs">
+            <thead className="sticky top-0 z-10 bg-surface/95 backdrop-blur">
+              <tr className="border-b border-line/60 text-[11px] text-muted">
+                <th className="px-4 py-2.5 font-medium">来源</th>
+                <th className="px-4 py-2.5 font-medium">公司</th>
+                <th className="px-4 py-2.5 font-medium">岗位</th>
+                <th className="px-4 py-2.5 font-medium">地点</th>
+                <th className="px-4 py-2.5 font-medium">薪资</th>
+                <th className="px-4 py-2.5 font-medium">标签</th>
+                <th className="px-4 py-2.5 font-medium">发布</th>
+                <th className="px-4 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {poolShown.map((j) => (
+                <tr key={j.id} className="border-b border-line/40 transition last:border-0 hover:bg-bg/70">
+                  <td className="px-4 py-2.5">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${SOURCE_TINT[j.source] || "bg-bg text-muted"}`}>{j.source_label}</span>
+                  </td>
+                  <td className="px-4 py-2.5 font-medium">{j.company || "—"}</td>
+                  <td className="max-w-72 px-4 py-2.5">
+                    <a href={j.source_url} target="_blank" rel="noreferrer" className="line-clamp-2 hover:text-accent hover:underline">{j.title}</a>
+                  </td>
+                  <td className="px-4 py-2.5 text-muted">{j.location || "—"}</td>
+                  <td className="px-4 py-2.5 font-mono text-muted">{j.salary || "—"}</td>
+                  <td className="max-w-56 px-4 py-2.5">
+                    <span className="flex flex-wrap gap-1">{j.tags.slice(0, 4).map((t) => <span key={t} className="tag">{t}</span>)}</span>
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-muted">{(j.posted_at || "").slice(0, 10) || "—"}</td>
+                  <td className="px-4 py-2.5">
+                    <button onClick={() => adopt(j.id)} disabled={adopting === j.id} className="btn-soft text-[11px]">
+                      {adopting === j.id ? "采纳中…" : "采纳"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {poolShown.length === 0 && (
+                <tr><td colSpan={8} className="px-6 py-12 text-center text-sm text-muted">
+                  {pool.length === 0 ? "池是空的。点「开始抓取」从国内大厂官网与海外公开源拉一批真实 JD。" : "没有匹配的岗位，换个过滤词。"}
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_1fr]">
+        <div className="space-y-4">
+          <div className="card p-4">
+            <div className="text-sm font-semibold">粘贴 JD（Boss / 智联 / 京东…）</div>
+            <textarea ref={pasteRef} rows={6} value={raw} onChange={(e) => setRaw(e.target.value)}
+              placeholder="受限站点无法匿名抓取：在带锁芯片对应的官网打开岗位，复制 JD 全文粘贴到这里…"
+              className="input mt-2 resize-none" />
+            <button onClick={extract} disabled={busy || !raw.trim()} className="btn-primary mt-2 w-full">
+              {busy ? "提取中…" : "结构化提取"}
+            </button>
+          </div>
+          <div className="card p-4">
+            <div className="text-sm font-semibold">已解析 JD</div>
+            <div className="mt-2 space-y-1.5">
+              {jds.map((j) => (
+                <button key={j.id} onClick={() => setSel(j.id)}
+                  className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition ${sel === j.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/50 bg-bg hover:bg-surface"}`}>
+                  {j.structured.company ? `${j.structured.company} · ` : ""}{j.structured.title}
+                </button>
+              ))}
+              {jds.length === 0 && <p className="text-xs text-muted">暂无。采纳抓取池岗位，或粘贴一条 JD。</p>}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-5">
+          {selJd && (
+            <div className="card rise p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold tracking-tight">{selJd.structured.title}</h3>
+                <button onClick={addToBoard} className="btn-soft shrink-0 text-xs">+ 加入看板</button>
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-2 text-[11px] text-muted">
+                {selJd.structured.company && <span className="tag">{selJd.structured.company}</span>}
+                {selJd.structured.location && <span className="tag">{selJd.structured.location}</span>}
+                {selJd.structured.salary && <span className="tag">{selJd.structured.salary}</span>}
+                {selJd.structured.deadline && <span className="tag">截止 {selJd.structured.deadline}</span>}
+              </div>
+              <div className="mt-3 text-xs"><span className="text-muted">要求：</span>{selJd.structured.required_skills.join(" / ")}</div>
+              {selJd.structured.bonus_skills.length > 0 && <div className="mt-1 text-xs"><span className="text-muted">加分：</span>{selJd.structured.bonus_skills.join(" / ")}</div>}
+              {match && (
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-line/50 bg-bg p-4 text-center">
+                    <div className="text-xs text-muted">你以为的匹配度</div>
+                    <div className="mt-1 text-3xl font-semibold text-accent">{match.claimed_score}</div>
+                  </div>
+                  <div className="rounded-xl border border-seal/30 bg-seal/5 p-4 text-center">
+                    <div className="text-xs text-muted">实测匹配度</div>
+                    <div className="mt-1 text-3xl font-semibold text-seal">{match.verified_score}</div>
+                  </div>
+                  <div className="col-span-2 text-xs text-muted">
+                    实测缺口：{match.missing.length ? match.missing.join("、") : "无"}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {STAGES.map((s) => (
+              <div key={s.id} onDragOver={(e) => e.preventDefault()}
+                onDrop={() => { if (drag) move(drag, s.id); setDrag(""); }}
+                className="min-h-[160px] rounded-2xl border border-line/50 bg-bg/60 p-2">
+                <div className="mb-2 border-b border-line/50 pb-1.5 text-center text-xs font-semibold text-muted">{s.label}</div>
+                <div className="space-y-2">
+                  {apps.filter((a) => a.stage === s.id).map((a) => (
+                    <div key={a.id} draggable onDragStart={() => setDrag(a.id)}
+                      className="card cursor-grab p-2.5 text-xs active:cursor-grabbing">
+                      {a.title || a.jd_id}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

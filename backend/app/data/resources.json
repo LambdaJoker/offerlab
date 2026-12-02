@@ -1,0 +1,3111 @@
+[
+  {
+    "id": "r-001",
+    "title": "Python 官方教程（中文）",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/",
+    "type": "doc",
+    "skill_tags": [
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-002",
+    "title": "Python asyncio 官方文档",
+    "url": "https://docs.python.org/zh-cn/3/library/asyncio.html",
+    "type": "doc",
+    "skill_tags": [
+      "python",
+      "async"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-003",
+    "title": "Real Python: Async IO in Python",
+    "url": "https://realpython.com/async-io-python/",
+    "type": "course",
+    "skill_tags": [
+      "python",
+      "async"
+    ],
+    "quality_tier": "B",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-004",
+    "title": "FastAPI 官方文档（中文）",
+    "url": "https://fastapi.tiangolo.com/zh/",
+    "type": "doc",
+    "skill_tags": [
+      "fastapi",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-005",
+    "title": "FastAPI 官方教程: 用户指南",
+    "url": "https://fastapi.tiangolo.com/zh/tutorial/",
+    "type": "course",
+    "skill_tags": [
+      "fastapi"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-006",
+    "title": "Pydantic V2 官方文档",
+    "url": "https://docs.pydantic.dev/latest/",
+    "type": "doc",
+    "skill_tags": [
+      "fastapi",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-007",
+    "title": "SQLAlchemy 2.0 官方文档",
+    "url": "https://docs.sqlalchemy.org/en/20/",
+    "type": "doc",
+    "skill_tags": [
+      "sql",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-008",
+    "title": "SQLAlchemy 2.0 ORM 快速入门",
+    "url": "https://docs.sqlalchemy.org/en/20/orm/quickstart.html",
+    "type": "course",
+    "skill_tags": [
+      "sql",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-009",
+    "title": "httpx 官方文档",
+    "url": "https://www.python-httpx.org/",
+    "type": "doc",
+    "skill_tags": [
+      "python",
+      "async",
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-010",
+    "title": "MDN: Server-sent events",
+    "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Server-sent_events",
+    "type": "doc",
+    "skill_tags": [
+      "network",
+      "async"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-011",
+    "title": "React 官方中文文档",
+    "url": "https://zh-hans.react.dev/learn",
+    "type": "course",
+    "skill_tags": [
+      "react"
+    ],
+    "quality_tier": "A",
+    "est_hours": 8,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-012",
+    "title": "TypeScript 官方手册（中文）",
+    "url": "https://www.typescriptlang.org/zh/docs/",
+    "type": "doc",
+    "skill_tags": [
+      "typescript"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-013",
+    "title": "Tailwind CSS 官方文档",
+    "url": "https://tailwindcss.com/docs",
+    "type": "doc",
+    "skill_tags": [
+      "tailwind",
+      "react"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-014",
+    "title": "Vite 官方中文指南",
+    "url": "https://cn.vite.dev/guide/",
+    "type": "doc",
+    "skill_tags": [
+      "react",
+      "typescript"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-015",
+    "title": "Zustand 官方文档",
+    "url": "https://zustand.docs.pmnd.rs/getting-started/introduction",
+    "type": "doc",
+    "skill_tags": [
+      "react",
+      "typescript"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-016",
+    "title": "React Router 官方文档",
+    "url": "https://reactrouter.com/home",
+    "type": "doc",
+    "skill_tags": [
+      "react"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-017",
+    "title": "MDN Web 开发学习区",
+    "url": "https://developer.mozilla.org/zh-CN/docs/Learn",
+    "type": "course",
+    "skill_tags": [
+      "react",
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-018",
+    "title": "MDN: HTTP 概述",
+    "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Overview",
+    "type": "doc",
+    "skill_tags": [
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-019",
+    "title": "Git 官方书 Pro Git（中文）",
+    "url": "https://git-scm.com/book/zh/v2",
+    "type": "course",
+    "skill_tags": [
+      "git"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-020",
+    "title": "Docker 官方 Get Started",
+    "url": "https://docs.docker.com/get-started/",
+    "type": "course",
+    "skill_tags": [
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-021",
+    "title": "PostgreSQL 官方文档",
+    "url": "https://www.postgresql.org/docs/current/",
+    "type": "doc",
+    "skill_tags": [
+      "sql",
+      "postgres"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-022",
+    "title": "PostgreSQL 官方教程",
+    "url": "https://www.postgresql.org/docs/current/tutorial.html",
+    "type": "course",
+    "skill_tags": [
+      "sql",
+      "postgres"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-023",
+    "title": "SQLite 官方文档",
+    "url": "https://www.sqlite.org/docs.html",
+    "type": "doc",
+    "skill_tags": [
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-024",
+    "title": "Redis 官方文档",
+    "url": "https://redis.io/docs/latest/",
+    "type": "doc",
+    "skill_tags": [
+      "sql",
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-025",
+    "title": "man7: Linux man pages",
+    "url": "https://man7.org/linux/man-pages/",
+    "type": "doc",
+    "skill_tags": [
+      "linux",
+      "os"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-026",
+    "title": "OSTEP: Operating Systems: Three Easy Pieces（免费书）",
+    "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+    "type": "course",
+    "skill_tags": [
+      "os"
+    ],
+    "quality_tier": "A",
+    "est_hours": 20,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-027",
+    "title": "代码随想录（免费算法刷题路线）",
+    "url": "https://programmercarl.com/",
+    "type": "course",
+    "skill_tags": [
+      "algo"
+    ],
+    "quality_tier": "B",
+    "est_hours": 30,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-028",
+    "title": "LeetCode 题库",
+    "url": "https://leetcode.cn/problemset/",
+    "type": "practice",
+    "skill_tags": [
+      "algo"
+    ],
+    "quality_tier": "B",
+    "est_hours": 20,
+    "platform": "practice",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-029",
+    "title": "Harvard CS50x（免费公开课）",
+    "url": "https://cs50.harvard.edu/x/",
+    "type": "course",
+    "skill_tags": [
+      "cs-basics",
+      "algo"
+    ],
+    "quality_tier": "A",
+    "est_hours": 40,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-030",
+    "title": "System Design Primer（免费系统设计）",
+    "url": "https://github.com/donnemartin/system-design-primer",
+    "type": "course",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "B",
+    "est_hours": 15,
+    "platform": "github",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-031",
+    "title": "cppreference（C/C++ 参考）",
+    "url": "https://en.cppreference.com/w/",
+    "type": "doc",
+    "skill_tags": [
+      "cpp"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-032",
+    "title": "Learn C++（免费教程）",
+    "url": "https://www.learncpp.com/",
+    "type": "course",
+    "skill_tags": [
+      "cpp"
+    ],
+    "quality_tier": "B",
+    "est_hours": 20,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-033",
+    "title": "FreeRTOS 官方免费书",
+    "url": "https://www.freertos.org/Documentation/RTOS_book.html",
+    "type": "course",
+    "skill_tags": [
+      "rtos",
+      "cpp"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-034",
+    "title": "Zephyr RTOS 官方文档",
+    "url": "https://docs.zephyrproject.org/latest/",
+    "type": "doc",
+    "skill_tags": [
+      "rtos"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-035",
+    "title": "fast.ai 免费深度学习课程",
+    "url": "https://course.fast.ai/",
+    "type": "course",
+    "skill_tags": [
+      "llm",
+      "embedding"
+    ],
+    "quality_tier": "A",
+    "est_hours": 30,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-036",
+    "title": "Hugging Face LLM 课程（免费）",
+    "url": "https://huggingface.co/learn/llm-course",
+    "type": "course",
+    "skill_tags": [
+      "llm",
+      "rag",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 20,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-037",
+    "title": "Hugging Face NLP 课程（免费）",
+    "url": "https://huggingface.co/learn/nlp-course",
+    "type": "course",
+    "skill_tags": [
+      "embedding",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 15,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-038",
+    "title": "Sentence-Transformers 官方文档",
+    "url": "https://sbert.net/",
+    "type": "doc",
+    "skill_tags": [
+      "embedding",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-039",
+    "title": "OpenAI: Embeddings 指南",
+    "url": "https://platform.openai.com/docs/guides/embeddings",
+    "type": "doc",
+    "skill_tags": [
+      "embedding",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-040",
+    "title": "MTEB 嵌入模型评测榜",
+    "url": "https://huggingface.co/spaces/mteb/leaderboard",
+    "type": "practice",
+    "skill_tags": [
+      "embedding",
+      "retrieval-eval"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-041",
+    "title": "Milvus 官方文档",
+    "url": "https://milvus.io/docs",
+    "type": "doc",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-042",
+    "title": "FAISS 官方 Wiki",
+    "url": "https://github.com/facebookresearch/faiss/wiki",
+    "type": "doc",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "github",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-043",
+    "title": "Chroma 官方文档",
+    "url": "https://docs.trychroma.com/",
+    "type": "doc",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-044",
+    "title": "Elasticsearch 官方参考",
+    "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html",
+    "type": "doc",
+    "skill_tags": [
+      "vector-db",
+      "retrieval-eval"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-045",
+    "title": "RAG 原始论文（Lewis et al. 2020）",
+    "url": "https://arxiv.org/abs/2005.11401",
+    "type": "doc",
+    "skill_tags": [
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-046",
+    "title": "RAG 综述论文（Gao et al. 2023）",
+    "url": "https://arxiv.org/abs/2312.10997",
+    "type": "doc",
+    "skill_tags": [
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-047",
+    "title": "LlamaIndex 官方文档",
+    "url": "https://docs.llamaindex.ai/en/stable/",
+    "type": "doc",
+    "skill_tags": [
+      "rag",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-048",
+    "title": "RAGAS: RAG 评估框架文档",
+    "url": "https://docs.ragas.io/",
+    "type": "doc",
+    "skill_tags": [
+      "retrieval-eval",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-049",
+    "title": "BEIR 检索评测基准",
+    "url": "https://github.com/beir-cellar/beir",
+    "type": "practice",
+    "skill_tags": [
+      "retrieval-eval"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "github",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-050",
+    "title": "Cohere Rerank 文档",
+    "url": "https://docs.cohere.com/docs/rerank",
+    "type": "doc",
+    "skill_tags": [
+      "rerank",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-051",
+    "title": "FlagEmbedding / BGE Reranker",
+    "url": "https://github.com/FlagOpen/FlagEmbedding",
+    "type": "doc",
+    "skill_tags": [
+      "rerank",
+      "embedding"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "github",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-052",
+    "title": "LangChain 官方文档",
+    "url": "https://python.langchain.com/docs/introduction/",
+    "type": "doc",
+    "skill_tags": [
+      "langchain",
+      "agent",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-053",
+    "title": "LangGraph 官方文档",
+    "url": "https://langchain-ai.github.io/langgraph/",
+    "type": "doc",
+    "skill_tags": [
+      "langchain",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-054",
+    "title": "Anthropic: Building Effective Agents",
+    "url": "https://www.anthropic.com/research/building-effective-agents",
+    "type": "doc",
+    "skill_tags": [
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-055",
+    "title": "OpenAI: Function Calling 指南",
+    "url": "https://platform.openai.com/docs/guides/function-calling",
+    "type": "doc",
+    "skill_tags": [
+      "tool-calling",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-056",
+    "title": "OpenAI: Agents 指南",
+    "url": "https://platform.openai.com/docs/guides/agents",
+    "type": "doc",
+    "skill_tags": [
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-057",
+    "title": "OpenAI Evals 框架",
+    "url": "https://github.com/openai/evals",
+    "type": "practice",
+    "skill_tags": [
+      "retrieval-eval",
+      "llm"
+    ],
+    "quality_tier": "B",
+    "est_hours": 3,
+    "platform": "github",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-058",
+    "title": "Prompt Engineering Guide（中文）",
+    "url": "https://www.promptingguide.ai/zh",
+    "type": "course",
+    "skill_tags": [
+      "prompt"
+    ],
+    "quality_tier": "B",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-059",
+    "title": "OpenAI: Prompt Engineering 指南",
+    "url": "https://platform.openai.com/docs/guides/prompt-engineering",
+    "type": "doc",
+    "skill_tags": [
+      "prompt"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-060",
+    "title": "Anthropic: Prompt Engineering 概述",
+    "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview",
+    "type": "doc",
+    "skill_tags": [
+      "prompt"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-061",
+    "title": "阿里百炼 Model Studio 文档",
+    "url": "https://help.aliyun.com/zh/model-studio/",
+    "type": "doc",
+    "skill_tags": [
+      "llm",
+      "prompt"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-062",
+    "title": "百炼 OpenAI 兼容接口说明",
+    "url": "https://help.aliyun.com/zh/model-studio/developer-reference/compatibility-of-openai-with-dashscope",
+    "type": "doc",
+    "skill_tags": [
+      "llm",
+      "fastapi"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-063",
+    "title": "Qwen 官方 GitHub / 技术报告",
+    "url": "https://github.com/QwenLM/Qwen",
+    "type": "doc",
+    "skill_tags": [
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "github",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-064",
+    "title": "JSON Resume 开放标准",
+    "url": "https://jsonresume.org/",
+    "type": "doc",
+    "skill_tags": [
+      "resume"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-065",
+    "title": "The Muse: STAR 面试法",
+    "url": "https://www.themuse.com/advice/star-interview-method",
+    "type": "doc",
+    "skill_tags": [
+      "star",
+      "behavioral"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-066",
+    "title": "牛客网面经/题库",
+    "url": "https://www.nowcoder.com/",
+    "type": "practice",
+    "skill_tags": [
+      "interview",
+      "behavioral"
+    ],
+    "quality_tier": "B",
+    "est_hours": 5,
+    "platform": "practice",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-067",
+    "title": "B站检索: RAG 实战教程",
+    "url": "https://search.bilibili.com/all?keyword=RAG%20%E5%AE%9E%E6%88%98",
+    "type": "video-search",
+    "skill_tags": [
+      "rag"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-068",
+    "title": "B站检索: 向量数据库入门",
+    "url": "https://search.bilibili.com/all?keyword=%E5%90%91%E9%87%8F%E6%95%B0%E6%8D%AE%E5%BA%93",
+    "type": "video-search",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-069",
+    "title": "B站检索: Transformer 详解",
+    "url": "https://search.bilibili.com/all?keyword=Transformer%20%E8%AF%A6%E8%A7%A3",
+    "type": "video-search",
+    "skill_tags": [
+      "llm",
+      "embedding"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-070",
+    "title": "B站检索: LangChain 入门",
+    "url": "https://search.bilibili.com/all?keyword=LangChain%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "langchain",
+      "agent"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-071",
+    "title": "B站检索: Agent 开发实战",
+    "url": "https://search.bilibili.com/all?keyword=Agent%20%E5%BC%80%E5%8F%91",
+    "type": "video-search",
+    "skill_tags": [
+      "agent",
+      "tool-calling"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-072",
+    "title": "B站检索: Prompt 工程",
+    "url": "https://search.bilibili.com/all?keyword=Prompt%20%E5%B7%A5%E7%A8%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "prompt"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-073",
+    "title": "B站检索: FastAPI 教程",
+    "url": "https://search.bilibili.com/all?keyword=FastAPI%20%E6%95%99%E7%A8%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "fastapi",
+      "python"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-074",
+    "title": "B站检索: Python 异步编程",
+    "url": "https://search.bilibili.com/all?keyword=Python%20%E5%BC%82%E6%AD%A5",
+    "type": "video-search",
+    "skill_tags": [
+      "python",
+      "async"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-075",
+    "title": "B站检索: React 入门",
+    "url": "https://search.bilibili.com/all?keyword=React%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "react"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-076",
+    "title": "B站检索: TypeScript 教程",
+    "url": "https://search.bilibili.com/all?keyword=TypeScript%20%E6%95%99%E7%A8%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "typescript"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-077",
+    "title": "B站检索: Tailwind CSS",
+    "url": "https://search.bilibili.com/all?keyword=Tailwind%20CSS",
+    "type": "video-search",
+    "skill_tags": [
+      "tailwind"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-078",
+    "title": "B站检索: Docker 入门",
+    "url": "https://search.bilibili.com/all?keyword=Docker%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "docker"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-079",
+    "title": "B站检索: Git 教程",
+    "url": "https://search.bilibili.com/all?keyword=Git%20%E6%95%99%E7%A8%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "git"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-080",
+    "title": "B站检索: PostgreSQL 教程",
+    "url": "https://search.bilibili.com/all?keyword=PostgreSQL%20%E6%95%99%E7%A8%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "postgres",
+      "sql"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-081",
+    "title": "B站检索: 操作系统面试",
+    "url": "https://search.bilibili.com/all?keyword=%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%20%E9%9D%A2%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "os",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-082",
+    "title": "B站检索: 计算机网络面试",
+    "url": "https://search.bilibili.com/all?keyword=%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%BD%91%E7%BB%9C%20%E9%9D%A2%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "network",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-083",
+    "title": "B站检索: 算法面试刷题",
+    "url": "https://search.bilibili.com/all?keyword=%E7%AE%97%E6%B3%95%20%E9%9D%A2%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "algo",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-084",
+    "title": "B站检索: 嵌入式面试",
+    "url": "https://search.bilibili.com/all?keyword=%E5%B5%8C%E5%85%A5%E5%BC%8F%20%E9%9D%A2%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "cpp",
+      "rtos",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-085",
+    "title": "B站检索: C++ 面试八股",
+    "url": "https://search.bilibili.com/all?keyword=C%2B%2B%20%E9%9D%A2%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "cpp",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-086",
+    "title": "B站检索: 大模型面试",
+    "url": "https://search.bilibili.com/all?keyword=%E5%A4%A7%E6%A8%A1%E5%9E%8B%20%E9%9D%A2%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "llm",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-087",
+    "title": "B站检索: 简历写法",
+    "url": "https://search.bilibili.com/all?keyword=%E7%AE%80%E5%8E%86%20%E5%86%99%E6%B3%95",
+    "type": "video-search",
+    "skill_tags": [
+      "resume"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-088",
+    "title": "B站检索: 面试自我介绍",
+    "url": "https://search.bilibili.com/all?keyword=%E9%9D%A2%E8%AF%95%20%E8%87%AA%E6%88%91%E4%BB%8B%E7%BB%8D",
+    "type": "video-search",
+    "skill_tags": [
+      "behavioral",
+      "interview"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-089",
+    "title": "B站检索: STAR 法则",
+    "url": "https://search.bilibili.com/all?keyword=STAR%20%E6%B3%95%E5%88%99",
+    "type": "video-search",
+    "skill_tags": [
+      "star",
+      "behavioral"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-090",
+    "title": "B站检索: 系统设计入门",
+    "url": "https://search.bilibili.com/all?keyword=%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-091",
+    "title": "B站检索: rerank 重排序",
+    "url": "https://search.bilibili.com/all?keyword=rerank%20%E9%87%8D%E6%8E%92%E5%BA%8F",
+    "type": "video-search",
+    "skill_tags": [
+      "rerank",
+      "rag"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-092",
+    "title": "B站检索: 检索评估 Recall MRR",
+    "url": "https://search.bilibili.com/all?keyword=%E6%A3%80%E7%B4%A2%E8%AF%84%E4%BC%B0%20Recall",
+    "type": "video-search",
+    "skill_tags": [
+      "retrieval-eval"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-093",
+    "title": "B站检索: Embedding 模型选型",
+    "url": "https://search.bilibili.com/all?keyword=Embedding%20%E6%A8%A1%E5%9E%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "embedding"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-094",
+    "title": "B站检索: chunk 切分策略",
+    "url": "https://search.bilibili.com/all?keyword=chunk%20%E5%88%87%E5%88%86",
+    "type": "video-search",
+    "skill_tags": [
+      "rag"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-095",
+    "title": "B站检索: 幻觉 拒答 大模型",
+    "url": "https://search.bilibili.com/all?keyword=%E5%A4%A7%E6%A8%A1%E5%9E%8B%20%E5%B9%BB%E8%A7%89",
+    "type": "video-search",
+    "skill_tags": [
+      "llm",
+      "rag"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-096",
+    "title": "B站检索: tool calling 函数调用",
+    "url": "https://search.bilibili.com/all?keyword=tool%20calling",
+    "type": "video-search",
+    "skill_tags": [
+      "tool-calling",
+      "agent"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-097",
+    "title": "B站检索: Linux 命令入门",
+    "url": "https://search.bilibili.com/all?keyword=Linux%20%E5%91%BD%E4%BB%A4",
+    "type": "video-search",
+    "skill_tags": [
+      "linux"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-098",
+    "title": "B站检索: SQL 入门",
+    "url": "https://search.bilibili.com/all?keyword=SQL%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "sql"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-099",
+    "title": "B站检索: Redis 入门",
+    "url": "https://search.bilibili.com/all?keyword=Redis%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "sql",
+      "network"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-100",
+    "title": "B站检索: FreeRTOS 教程",
+    "url": "https://search.bilibili.com/all?keyword=FreeRTOS%20%E6%95%99%E7%A8%8B",
+    "type": "video-search",
+    "skill_tags": [
+      "rtos"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-101",
+    "title": "MIT 6.S081 操作系统实验（免费）",
+    "url": "https://pdos.csail.mit.edu/6.828/2023/xv6.html",
+    "type": "course",
+    "skill_tags": [
+      "os",
+      "cpp"
+    ],
+    "quality_tier": "A",
+    "est_hours": 30,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-102",
+    "title": "CSAPP 实验官网（免费 labs）",
+    "url": "https://csapp.cs.cmu.edu/3e/labs.html",
+    "type": "practice",
+    "skill_tags": [
+      "os",
+      "cs-basics"
+    ],
+    "quality_tier": "A",
+    "est_hours": 20,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-103",
+    "title": "The Missing Semester of Your CS Education（MIT 免费）",
+    "url": "https://missing.csail.mit.edu/",
+    "type": "course",
+    "skill_tags": [
+      "git",
+      "linux",
+      "cs-basics"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-104",
+    "title": "Roadmap.sh: Backend 路线",
+    "url": "https://roadmap.sh/backend",
+    "type": "doc",
+    "skill_tags": [
+      "cs-basics",
+      "system-design"
+    ],
+    "quality_tier": "B",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-105",
+    "title": "Roadmap.sh: AI / Data Scientist 路线",
+    "url": "https://roadmap.sh/ai-data-scientist",
+    "type": "doc",
+    "skill_tags": [
+      "llm",
+      "cs-basics"
+    ],
+    "quality_tier": "B",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-106",
+    "title": "Full Stack Open（赫尔辛基大学免费）",
+    "url": "https://fullstackopen.com/zh/",
+    "type": "course",
+    "skill_tags": [
+      "react",
+      "typescript",
+      "node"
+    ],
+    "quality_tier": "A",
+    "est_hours": 40,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-107",
+    "title": "Node.js 官方文档",
+    "url": "https://nodejs.org/docs/latest/api/",
+    "type": "doc",
+    "skill_tags": [
+      "node"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-108",
+    "title": "Express 官方文档",
+    "url": "https://expressjs.com/",
+    "type": "doc",
+    "skill_tags": [
+      "node"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-109",
+    "title": "MongoDB 官方文档",
+    "url": "https://www.mongodb.com/docs/",
+    "type": "doc",
+    "skill_tags": [
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-110",
+    "title": "Kubernetes 官方文档",
+    "url": "https://kubernetes.io/zh-cn/docs/home/",
+    "type": "doc",
+    "skill_tags": [
+      "docker",
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6,
+    "platform": "docs",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-111",
+    "title": "Nginx 官方文档",
+    "url": "https://nginx.org/en/docs/",
+    "type": "doc",
+    "skill_tags": [
+      "network",
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-112",
+    "title": "OAuth 2.0 简化说明（RFC 6749）",
+    "url": "https://datatracker.ietf.org/doc/html/rfc6749",
+    "type": "doc",
+    "skill_tags": [
+      "network",
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-113",
+    "title": "JWT 官方介绍",
+    "url": "https://jwt.io/introduction",
+    "type": "doc",
+    "skill_tags": [
+      "network",
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-114",
+    "title": "OWASP Top 10",
+    "url": "https://owasp.org/www-project-top-ten/",
+    "type": "doc",
+    "skill_tags": [
+      "system-design",
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-115",
+    "title": "pytest 官方文档",
+    "url": "https://docs.pytest.org/en/stable/",
+    "type": "doc",
+    "skill_tags": [
+      "python",
+      "fastapi"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-116",
+    "title": "Ruff 官方文档",
+    "url": "https://docs.astral.sh/ruff/",
+    "type": "doc",
+    "skill_tags": [
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-117",
+    "title": "uv 官方文档",
+    "url": "https://docs.astral.sh/uv/",
+    "type": "doc",
+    "skill_tags": [
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-118",
+    "title": "GitHub Actions 官方文档",
+    "url": "https://docs.github.com/zh/actions",
+    "type": "doc",
+    "skill_tags": [
+      "git",
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3,
+    "platform": "github",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-119",
+    "title": "B站检索: pytest 测试",
+    "url": "https://search.bilibili.com/all?keyword=pytest%20%E6%B5%8B%E8%AF%95",
+    "type": "video-search",
+    "skill_tags": [
+      "python"
+    ],
+    "quality_tier": "C",
+    "est_hours": 2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-120",
+    "title": "B站检索: 微服务入门",
+    "url": "https://search.bilibili.com/all?keyword=%E5%BE%AE%E6%9C%8D%E5%8A%A1%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "system-design",
+      "docker"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-121",
+    "title": "B站检索: 消息队列 Kafka",
+    "url": "https://search.bilibili.com/all?keyword=Kafka%20%E5%85%A5%E9%97%A8",
+    "type": "video-search",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "C",
+    "est_hours": 3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-122",
+    "title": "Kafka 官方文档",
+    "url": "https://kafka.apache.org/documentation/",
+    "type": "doc",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-123",
+    "title": "B站检索: 分布式系统",
+    "url": "https://search.bilibili.com/all?keyword=%E5%88%86%E5%B8%83%E5%BC%8F%E7%B3%BB%E7%BB%9F",
+    "type": "video-search",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "C",
+    "est_hours": 4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-124",
+    "title": "Designing Data-Intensive Applications 作者页/笔记",
+    "url": "https://dataintensive.net/",
+    "type": "doc",
+    "skill_tags": [
+      "system-design",
+      "sql"
+    ],
+    "quality_tier": "B",
+    "est_hours": 2,
+    "platform": "docs",
+    "lang": "en",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "r-125",
+    "title": "B站检索: 量化 简历 项目",
+    "url": "https://search.bilibili.com/all?keyword=%E7%AE%80%E5%8E%86%20%E9%87%8F%E5%8C%96",
+    "type": "video-search",
+    "skill_tags": [
+      "resume",
+      "quant"
+    ],
+    "quality_tier": "C",
+    "est_hours": 1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "",
+    "episodes": 0
+  },
+  {
+    "id": "bv-BV1qW4y1a7fU",
+    "title": "黑马程序员python零基础全套教程，8天python从入门到精通，学python看这套就够了",
+    "url": "https://www.bilibili.com/video/BV1qW4y1a7fU",
+    "type": "video",
+    "skill_tags": [
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 31.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 164
+  },
+  {
+    "id": "bv-BV1ex411x7Em",
+    "title": "黑马程序员Python教程_600集Python从入门到精通教程（懂中文就能学会）",
+    "url": "https://www.bilibili.com/video/BV1ex411x7Em",
+    "type": "video",
+    "skill_tags": [
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 55.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 536
+  },
+  {
+    "id": "bv-BV1D9EnzrE3X",
+    "title": "15 分钟学会Python 异步编程！",
+    "url": "https://www.bilibili.com/video/BV1D9EnzrE3X",
+    "type": "video",
+    "skill_tags": [
+      "python",
+      "async"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "努力啊小白",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1M3Ws6LEVr",
+    "title": "黑马程序员Python+FastAPI+LangGraph多Agent搭建企业级AI应用，手把手用最新LangChain+Milvus搭建真实AI项目",
+    "url": "https://www.bilibili.com/video/BV1M3Ws6LEVr",
+    "type": "video",
+    "skill_tags": [
+      "python",
+      "fastapi",
+      "langchain",
+      "agent",
+      "rag",
+      "vector-db"
+    ],
+    "quality_tier": "A",
+    "est_hours": 40.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 193
+  },
+  {
+    "id": "bv-BV1rv7A6oEeP",
+    "title": "2026版LangChain教程，langchain快速入门， Agent智能体rag项目实战",
+    "url": "https://www.bilibili.com/video/BV1rv7A6oEeP",
+    "type": "video",
+    "skill_tags": [
+      "langchain",
+      "agent",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 21.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 120
+  },
+  {
+    "id": "bv-BV1ZppNzHEY4",
+    "title": "尚硅谷LangChain教程，langchain实战快速入门",
+    "url": "https://www.bilibili.com/video/BV1ZppNzHEY4",
+    "type": "video",
+    "skill_tags": [
+      "langchain"
+    ],
+    "quality_tier": "A",
+    "est_hours": 17.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 100
+  },
+  {
+    "id": "bv-BV1yjz5BLEoY",
+    "title": "黑马程序员大模型RAG与Agent智能体项目实战教程，基于主流的LangChain技术从大模型提示词到实战项目",
+    "url": "https://www.bilibili.com/video/BV1yjz5BLEoY",
+    "type": "video",
+    "skill_tags": [
+      "rag",
+      "agent",
+      "langchain"
+    ],
+    "quality_tier": "A",
+    "est_hours": 15.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 67
+  },
+  {
+    "id": "bv-BV1ei421a7Kc",
+    "title": "大模型RAG企业项目实战：手把手带你搭建一套完整的RAG系统，原理讲解+代码解析，草履虫都能学明白！LLM大模型_RAG_大模型微调_多模态",
+    "url": "https://www.bilibili.com/video/BV1ei421a7Kc",
+    "type": "video",
+    "skill_tags": [
+      "rag",
+      "vector-db"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "Agent教程",
+    "episodes": 2
+  },
+  {
+    "id": "bv-BV11NNAz5EKn",
+    "title": "【2026最新】B站最全最细的AI Agent智能体搭建教程，从入门到实战！手把手教你快速打造自己的专属智能体，一次性搞懂AI大模型智能体开发，学完薪资翻倍！",
+    "url": "https://www.bilibili.com/video/BV11NNAz5EKn",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 18.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI-智能体搭建教程",
+    "episodes": 60
+  },
+  {
+    "id": "bv-BV1UoLezKEbm",
+    "title": "原创编程项目分享 - AI 超级智能体项目（AI 大模型应用开发）",
+    "url": "https://www.bilibili.com/video/BV1UoLezKEbm",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "rag",
+      "llm",
+      "tool-calling"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "编程导航",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1pu411o7BE",
+    "title": "Transformer论文逐段精读【论文精读】",
+    "url": "https://www.bilibili.com/video/BV1pu411o7BE",
+    "type": "video",
+    "skill_tags": [
+      "transformer",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "跟李沐学AI",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1AF411b7xQ",
+    "title": "GPT，GPT-2，GPT-3 论文精读【论文精读】",
+    "url": "https://www.bilibili.com/video/BV1AF411b7xQ",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "transformer"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "跟李沐学AI",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1hE411t7RN",
+    "title": "PyTorch深度学习快速入门教程（绝对通俗易懂！）【小土堆】",
+    "url": "https://www.bilibili.com/video/BV1hE411t7RN",
+    "type": "video",
+    "skill_tags": [
+      "pytorch",
+      "dl"
+    ],
+    "quality_tier": "A",
+    "est_hours": 9.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "我是土堆",
+    "episodes": 33
+  },
+  {
+    "id": "bv-BV1Y7411d7Ys",
+    "title": "《PyTorch深度学习实践》完结合集",
+    "url": "https://www.bilibili.com/video/BV1Y7411d7Ys",
+    "type": "video",
+    "skill_tags": [
+      "pytorch",
+      "dl"
+    ],
+    "quality_tier": "A",
+    "est_hours": 11.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "刘二大人",
+    "episodes": 13
+  },
+  {
+    "id": "bv-BV1Jh411Y7WQ",
+    "title": "11.1 Vision Transformer(vit)网络详解",
+    "url": "https://www.bilibili.com/video/BV1Jh411Y7WQ",
+    "type": "video",
+    "skill_tags": [
+      "dl",
+      "pytorch",
+      "transformer"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "霹雳吧啦Wz",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1yg411K7Yc",
+    "title": "12.2 使用Pytorch搭建Swin-Transformer网络",
+    "url": "https://www.bilibili.com/video/BV1yg411K7Yc",
+    "type": "video",
+    "skill_tags": [
+      "dl",
+      "pytorch"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "霹雳吧啦Wz",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1wy4y1D7JT",
+    "title": "尚硅谷React教程（已加更新版内容，B站最火）",
+    "url": "https://www.bilibili.com/video/BV1wy4y1D7JT",
+    "type": "video",
+    "skill_tags": [
+      "react"
+    ],
+    "quality_tier": "A",
+    "est_hours": 40.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 141
+  },
+  {
+    "id": "bv-BV1Xy4y1v7S2",
+    "title": "尚硅谷TypeScript教程",
+    "url": "https://www.bilibili.com/video/BV1Xy4y1v7S2",
+    "type": "video",
+    "skill_tags": [
+      "typescript"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 30
+  },
+  {
+    "id": "bv-BV1gM411W7ex",
+    "title": "Node.js零基础教程，nodejs新手到高手（es6模块化、npm、express、Mongodb）",
+    "url": "https://www.bilibili.com/video/BV1gM411W7ex",
+    "type": "video",
+    "skill_tags": [
+      "node"
+    ],
+    "quality_tier": "A",
+    "est_hours": 18.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 200
+  },
+  {
+    "id": "bv-BV1a34y167AZ",
+    "title": "黑马程序员Node.js全套入门教程，nodejs新教程含es6模块化+npm+express+webpack+promise等_Nodejs实战案例详解",
+    "url": "https://www.bilibili.com/video/BV1a34y167AZ",
+    "type": "video",
+    "skill_tags": [
+      "node"
+    ],
+    "quality_tier": "A",
+    "est_hours": 22.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 96
+  },
+  {
+    "id": "bv-BV1iF411z7Pu",
+    "title": "黑马程序员MySQL知识精讲+mysql实战案例_零基础mysql数据库入门到高级全套教程",
+    "url": "https://www.bilibili.com/video/BV1iF411z7Pu",
+    "type": "video",
+    "skill_tags": [
+      "sql",
+      "mysql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 29.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 194
+  },
+  {
+    "id": "bv-BV1KW411u7vy",
+    "title": "尚硅谷MySQL数据库高级，mysql优化，数据库优化",
+    "url": "https://www.bilibili.com/video/BV1KW411u7vy",
+    "type": "video",
+    "skill_tags": [
+      "mysql",
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 11.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 61
+  },
+  {
+    "id": "bv-BV1Rv41177Af",
+    "title": "【尚硅谷】Redis 6 入门到精通 超详细 教程",
+    "url": "https://www.bilibili.com/video/BV1Rv41177Af",
+    "type": "video",
+    "skill_tags": [
+      "redis"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 47
+  },
+  {
+    "id": "bv-BV1cr4y1671t",
+    "title": "黑马程序员Redis入门到实战教程，深度透析redis底层原理+redis分布式锁+企业解决方案+黑马点评实战项目",
+    "url": "https://www.bilibili.com/video/BV1cr4y1671t",
+    "type": "video",
+    "skill_tags": [
+      "redis"
+    ],
+    "quality_tier": "A",
+    "est_hours": 42.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 175
+  },
+  {
+    "id": "bv-BV13R4y1v7sP",
+    "title": "Redis教程，redis7零基础到进阶（附redis大厂面试题）",
+    "url": "https://www.bilibili.com/video/BV13R4y1v7sP",
+    "type": "video",
+    "skill_tags": [
+      "redis"
+    ],
+    "quality_tier": "A",
+    "est_hours": 42.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 178
+  },
+  {
+    "id": "bv-BV1GT4y1A756",
+    "title": "【尚硅谷】Kubernetes（k8s）入门到实战教程丨全新升级完整版",
+    "url": "https://www.bilibili.com/video/BV1GT4y1A756",
+    "type": "video",
+    "skill_tags": [
+      "k8s",
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 14.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 64
+  },
+  {
+    "id": "bv-BV1n84y1i7td",
+    "title": "黑马程序员新版Linux零基础快速入门到精通，全涵盖linux系统知识、常用软件环境部署、Shell脚本、云平台实践、大数据集群项目实战等",
+    "url": "https://www.bilibili.com/video/BV1n84y1i7td",
+    "type": "video",
+    "skill_tags": [
+      "linux"
+    ],
+    "quality_tier": "A",
+    "est_hours": 13.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 61
+  },
+  {
+    "id": "bv-BV1Sv411r7vd",
+    "title": "【小白入门 通俗易懂】韩顺平 一周学会Linux",
+    "url": "https://www.bilibili.com/video/BV1Sv411r7vd",
+    "type": "video",
+    "skill_tags": [
+      "linux"
+    ],
+    "quality_tier": "A",
+    "est_hours": 27.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "韩顺平",
+    "episodes": 153
+  },
+  {
+    "id": "bv-BV1vy4y1s7k6",
+    "title": "Git全套教程，git技术大全（GitHub、Gitee码云、GitLab）",
+    "url": "https://www.bilibili.com/video/BV1vy4y1s7k6",
+    "type": "video",
+    "skill_tags": [
+      "git"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 45
+  },
+  {
+    "id": "bv-BV1wm4y1z7Dg",
+    "title": "Git全套教程，3小时速通git，git入门到实战",
+    "url": "https://www.bilibili.com/video/BV1wm4y1z7Dg",
+    "type": "video",
+    "skill_tags": [
+      "git"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 31
+  },
+  {
+    "id": "bv-BV19E411D78Q",
+    "title": "王道计算机考研 计算机网络",
+    "url": "https://www.bilibili.com/video/BV19E411D78Q",
+    "type": "video",
+    "skill_tags": [
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 35.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "王道计算机教育",
+    "episodes": 94
+  },
+  {
+    "id": "bv-BV1c4411d7jb",
+    "title": "计算机网络微课堂（有字幕无背景音乐版）",
+    "url": "https://www.bilibili.com/video/BV1c4411d7jb",
+    "type": "video",
+    "skill_tags": [
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 15.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "湖科大教书匠",
+    "episodes": 73
+  },
+  {
+    "id": "bv-BV1YE411D7nH",
+    "title": "王道计算机考研 操作系统",
+    "url": "https://www.bilibili.com/video/BV1YE411D7nH",
+    "type": "video",
+    "skill_tags": [
+      "os"
+    ],
+    "quality_tier": "A",
+    "est_hours": 25.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "王道计算机教育",
+    "episodes": 86
+  },
+  {
+    "id": "bv-BV1PD4y1o7nd",
+    "title": "帮你把KMP算法学个通透！（理论篇）",
+    "url": "https://www.bilibili.com/video/BV1PD4y1o7nd",
+    "type": "video",
+    "skill_tags": [
+      "algo"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "代码随想录",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1cy4y167mM",
+    "title": "带你学透回溯算法（理论篇）| 回溯法精讲！",
+    "url": "https://www.bilibili.com/video/BV1cy4y167mM",
+    "type": "video",
+    "skill_tags": [
+      "algo"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "代码随想录",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1ox411d7qs",
+    "title": "(严蔚敏)数据结构视频教程（C语言版48集）",
+    "url": "https://www.bilibili.com/video/BV1ox411d7qs",
+    "type": "video",
+    "skill_tags": [
+      "algo",
+      "c"
+    ],
+    "quality_tier": "B",
+    "est_hours": 39.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "三更编程菌",
+    "episodes": 48
+  },
+  {
+    "id": "bv-BV17a7K64ELH",
+    "title": "C语言程序设计从入门到进阶【鹏哥C语言2026最新官方完整版】c语言基础入门零基础教程c语言期末考研c语言指针专升本c语言计算机二级c语言嵌入式c语言全搞定！",
+    "url": "https://www.bilibili.com/video/BV17a7K64ELH",
+    "type": "video",
+    "skill_tags": [
+      "c"
+    ],
+    "quality_tier": "A",
+    "est_hours": 64.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "鹏哥C语言",
+    "episodes": 200
+  },
+  {
+    "id": "bv-BV1th411z7sn",
+    "title": "STM32入门教程-2023版 细致讲解 中文字幕",
+    "url": "https://www.bilibili.com/video/BV1th411z7sn",
+    "type": "video",
+    "skill_tags": [
+      "embedded",
+      "c"
+    ],
+    "quality_tier": "A",
+    "est_hours": 33.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "江协科技",
+    "episodes": 50
+  },
+  {
+    "id": "bv-BV1Mb411e7re",
+    "title": "51单片机入门教程-2020版 程序全程纯手打 从零开始入门",
+    "url": "https://www.bilibili.com/video/BV1Mb411e7re",
+    "type": "video",
+    "skill_tags": [
+      "embedded",
+      "c"
+    ],
+    "quality_tier": "A",
+    "est_hours": 28.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "江协科技",
+    "episodes": 38
+  },
+  {
+    "id": "bv-BV1Jw411i7Fz",
+    "title": "FreeRTOS入门与工程实践 --由浅入深带你学习FreeRTOS（FreeRTOS教程 基于STM32，以实际项目为导向）",
+    "url": "https://www.bilibili.com/video/BV1Jw411i7Fz",
+    "type": "video",
+    "skill_tags": [
+      "rtos",
+      "embedded"
+    ],
+    "quality_tier": "A",
+    "est_hours": 12.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "韦东山",
+    "episodes": 46
+  },
+  {
+    "id": "bv-BV1Gp421m7UN",
+    "title": "尚硅谷Kafka教程，2024新版kafka视频，零基础入门到实战",
+    "url": "https://www.bilibili.com/video/BV1Gp421m7UN",
+    "type": "video",
+    "skill_tags": [
+      "kafka",
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 13.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 65
+  },
+  {
+    "id": "bv-BV16f4y1z7kn",
+    "title": "MIT 6.824 2021 分布式系统 [中英文字幕]",
+    "url": "https://www.bilibili.com/video/BV16f4y1z7kn",
+    "type": "video",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "B",
+    "est_hours": 31.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "mayf09",
+    "episodes": 22
+  },
+  {
+    "id": "bv-BV1bV41167a4",
+    "title": "pytest 自动化测试框架 - unittest 升级版",
+    "url": "https://www.bilibili.com/video/BV1bV41167a4",
+    "type": "video",
+    "skill_tags": [
+      "pytest",
+      "python"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "白月黑羽编程",
+    "episodes": 5
+  },
+  {
+    "id": "bv-BV1ZH4y137ws",
+    "title": "黑马程序员C++零基础入门到精通全套视频教程，基于AI大模型的智能编码辅助编程，C++从基础到项目开发一套通关",
+    "url": "https://www.bilibili.com/video/BV1ZH4y137ws",
+    "type": "video",
+    "skill_tags": [
+      "cpp"
+    ],
+    "quality_tier": "A",
+    "est_hours": 22.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 107
+  },
+  {
+    "id": "bv-BV1r6h5zgE2i",
+    "title": "侯捷 - C++面向对象高级开发（上）",
+    "url": "https://www.bilibili.com/video/BV1r6h5zgE2i",
+    "type": "video",
+    "skill_tags": [
+      "cpp"
+    ],
+    "quality_tier": "A",
+    "est_hours": 7.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "DetachmentSy",
+    "episodes": 13
+  },
+  {
+    "id": "bv-BV1kBh5zrEYh",
+    "title": "侯捷 - STL标准库和泛型编程",
+    "url": "https://www.bilibili.com/video/BV1kBh5zrEYh",
+    "type": "video",
+    "skill_tags": [
+      "cpp"
+    ],
+    "quality_tier": "B",
+    "est_hours": 20.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "DetachmentSy",
+    "episodes": 46
+  },
+  {
+    "id": "bv-BV1av411r7yB",
+    "title": "一天学完 PostgreSQL",
+    "url": "https://www.bilibili.com/video/BV1av411r7yB",
+    "type": "video",
+    "skill_tags": [
+      "postgres",
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "2024李逍遥",
+    "episodes": 26
+  },
+  {
+    "id": "bv-BV1wA411g7yf",
+    "title": "2021 Tailwind CSS  中文教程",
+    "url": "https://www.bilibili.com/video/BV1wA411g7yf",
+    "type": "video",
+    "skill_tags": [
+      "tailwind"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "遛狗大哥牛铁柱",
+    "episodes": 9
+  },
+  {
+    "id": "bv-BV1Z44y1V7f4",
+    "title": "从零使用 React + Tailwind CSS 制作响应式网站",
+    "url": "https://www.bilibili.com/video/BV1Z44y1V7f4",
+    "type": "video",
+    "skill_tags": [
+      "tailwind",
+      "react"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "峰华前端工程师",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1r1421R77Y",
+    "title": "ReRank与Embedding模型的区别？ 如何选择ReRank模型？",
+    "url": "https://www.bilibili.com/video/BV1r1421R77Y",
+    "type": "video",
+    "skill_tags": [
+      "rerank",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI开发者-就爱瞎鼓捣",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1sQ4y137Ft",
+    "title": "transformers二次开发——bge-reranker模型微调流程",
+    "url": "https://www.bilibili.com/video/BV1sQ4y137Ft",
+    "type": "video",
+    "skill_tags": [
+      "rerank",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "良睦路程序员",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1b69gB5E3h",
+    "title": "面试官问：如何评估RAG系统的效果？",
+    "url": "https://www.bilibili.com/video/BV1b69gB5E3h",
+    "type": "video",
+    "skill_tags": [
+      "retrieval-eval",
+      "rag",
+      "interview"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI深度幻觉",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV11zf6YyEnT",
+    "title": "20分钟速成 RAG & 向量数据库核心概念 【小白学AI系列 -1 】",
+    "url": "https://www.bilibili.com/video/BV11zf6YyEnT",
+    "type": "video",
+    "skill_tags": [
+      "vector-db",
+      "rag",
+      "embedding"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "Jim大表哥2025",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1aVS9YqEhy",
+    "title": "大模型落地，你必须要懂的Milvus向量数据库",
+    "url": "https://www.bilibili.com/video/BV1aVS9YqEhy",
+    "type": "video",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "小鱼儿at青岛",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1nx421m7kJ",
+    "title": "Faiss 向量检索库 | 工具使用 + 向量索引算法原理 + 案例实战 | 大规模向量高效检索方案",
+    "url": "https://www.bilibili.com/video/BV1nx421m7kJ",
+    "type": "video",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "孟宝亮",
+    "episodes": 6
+  },
+  {
+    "id": "bv-BV1oNv8BPE2m",
+    "title": "15分钟弄懂Token和Embedding -- 详解LLM与RAG的数据处理机制",
+    "url": "https://www.bilibili.com/video/BV1oNv8BPE2m",
+    "type": "video",
+    "skill_tags": [
+      "embedding",
+      "rag",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "隔壁的程序员老王",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1UG411p7zv",
+    "title": "【清华NLP】刘知远团队大模型公开课全网首发｜带你从入门到实战",
+    "url": "https://www.bilibili.com/video/BV1UG411p7zv",
+    "type": "video",
+    "skill_tags": [
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 17.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "OpenBMB",
+    "episodes": 137
+  },
+  {
+    "id": "bv-BV1aQMX6oEni",
+    "title": "【Agent面经】目前B站最细的（AI Agent）高频面试八股文，吊打付费，帮你避开99%面试坑！存下吧，很难找全的！",
+    "url": "https://www.bilibili.com/video/BV1aQMX6oEni",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "interview",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "Agent开发实战",
+    "episodes": 30
+  },
+  {
+    "id": "bv-BV1XzyWY6EJC",
+    "title": "大模型面试现场【八股、项目细节拷问】",
+    "url": "https://www.bilibili.com/video/BV1XzyWY6EJC",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "interview"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "丁师兄大模型",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV18h411r7Z7",
+    "title": "【李沐】动手学深度学习",
+    "url": "https://www.bilibili.com/video/BV18h411r7Z7",
+    "type": "video",
+    "skill_tags": [
+      "dl",
+      "pytorch"
+    ],
+    "quality_tier": "A",
+    "est_hours": 25.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "littleliyi",
+    "episodes": 19
+  },
+  {
+    "id": "bv-BV1JTCQBQERg",
+    "title": "一小时学会Fastapi，2025年最新，1小时精通Python的Fastapi框架！",
+    "url": "https://www.bilibili.com/video/BV1JTCQBQERg",
+    "type": "video",
+    "skill_tags": [
+      "fastapi",
+      "python"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "程序员科科",
+    "episodes": 11
+  },
+  {
+    "id": "bv-BV1Zn4y1X7AZ",
+    "title": "Docker教程，3小时速通，docker部署到实战！",
+    "url": "https://www.bilibili.com/video/BV1Zn4y1X7AZ",
+    "type": "video",
+    "skill_tags": [
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 25
+  },
+  {
+    "id": "bv-BV1gr4y1U7CY",
+    "title": "Docker实战教程，跟架构师学docker，docker入门到大神",
+    "url": "https://www.bilibili.com/video/BV1gr4y1U7CY",
+    "type": "video",
+    "skill_tags": [
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 13.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 95
+  },
+  {
+    "id": "bv-BV1173jzNELG",
+    "title": "【吴恩达】2025年公认最好的【提示词工程】教程！大模型入门到进阶，一套全解决！Prompt Engineering-附带课件代码",
+    "url": "https://www.bilibili.com/video/BV1173jzNELG",
+    "type": "video",
+    "skill_tags": [
+      "prompt",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达深度学习",
+    "episodes": 10
+  },
+  {
+    "id": "bv-BV1pq4y147qv",
+    "title": "简历工作经历、项目经历怎么写？万能STAR法则，小姐姐告诉你怎么用。",
+    "url": "https://www.bilibili.com/video/BV1pq4y147qv",
+    "type": "video",
+    "skill_tags": [
+      "resume",
+      "star"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "offer收割机XYZ",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV17G4y1x7X5",
+    "title": "行为面试圣经，宝洁八大问破解之路？（上）",
+    "url": "https://www.bilibili.com/video/BV17G4y1x7X5",
+    "type": "video",
+    "skill_tags": [
+      "behavioral",
+      "interview",
+      "star"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "盟主面试",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1ou411f7R4",
+    "title": "如何谈薪水：谈薪酬避坑事项&实操指南（含案例）！【鹅姐|求职】",
+    "url": "https://www.bilibili.com/video/BV1ou411f7R4",
+    "type": "video",
+    "skill_tags": [
+      "salary",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "鹅姐职场",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV16N411P7wQ",
+    "title": "B站最良心！从0开始带你实现10万并发秒杀系统，横扫一切关于高并发系统面试问题！",
+    "url": "https://www.bilibili.com/video/BV16N411P7wQ",
+    "type": "video",
+    "skill_tags": [
+      "system-design",
+      "microservice"
+    ],
+    "quality_tier": "B",
+    "est_hours": 5.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "阿里架构师诸葛",
+    "episodes": 16
+  },
+  {
+    "id": "bv-BV1rDdHYCEUP",
+    "title": "B站讲的最好的Pytest自动化测试教程，自动化必备之Pytest测试框架训练营，只需一小时速成，学会直接上手实操！",
+    "url": "https://www.bilibili.com/video/BV1rDdHYCEUP",
+    "type": "video",
+    "skill_tags": [
+      "pytest",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "字节测试大佬",
+    "episodes": 16
+  },
+  {
+    "id": "bv-BV1PaWgz1Eu6",
+    "title": "3小时完整教程：LangGraph从入门到实战-基础&进阶",
+    "url": "https://www.bilibili.com/video/BV1PaWgz1Eu6",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "langchain"
+    ],
+    "quality_tier": "B",
+    "est_hours": 3.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AIDeepCoder",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1HVFLzfEeS",
+    "title": "挑战19分钟搞定，LangGraph快速入门与原理剖析",
+    "url": "https://www.bilibili.com/video/BV1HVFLzfEeS",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "langchain"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "敲代码的码农",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1xa411A76q",
+    "title": "Leetcode力扣 1-300题视频讲解合集｜手画图解版+代码【持续更新ing】",
+    "url": "https://www.bilibili.com/video/BV1xa411A76q",
+    "type": "video",
+    "skill_tags": [
+      "algo"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "爱学习的饲养员",
+    "episodes": 30
+  },
+  {
+    "id": "bv-BV1tDoVYvECK",
+    "title": "Redis夺命连环40问，1天掌握别人半个月刷的redis数据库面试内容，直接让你上岸，成功拿下45K！",
+    "url": "https://www.bilibili.com/video/BV1tDoVYvECK",
+    "type": "video",
+    "skill_tags": [
+      "redis",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "徐庶说Java",
+    "episodes": 34
+  }
+]

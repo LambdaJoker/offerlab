@@ -1,0 +1,67 @@
+import type { ReactNode } from "react";
+import type { OverviewProfile } from "../lib/types";
+
+const ICONS: Record<string, ReactNode> = {
+  grill: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></>,
+  growth: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 18.5V5.5M9 7h6M9 10.5h6" /></>,
+  resume: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h4" /></>,
+  retest: <><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2.2 2.2L15.5 10" /></>,
+  tracker: <><path d="M3 11l18-7-7 18-2.5-7.5z" /><path d="M11.5 14.5L21 4" /></>,
+};
+
+function Node({ id, label, value, unit, sub, active, onClick }: {
+  id: string; label: string; value: number; unit: string; sub: string; active: boolean; onClick: () => void;
+}) {
+  return (
+    <button onClick={onClick} title={sub}
+      className={`group/node flex min-w-[7.5rem] flex-1 items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${active ? "border-accent/40 bg-accent/6" : "border-transparent hover:border-line/60 hover:bg-bg"}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+        className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-muted"}`} aria-hidden>
+        {ICONS[id]}
+      </svg>
+      <span className="flex min-w-0 flex-col">
+        <span className={`truncate text-[10px] font-medium ${active ? "text-accent" : "text-muted"}`}>{label}</span>
+        <span className="text-[15px] font-semibold leading-tight tracking-tight">
+          {value}<span className="ml-0.5 text-[10px] font-normal text-muted">{unit}</span>
+        </span>
+      </span>
+      {active && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />}
+    </button>
+  );
+}
+
+export default function LoopStrip({ profiles, activeModule, onJump }: {
+  profiles: OverviewProfile[]; activeModule: string; onJump: (module: string) => void;
+}) {
+  const sum = (f: (p: OverviewProfile) => number) => profiles.reduce((a, p) => a + f(p), 0);
+  const broken = sum((p) => p.grill.broken);
+  const hours = Math.round(sum((p) => p.gaps.hours) * 10) / 10;
+  const downgraded = sum((p) => p.skills.downgraded);
+  const recovered = sum((p) => p.grill.recovered);
+  const offers = sum((p) => p.tracks.offers);
+
+  const nodes = [
+    { id: "grill", module: "grill", label: "① 拷打", value: sum((p) => p.grill.sessions), unit: "场", sub: `累计击穿 ${broken} 条` },
+    { id: "growth", module: "growth", label: "② 补课", value: sum((p) => p.gaps.open), unit: "缺口", sub: `${hours}h · B站中文精品课` },
+    { id: "resume", module: "resume", label: "③ 改简历", value: downgraded, unit: "项", sub: "一键降级 / 删除回写" },
+    { id: "retest", module: "grill", label: "④ 复测", value: recovered, unit: "条", sub: recovered ? "防线已回升" : "补课后回来验证" },
+    { id: "tracker", module: "tracker", label: "⑤ 投递", value: sum((p) => p.tracks.companies), unit: "家", sub: `Offer ${offers} · 台账追踪` },
+  ];
+
+  return (
+    <section className="card rise p-2.5" style={{ animationDelay: "60ms" }}>
+      <div className="flex items-baseline justify-between px-1.5 pb-1.5 pt-0.5">
+        <h2 className="text-sm font-semibold tracking-tight">求职闭环</h2>
+        <span className="hidden text-[11px] text-muted sm:inline">全部档案实时进度 · 点任一环节直达</span>
+      </div>
+      <div className="no-scrollbar flex items-stretch gap-1 overflow-x-auto">
+        {nodes.map((n, i) => (
+          <div key={n.id} className="flex shrink-0 items-center gap-1 lg:min-w-0 lg:flex-1">
+            <Node {...n} active={activeModule === n.module && (n.id !== "retest" || recovered > 0)} onClick={() => onJump(n.module)} />
+            {i < nodes.length - 1 && <span className="shrink-0 text-[11px] text-line" aria-hidden>›</span>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

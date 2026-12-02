@@ -1,0 +1,116 @@
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import { api } from "../lib/api";
+
+interface Jd { id: string; structured: { title?: string; company?: string; required_skills?: string[] } | null }
+interface ResumeLite {
+  skills: { name: string }[];
+  projects: { id: string; name: string; bullets: { id: string; text: string }[] }[];
+  experience: { id: string; org: string; bullets: { id: string; text: string }[] }[];
+}
+const KINDS = [["self_intro", "自我介绍"], ["cover_letter", "求职信"]] as const;
+
+export default function GeneratePage() {
+  const { id } = useParams();
+  const [kind, setKind] = useState<string>("self_intro");
+  const [jds, setJds] = useState<Jd[]>([]);
+  const [jdId, setJdId] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [resume, setResume] = useState<ResumeLite | null>(null);
+
+  useEffect(() => { api.get<Jd[]>(`/profiles/${id}/jds`).then(setJds).catch(() => {}); }, [id]);
+  useEffect(() => { api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null)); }, [id]);
+
+  const material = useMemo(() => {
+    if (!resume) return [];
+    const all = [
+      ...resume.projects.flatMap((p) => p.bullets.map((b) => ({ ...b, from: p.name }))),
+      ...resume.experience.flatMap((e) => e.bullets.map((b) => ({ ...b, from: e.org }))),
+    ];
+    return all.filter((b) => /\d/.test(b.text)).slice(0, 4);
+  }, [resume]);
+  const jdSel = jds.find((j) => j.id === jdId);
+
+  const generate = async () => {
+    setBusy(true); setCopied(false);
+    try {
+      const r = await api.post<{ text: string }>(`/profiles/${id}/generate`, { kind, jd_id: jdId || null });
+      setText(r.text);
+    } finally { setBusy(false); }
+  };
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true); setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <header>
+        <h2 className="text-2xl font-semibold tracking-tight">文案生成</h2>
+        <p className="mt-1 text-sm text-muted">基于共享档案简历 + 目标 JD 一键生成，STAR 结构 + 量化口径。成果只来自简历，不编造。</p>
+      </header>
+
+      <div className="card mt-5 flex flex-wrap items-end gap-4 p-5">
+        <div className="seg">
+          {KINDS.map(([v, l]) => (
+            <button key={v} onClick={() => setKind(v)} className={`seg-item ${kind === v ? "active" : ""}`}>{l}</button>
+          ))}
+        </div>
+        <label className="flex flex-col gap-1.5">
+          <span className="label">目标 JD（可选）</span>
+          <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input w-56">
+            <option value="">不指定（通用）</option>
+            {jds.map((j) => <option key={j.id} value={j.id}>{j.structured?.title || j.structured?.company || j.id}</option>)}
+          </select>
+        </label>
+        <button onClick={generate} disabled={busy} className="btn-primary ml-auto">{busy ? "生成中…" : "一键生成"}</button>
+      </div>
+
+      <div className="card mt-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold">将引用的简历素材</span>
+          <span className="text-[11px] text-muted">{material.length} 条量化经历 · {resume?.skills.length ?? 0} 项技能</span>
+        </div>
+        {material.length > 0 ? (
+          <ul className="mt-2 space-y-1.5">
+            {material.map((b) => (
+              <li key={b.id} className="flex items-baseline gap-2 text-xs text-muted">
+                <span className="shrink-0 font-mono text-[10px] text-accent">{b.id}</span>
+                <span className="line-clamp-1">{b.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-muted">简历还没有量化成果（数字 / 百分比）。先在简历工坊补一条「从 X 提升到 Y」，生成才有弹药。</p>
+        )}
+        {jdSel?.structured?.required_skills?.length ? (
+          <div className="mt-3 border-t border-line/50 pt-2.5">
+            <span className="label">JD 要求 · 生成将对齐</span>
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {jdSel.structured.required_skills.slice(0, 8).map((s) => <span key={s} className="tag">{s}</span>)}
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 border-t border-line/50 pt-2.5 text-[11px] text-muted">未指定 JD：按简历求职方向生成通用口径。挂一个 JD 会让措辞对齐岗位要求。</p>
+        )}
+      </div>
+
+      {text && (
+        <div className="card rise mt-4 p-5">
+          <div className="flex items-center justify-between border-b border-line/50 pb-3">
+            <span className="text-sm font-semibold">{KINDS.find(([v]) => v === kind)?.[1]}</span>
+            <div className="flex gap-2">
+              <button onClick={copy} className="btn-soft text-xs">{copied ? "已复制 ✓" : "复制"}</button>
+              <button onClick={generate} disabled={busy} className="btn-ghost text-xs disabled:opacity-50">再生成</button>
+            </div>
+          </div>
+          <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-relaxed">{text}</pre>
+        </div>
+      )}
+      {!text && !busy && <p className="mt-6 text-sm text-muted">选择类型与 JD，点「一键生成」。生成后可复制直接使用，或再生成一版。</p>}
+    </div>
+  );
+}

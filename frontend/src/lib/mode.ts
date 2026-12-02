@@ -1,0 +1,1 @@
+export const isWebDemo = import.meta.env.VITE_WEB_DEMO === "1";

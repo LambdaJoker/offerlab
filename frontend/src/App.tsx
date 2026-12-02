@@ -1,0 +1,318 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import GrillRoom from "./pages/GrillRoom";
+import GrowthPage from "./pages/GrowthPage";
+import InterviewPage from "./pages/InterviewPage";
+import PortfolioPage from "./pages/PortfolioPage";
+import RadarPage from "./pages/RadarPage";
+import TrackerPage from "./pages/TrackerPage";
+import RoadmapPage from "./pages/RoadmapPage";
+import ResumeWorkshop from "./pages/ResumeWorkshop";
+import SettingsPage from "./pages/SettingsPage";
+import DebriefPage from "./pages/DebriefPage";
+import GeneratePage from "./pages/GeneratePage";
+import AboutPage from "./pages/AboutPage";
+import LoopStrip from "./components/LoopStrip";
+import Overlays from "./components/Overlays";
+import Logo from "./components/Logo";
+import ProfileCard from "./components/ProfileCard";
+import ProfileSwitcher from "./components/ProfileSwitcher";
+import SiteFooter from "./components/SiteFooter";
+import { api } from "./lib/api";
+import { isWebDemo } from "./lib/mode";
+import type { Overview } from "./lib/types";
+import { useProfileStore } from "./store/profile";
+import { useNavStore } from "./store/nav";
+import { ask, toast } from "./store/ui";
+
+const MODULES = [
+  { path: "resume", label: "简历", full: "简历工坊" },
+  { path: "grill", label: "拷打", full: "简历拷打室" },
+  { path: "radar", label: "雷达", full: "实习雷达" },
+  { path: "tracker", label: "台账", full: "面试台账" },
+  { path: "interview", label: "面试", full: "模拟面试" },
+  { path: "growth", label: "成长", full: "成长档案" },
+  { path: "portfolio", label: "作品集", full: "作品集顾问" },
+  { path: "debrief", label: "复盘", full: "面试复盘" },
+  { path: "generate", label: "文案", full: "文案生成" },
+];
+
+function NavBar() {
+  const { pathname } = useLocation();
+  const pid = pathname.match(/^\/p\/([^/]+)/)?.[1];
+  const module = pathname.match(/^\/p\/[^/]+\/([^/?]+)/)?.[1] || "resume";
+  const last = useNavStore((s) => s.last);
+  const setLast = useNavStore((s) => s.setLast);
+  useEffect(() => { if (pid) setLast(pid); }, [pid, setLast]);
+  const navPid = pid || last;
+  const pills = navPid ? MODULES.map((m) => (
+    <NavLink key={m.path} to={`/p/${navPid}/${m.path}`} title={m.full} aria-label={m.full}
+      className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>
+      {m.label}
+    </NavLink>
+  )) : null;
+  return (
+    <header className="glass-nav no-print fixed inset-x-0 top-0 z-50">
+      <div className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6">
+        <NavLink to="/" className="flex shrink-0 items-center gap-2">
+          <Logo size={28} />
+          <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">OfferLab</span>
+        </NavLink>
+        {isWebDemo && (
+          <span title="数据只存你的浏览器 · AI 为本地 mock 引擎 · JD 池为抓取快照"
+            className="shrink-0 rounded-full border border-line/60 bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
+            在线演示
+          </span>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {navPid
+            ? <ProfileSwitcher pid={navPid} module={module} />
+            : <NavLink to="/hall" className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>档案馆</NavLink>}
+          <NavLink to="/settings" className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>设置</NavLink>
+          <NavLink to="/roadmap" className={({ isActive }) => `nav-pill hidden sm:inline-flex ${isActive ? "active" : ""}`}>Roadmap</NavLink>
+        </div>
+      </div>
+      {pills && (
+        <nav className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto border-t border-line/40 px-3 py-1 sm:px-6">
+          {pills}
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function LibraryBand({ lib }: { lib: Overview["library"] }) {
+  const items = [
+    { v: lib.resources, unit: "条", label: "精选资源" },
+    { v: lib.bili_zh, unit: "门", label: "B站精品课", tone: "text-bili" },
+    { v: lib.questions, unit: "道", label: "面试题库" },
+    { v: lib.projects, unit: "个", label: "作品预设" },
+  ];
+  return (
+    <section className="rise mt-7 flex flex-wrap items-baseline gap-x-7 gap-y-2 border-t border-line/50 pt-5" style={{ animationDelay: "260ms" }}>
+      {items.map((it) => (
+        <div key={it.label} className="flex items-baseline gap-1.5">
+          <span className={`text-lg font-semibold tracking-tight ${it.tone || ""}`}>{it.v}<span className="ml-0.5 text-[11px] font-normal text-muted">{it.unit}</span></span>
+          <span className="text-[11px] text-muted">{it.label}</span>
+        </div>
+      ))}
+      <span className="ml-auto text-[11px] text-muted">BV 号逐条经 B站接口校验 · 库外缺口只给搜索关键词，不编造链接</span>
+    </section>
+  );
+}
+
+function Hall() {
+  const { profiles, fetchProfiles, createProfile, deleteProfile } = useProfileStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const last = useNavStore((s) => s.last);
+  const [ov, setOv] = useState<Overview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const [creating, setCreating] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      setOv(await api.get<Overview>("/overview"));
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProfiles().then(() => {
+      const nav = useNavStore.getState();
+      const list = useProfileStore.getState().profiles;
+      if (!nav.last && list.length) nav.setLast(list[0].id);
+    });
+    load();
+  }, [fetchProfiles, load]);
+
+  useEffect(() => {
+    if (location.hash !== "#new") return;
+    const el = document.getElementById("new-profile");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => nameRef.current?.focus(), 350);
+  }, [location.hash, ov]);
+
+  const focus = ov?.profiles.find((p) => p.id === last) || ov?.profiles[0];
+
+  const jump = (module: string) => {
+    if (!focus) { toast("先新建一份求职档案", { tone: "warn" }); return; }
+    navigate(`/p/${focus.id}/${module}`);
+  };
+
+  const onCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setCreating(true);
+    try {
+      const p = await createProfile(name.trim(), role.trim());
+      setName(""); setRole("");
+      toast(`已建档「${p.name}」，先去简历工坊填经历`, { tone: "ok" });
+      await load();
+      navigate(`/p/${p.id}/resume`);
+    } catch (err) {
+      toast(`建档失败：${(err as Error).message}`, { tone: "warn" });
+    } finally { setCreating(false); }
+  };
+
+  const onDelete = async (id: string, pname: string) => {
+    const ok = await ask({
+      title: `销毁档案「${pname}」？`,
+      body: "该档案的简历全部版本、拷打会话与报告、补课清单、JD、投递看板与面试台账都会一并删除，且无法撤销。建议先在简历工坊导出 JSON 备份。",
+      confirmLabel: "销毁档案",
+      danger: true,
+    });
+    if (!ok) return;
+    await deleteProfile(id);
+    const nav = useNavStore.getState();
+    if (nav.last === id) nav.setLast(useProfileStore.getState().profiles[0]?.id || "");
+    toast(`已销毁「${pname}」`, { tone: "warn" });
+    load();
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      <section className="rise pb-8 pt-14 text-center">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" /> AI 求职兵工厂
+        </span>
+        <h1 className="hero-title mt-5 font-semibold tracking-tight">你的简历，AI 来审。</h1>
+        <p className="mx-auto mt-4 max-w-xl text-lg text-muted">拷打 → 补课 → 改简历 → 再拷打 → 投递。把自以为的掌握，打成实测的掌握。</p>
+        {focus && (
+          <div className="mt-6 flex flex-col items-center gap-2">
+            <button onClick={() => navigate(`/p/${focus.id}/${focus.next.module}`)} className="btn-primary">
+              继续 · {focus.next.label}
+            </button>
+            <span className="text-[11px] text-muted">当前档案：{focus.name}</span>
+          </div>
+        )}
+      </section>
+
+      {failed && (
+        <div className="card p-8 text-center">
+          <p className="text-sm text-muted">{isWebDemo ? "演示数据加载失败，请刷新重试。" : "读不到后端数据。请确认后端已在 127.0.0.1:8000 启动。"}</p>
+          <button onClick={load} className="btn-primary mt-4">重试</button>
+        </div>
+      )}
+
+      {!ov && !failed && (
+        <div className="space-y-4">
+          <div className="card h-28 animate-pulse" />
+          <div className="grid gap-4 md:grid-cols-2">
+            {[0, 1].map((i) => <div key={i} className="card h-72 animate-pulse" />)}
+          </div>
+        </div>
+      )}
+
+      {ov && (
+        <>
+          <LoopStrip profiles={ov.profiles} activeModule={focus?.next.module || "grill"} onJump={jump} />
+
+          <div className="mt-8 flex items-baseline justify-between">
+            <h2 className="text-xl font-semibold tracking-tight">档案馆</h2>
+            <span className="text-sm text-muted">{profiles.length} 份档案 · 点卡片直达下一步</span>
+          </div>
+
+          {ov.profiles.length === 0 && (
+            <div className="card mt-4 p-10 text-center text-muted">暂无档案。新建一份求职档案，或导入示例简历开始。</div>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {ov.profiles.map((p, i) => (
+              <ProfileCard key={p.id} p={p} index={i} onDelete={() => onDelete(p.id, p.name)} />
+            ))}
+          </div>
+
+          <form id="new-profile" onSubmit={onCreate}
+            className="card rise mt-4 flex flex-wrap items-end gap-3 border-dashed p-5" style={{ animationDelay: "220ms" }}>
+            <div className="w-full">
+              <h3 className="text-sm font-semibold tracking-tight">新建求职档案</h3>
+              <p className="mt-0.5 text-[11px] text-muted">{isWebDemo ? "无登录、无账号，数据只存你的浏览器（localStorage），简历可随时导出 JSON 带走。" : "无登录、无账号，数据只存本地 SQLite，简历可随时导出 JSON 带走。"}</p>
+            </div>
+            <label className="flex min-w-48 flex-1 flex-col gap-1.5">
+              <span className="label">档案名称</span>
+              <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="如：张三 · AI 应用开发" className="input" />
+            </label>
+            <label className="flex min-w-48 flex-1 flex-col gap-1.5">
+              <span className="label">目标岗位方向</span>
+              <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="如：AI 应用开发工程师" className="input" />
+            </label>
+            <button type="submit" disabled={creating || !name.trim()} className="btn-primary h-[38px]">
+              {creating ? "建档中…" : "+ 新建档案"}
+            </button>
+          </form>
+
+          <LibraryBand lib={ov.library} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Entry() {
+  const { profiles, fetchProfiles } = useProfileStore();
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(false);
+  useEffect(() => { fetchProfiles().finally(() => setReady(true)); }, [fetchProfiles]);
+  useEffect(() => {
+    if (!ready) return;
+    const target = profiles.find((p) => p.id === useNavStore.getState().last) || profiles[0];
+    if (target) navigate(`/p/${target.id}/resume`, { replace: true });
+  }, [ready, profiles, navigate]);
+  if (ready && profiles.length === 0) return <Hall />;
+  return (
+    <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
+      <div className="card h-44 animate-pulse" />
+    </div>
+  );
+}
+
+function ProfileLayout() {
+  return (
+    <div className="page-pad mx-auto max-w-7xl px-3 sm:px-6">
+      <Routes>
+        <Route index element={<Navigate to="resume" replace />} />
+        <Route path="resume" element={<ResumeWorkshop />} />
+        <Route path="grill" element={<GrillRoom />} />
+        <Route path="radar" element={<RadarPage />} />
+        <Route path="tracker" element={<TrackerPage />} />
+        <Route path="interview" element={<InterviewPage />} />
+        <Route path="growth" element={<GrowthPage />} />
+        <Route path="portfolio" element={<PortfolioPage />} />
+        <Route path="debrief" element={<DebriefPage />} />
+        <Route path="generate" element={<GeneratePage />} />
+      </Routes>
+    </div>
+  );
+}
+
+export default function App() {
+  const fetchProfiles = useProfileStore((s) => s.fetchProfiles);
+  const { pathname } = useLocation();
+  const last = useNavStore((s) => s.last);
+  const inProfile = pathname.startsWith("/p/");
+  const showTabs = inProfile || !!last;
+  useEffect(() => { fetchProfiles(); }, [fetchProfiles]);
+  return (
+    <div className="min-h-screen">
+      <NavBar />
+      <main className={showTabs ? "pt-[5.625rem] sm:pt-[6.125rem]" : "pt-[5.625rem] sm:pt-14"}>
+        <Routes>
+          <Route path="/" element={<Entry />} />
+          <Route path="/hall" element={<Hall />} />
+          <Route path="/roadmap" element={<RoadmapPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/p/:id/*" element={<ProfileLayout />} />
+        </Routes>
+      </main>
+      <SiteFooter />
+      <Overlays />
+    </div>
+  );
+}

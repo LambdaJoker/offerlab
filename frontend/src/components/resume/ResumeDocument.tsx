@@ -1,0 +1,258 @@
+import { useState } from "react";
+import { useResumeStore } from "../../store/resume";
+import { LEVELS, newBullet, nextId } from "../../lib/types";
+import type { Resume } from "../../lib/types";
+
+const inp = "input";
+const lab = "label";
+
+function Block({
+  id, editing, onEdit, onDone, children, editor,
+}: {
+  id: string; editing: boolean; onEdit: (id: string) => void; onDone: () => void;
+  children: React.ReactNode; editor: React.ReactNode;
+}) {
+  return (
+    <div
+      onClick={editing ? undefined : () => onEdit(id)}
+      className={`group relative rounded-lg transition ${
+        editing ? "bg-accent/5 p-2 ring-2 ring-accent" : "cursor-pointer hover:bg-bg/60 hover:ring-1 hover:ring-accent/40"
+      }`}
+    >
+      {!editing && (
+        <span className="no-print absolute -right-2 -top-2 hidden rounded-md border border-line bg-surface px-1 text-[10px] text-accent shadow-sm group-hover:block hover:block">✎</span>
+      )}
+      {editing ? (
+        <div onClick={(e) => e.stopPropagation()}>
+          {editor}
+          <button onClick={onDone} className="no-print mt-1.5 rounded-full bg-accent px-3 py-0.5 text-[11px] font-medium text-white">完成</button>
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+function SectionHead({ n, title, count }: { n: string; title: string; count?: number }) {
+  return (
+    <h3 className="mt-7 mb-3 flex items-baseline gap-2 border-b border-line/60 pb-1.5 text-sm font-semibold tracking-tight">
+      <span className="font-mono text-[10px] font-normal text-muted">{n}</span>
+      {title}
+      {count != null && <span className="ml-auto text-[10px] font-normal text-muted">{count} 项</span>}
+    </h3>
+  );
+}
+
+export default function ResumeDocument({ width = 794 }: { width?: number }) {
+  const draft = useResumeStore((s) => s.draft);
+  const setDraft = useResumeStore((s) => s.setDraft);
+  const [editing, setEditing] = useState<string | null>(null);
+  if (!draft) return null;
+  const set = (fn: (r: Resume) => Resume) => setDraft(fn);
+  const done = () => setEditing(null);
+  const b = draft.basics;
+  const primaryEdu = draft.education[0];
+
+  return (
+    <div className="print-area mx-auto rounded-2xl border border-line/50 bg-surface px-10 py-9 text-[13px] leading-[1.75] shadow-[0_8px_30px_rgba(0,0,0,0.06)]" style={{ maxWidth: width }}>
+      {/* 基本信息 */}
+      <Block id="basics" editing={editing === "basics"} onEdit={setEditing} onDone={done}
+        editor={
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block"><span className={lab}>姓名</span><input className={inp} value={b.name} onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, name: e.target.value } }))} /></label>
+            <label className="block"><span className={lab}>求职方向</span><input className={inp} value={b.label} onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, label: e.target.value } }))} /></label>
+            <label className="block"><span className={lab}>邮箱</span><input className={inp} value={b.email} onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, email: e.target.value } }))} /></label>
+            <label className="block"><span className={lab}>电话</span><input className={inp} value={b.phone} onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, phone: e.target.value } }))} /></label>
+            <label className="col-span-2 block"><span className={lab}>个人总结</span><textarea rows={3} className={inp} value={b.summary} onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, summary: e.target.value } }))} /></label>
+          </div>
+        }>
+        <div className="border-b border-line pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted">求职档案 · Dossier</div>
+              <h2 className="mt-2 text-[32px] font-semibold leading-[1.12] tracking-tight sm:text-[34px]">{b.name || "（未命名）"}</h2>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center rounded-full bg-accent/10 px-3 py-1 text-[13px] font-medium text-accent">
+                  {b.label || "待填写求职方向"}
+                </span>
+                {primaryEdu && (
+                  <span className="inline-flex items-center rounded-full bg-bg px-3 py-1 text-[12px] text-muted">
+                    {primaryEdu.school} · {primaryEdu.degree || primaryEdu.major}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-full min-w-[220px] max-w-[300px] rounded-xl border border-line/50 bg-bg/60 px-4 py-3 sm:w-auto">
+              <div className="flex items-baseline gap-2">
+                <span className="w-8 shrink-0 text-[10px] font-medium text-muted">邮箱</span>
+                <span className="break-all font-mono text-[12px] text-ink/85">{b.email || "—"}</span>
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="w-8 shrink-0 text-[10px] font-medium text-muted">电话</span>
+                <span className="font-mono text-[12px] text-ink/85">{b.phone || "—"}</span>
+              </div>
+              {primaryEdu && (
+                <div className="mt-2 border-t border-line/50 pt-2">
+                  <div className="flex items-baseline gap-2">
+                    <span className="w-8 shrink-0 text-[10px] font-medium text-muted">教育</span>
+                    <span className="text-[12.5px] text-ink/85">{primaryEdu.school} · {primaryEdu.degree}</span>
+                  </div>
+                  <div className="mt-0.5 pl-10 text-[11px] leading-relaxed text-muted">
+                    {primaryEdu.major}
+                    <span className="mx-1 text-line">·</span>
+                    <span className="font-mono">{primaryEdu.start} – {primaryEdu.end}</span>
+                    {primaryEdu.gpa && <span className="mt-0.5 block font-mono">GPA {primaryEdu.gpa}</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          {b.summary && (
+            <p className="mt-4 border-l-2 border-accent/30 pl-3 text-[14px] leading-[1.8] text-ink/85">{b.summary}</p>
+          )}
+        </div>
+      </Block>
+
+      {/* 技能 */}
+      <SectionHead n="01" title="技能清单" count={draft.skills.length} />
+      <div className="flex flex-wrap gap-2">
+        {draft.skills.map((s, i) => (
+          <Block key={s.id} id={s.id} editing={editing === s.id} onEdit={setEditing} onDone={done}
+            editor={
+              <div className="flex items-center gap-1.5">
+                <input className={inp} value={s.name} onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))} />
+                <select className="rounded-lg border border-line bg-bg px-2 py-1.5 text-sm outline-none focus:border-accent" value={s.claimedLevel} onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, claimedLevel: e.target.value } : x)) }))}>
+                  {LEVELS.map((l) => <option key={l}>{l}</option>)}
+                </select>
+                <button onClick={() => set((r) => ({ ...r, skills: r.skills.filter((_, j) => j !== i) }))} className="text-xs text-seal">删</button>
+              </div>
+            }>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line/50 bg-bg px-3 py-1">
+              <span className="font-medium">{s.name}</span>
+            </span>
+          </Block>
+        ))}
+        <button onClick={() => set((r) => ({ ...r, skills: [...r.skills, { id: nextId("sk", r.skills.map((x) => x.id)), name: "新技能", claimedLevel: "了解", verifiedLevel: "", lastVerifiedAt: "", "x-evidence": [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 技能</button>
+      </div>
+
+      {/* 项目 */}
+      <SectionHead n="02" title="项目经历" count={draft.projects.length} />
+      {draft.projects.map((p, i) => (
+        <div key={p.id} className="print-entry mb-3">
+          <Block id={p.id} editing={editing === p.id} onEdit={setEditing} onDone={done}
+            editor={
+              <div className="space-y-1.5">
+                <input className={inp} value={p.name} onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))} />
+                <input className={inp} value={p.stack.join(", ")} placeholder="技术栈, 逗号分隔" onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, stack: e.target.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean) } : x)) }))} />
+                <input className={inp} value={p.link} placeholder="项目链接（可选）" onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)) }))} />
+                <button onClick={() => set((r) => ({ ...r, projects: r.projects.filter((_, j) => j !== i) }))} className="text-xs text-seal">删除项目</button>
+              </div>
+            }>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{p.name}</span>
+              {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-[10px] text-accent hover:underline">链接 ↗</a>}
+              {p.stack.length > 0 && (
+                <span className="ml-auto flex flex-wrap gap-1">
+                  {p.stack.map((t) => <span key={t} className="rounded-full bg-bg px-2 py-0.5 font-mono text-[10px] text-muted">{t}</span>)}
+                </span>
+              )}
+            </div>
+          </Block>
+          <ul className="mt-1.5 space-y-1.5 pl-1">
+            {p.bullets.map((bl, j) => (
+              <li key={bl.id}>
+                <Block id={bl.id} editing={editing === bl.id} onEdit={setEditing} onDone={done}
+                  editor={
+                    <div className="flex items-start gap-1.5">
+                      <textarea rows={2} className={inp} value={bl.text} onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: e.target.value } : y)) } : x)) }))} />
+                      <button onClick={() => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.filter((_, m) => m !== j) } : x)) }))} className="text-xs text-seal">删</button>
+                    </div>
+                  }>
+                  <span className="flex gap-2"><span className="text-accent">▸</span><span>{bl.text}</span></span>
+                </Block>
+              </li>
+            ))}
+            <button onClick={() => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: [...x.bullets, newBullet(p.id, x.bullets)] } : x)) }))} className="no-print text-xs text-accent">+ 描述</button>
+          </ul>
+        </div>
+      ))}
+      <button onClick={() => set((r) => ({ ...r, projects: [...r.projects, { id: nextId("pr", r.projects.map((x) => x.id)), name: "新项目", stack: [], link: "", bullets: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 项目</button>
+
+      {/* 工作经历 */}
+      <SectionHead n="03" title="工作经历" count={draft.experience.length} />
+      {draft.experience.map((e, i) => (
+        <div key={e.id} className="print-entry mb-3">
+          <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
+            editor={
+              <div className="grid grid-cols-2 gap-1.5">
+                <input className={inp} value={e.org} placeholder="公司" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, org: ev.target.value } : x)) }))} />
+                <input className={inp} value={e.role} placeholder="职位" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, role: ev.target.value } : x)) }))} />
+                <input className={inp} value={e.start} placeholder="起" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, start: ev.target.value } : x)) }))} />
+                <input className={inp} value={e.end} placeholder="止" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, end: ev.target.value } : x)) }))} />
+                <input className={`${inp} col-span-2`} value={e.summary} placeholder="一句话业务 / 团队背景（可选）" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, summary: ev.target.value } : x)) }))} />
+                <button onClick={() => set((r) => ({ ...r, experience: r.experience.filter((_, j) => j !== i) }))} className="col-span-2 text-left text-xs text-seal">删除经历</button>
+              </div>
+            }>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold">{e.org}</span><span className="text-muted">{e.role}</span>
+              <span className="ml-auto font-mono text-[10px] text-muted">{e.start} ~ {e.end}</span>
+            </div>
+            {e.summary && <p className="mt-0.5 pl-1 text-[11px] leading-relaxed text-muted">{e.summary}</p>}
+          </Block>
+          <ul className="mt-1.5 space-y-1.5 pl-1">
+            {e.bullets.map((bl, j) => (
+              <li key={bl.id}>
+                <Block id={bl.id} editing={editing === bl.id} onEdit={setEditing} onDone={done}
+                  editor={
+                    <div className="flex items-start gap-1.5">
+                      <textarea rows={2} className={inp} value={bl.text} onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: ev.target.value } : y)) } : x)) }))} />
+                      <button onClick={() => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.filter((_, m) => m !== j) } : x)) }))} className="text-xs text-seal">删</button>
+                    </div>
+                  }>
+                  <span className="flex gap-2"><span className="text-accent">▸</span><span>{bl.text}</span></span>
+                </Block>
+              </li>
+            ))}
+            <button onClick={() => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: [...x.bullets, newBullet(e.id, x.bullets)] } : x)) }))} className="no-print text-xs text-accent">+ 描述</button>
+          </ul>
+        </div>
+      ))}
+      <button onClick={() => set((r) => ({ ...r, experience: [...r.experience, { id: nextId("ex", r.experience.map((x) => x.id)), org: "新公司", role: "", start: "", end: "", summary: "", bullets: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 经历</button>
+
+      {/* 教育 */}
+      <SectionHead n="04" title="教育背景" count={draft.education.length} />
+      {draft.education.map((e, i) => (
+        <Block key={e.id} id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
+          editor={
+            <div className="grid grid-cols-2 gap-1.5">
+              <input className={inp} value={e.school} placeholder="学校" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, school: ev.target.value } : x)) }))} />
+              <input className={inp} value={e.degree} placeholder="学历" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, degree: ev.target.value } : x)) }))} />
+              <input className={inp} value={e.major} placeholder="专业" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, major: ev.target.value } : x)) }))} />
+              <div className="flex gap-1.5">
+                <input className={inp} value={e.start} placeholder="起" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, start: ev.target.value } : x)) }))} />
+                <input className={inp} value={e.end} placeholder="止" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, end: ev.target.value } : x)) }))} />
+              </div>
+              <input className={inp} value={e.gpa} placeholder="GPA / 排名（可选）" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, gpa: ev.target.value } : x)) }))} />
+              <input className={inp} value={e.courses.join(", ")} placeholder="主修课程, 逗号分隔" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, courses: ev.target.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean) } : x)) }))} />
+              <input className={`${inp} col-span-2`} value={e.honors.join(", ")} placeholder="荣誉奖项, 逗号分隔" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, honors: ev.target.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean) } : x)) }))} />
+              <button onClick={() => set((r) => ({ ...r, education: r.education.filter((_, j) => j !== i) }))} className="col-span-2 text-left text-xs text-seal">删除教育</button>
+            </div>
+          }>
+          <div className="mb-1 flex items-center gap-2">
+            <span className="font-medium">{e.school}</span><span className="text-muted">{e.degree} · {e.major}</span>
+            <span className="ml-auto font-mono text-[10px] text-muted">{e.start} ~ {e.end}</span>
+          </div>
+          {(e.gpa || e.courses.length > 0 || e.honors.length > 0) && (
+            <div className="space-y-0.5 pl-1 text-[11px] leading-relaxed text-muted">
+              {e.gpa && <div>GPA / 排名：{e.gpa}</div>}
+              {e.courses.length > 0 && <div>主修课程：{e.courses.join(" / ")}</div>}
+              {e.honors.length > 0 && <div>荣誉奖项：{e.honors.join("；")}</div>}
+            </div>
+          )}
+        </Block>
+      ))}
+      <button onClick={() => set((r) => ({ ...r, education: [...r.education, { id: nextId("ed", r.education.map((x) => x.id)), school: "新学校", degree: "", major: "", start: "", end: "", gpa: "", courses: [], honors: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 教育</button>
+    </div>
+  );
+}

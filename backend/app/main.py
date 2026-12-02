@@ -1,0 +1,58 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.exam import router as exam_router
+from app.api.debrief import router as debrief_router
+from app.api.generate import router as generate_router
+from app.api.grill import router as grill_router
+from app.api.interview import router as interview_router
+from app.api.llm import router as llm_router
+from app.api.loop import router as loop_router
+from app.api.overview import router as overview_router
+from app.api.portfolio import router as portfolio_router
+from app.api.profiles import router as profiles_router
+from app.api.radar import router as radar_router
+from app.api.resources import router as resources_router
+from app.api.tracks import router as tracks_router
+from app.core.config import BASE_DIR, settings
+from app.db import init_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    (BASE_DIR / "data").mkdir(exist_ok=True)
+    await init_db()
+    yield
+
+
+app = FastAPI(title="OfferLab API", version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+app.include_router(profiles_router)
+app.include_router(overview_router)
+app.include_router(llm_router)
+app.include_router(exam_router)
+app.include_router(grill_router)
+app.include_router(resources_router)
+app.include_router(loop_router)
+app.include_router(radar_router)
+app.include_router(interview_router)
+app.include_router(portfolio_router)
+app.include_router(debrief_router)
+app.include_router(generate_router)
+app.include_router(tracks_router)
+
+
+@app.get("/api/health")
+async def health():
+    return {"status": "ok", "service": "offerlab"}

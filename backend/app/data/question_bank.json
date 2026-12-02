@@ -1,0 +1,22 @@
+[
+  {"id":"q-01","role_tag":"ai","stage":"intro","difficulty":"easy","question":"请用 1 分钟做自我介绍，突出与 AI 应用开发最相关的经历。","point_tags":["behavioral","star"]},
+  {"id":"q-02","role_tag":"backend","stage":"intro","difficulty":"easy","question":"请用 1 分钟做自我介绍，突出后端工程能力。","point_tags":["behavioral","star"]},
+  {"id":"q-03","role_tag":"embedded","stage":"intro","difficulty":"easy","question":"请用 1 分钟做自我介绍，突出嵌入式与转型动机。","point_tags":["behavioral","star"]},
+  {"id":"q-04","role_tag":"ai","stage":"project","difficulty":"mid","question":"挑一个你最有代表性的 LLM 应用项目，讲清架构、你的贡献与量化结果。","point_tags":["rag","agent","quant"]},
+  {"id":"q-05","role_tag":"ai","stage":"project","difficulty":"hard","question":"你的 RAG 项目里检索效果怎么评估？rerank 带来多少收益，怎么测的？","point_tags":["rag","retrieval-eval","rerank"]},
+  {"id":"q-06","role_tag":"backend","stage":"project","difficulty":"mid","question":"讲一个你负责的后端模块，说明技术选型与权衡。","point_tags":["fastapi","sql","system-design"]},
+  {"id":"q-07","role_tag":"embedded","stage":"project","difficulty":"mid","question":"讲一个你主导的固件/OTA 项目，说明难点与量化改进。","point_tags":["cpp","rtos","quant"]},
+  {"id":"q-08","role_tag":"ai","stage":"tech","difficulty":"mid","question":"embedding 模型如何选型？chunk 切分策略的依据是什么？","point_tags":["embedding","rag"]},
+  {"id":"q-09","role_tag":"ai","stage":"tech","difficulty":"hard","question":"Agent 的 tool-calling 失败如何兜底？状态如何管理？","point_tags":["agent","tool-calling"]},
+  {"id":"q-10","role_tag":"backend","stage":"tech","difficulty":"mid","question":"FastAPI 的异步原理是什么？何时该用 async def 何时不该？","point_tags":["fastapi","async","python"]},
+  {"id":"q-11","role_tag":"backend","stage":"tech","difficulty":"mid","question":"SQL 索引失效的常见场景？如何定位慢查询？","point_tags":["sql","postgres"]},
+  {"id":"q-12","role_tag":"embedded","stage":"tech","difficulty":"mid","question":"RTOS 任务调度与中断优先级如何设计？volatile 的作用？","point_tags":["rtos","cpp","os"]},
+  {"id":"q-13","role_tag":"ai","stage":"scenario","difficulty":"hard","question":"线上 RAG 回答出现幻觉投诉，你如何排查与止损？","point_tags":["rag","llm","retrieval-eval"]},
+  {"id":"q-14","role_tag":"ai","stage":"scenario","difficulty":"mid","question":"知识库文档更新频繁，如何保证检索时效性与一致性？","point_tags":["rag","vector-db"]},
+  {"id":"q-15","role_tag":"backend","stage":"scenario","difficulty":"hard","question":"接口 P99 延迟突然升高，你的排查思路？","point_tags":["system-design","network","sql"]},
+  {"id":"q-16","role_tag":"embedded","stage":"scenario","difficulty":"hard","question":"设备 OTA 升级变砖率上升，如何定位与回滚？","point_tags":["rtos","cpp"]},
+  {"id":"q-17","role_tag":"ai","stage":"reverse","difficulty":"easy","question":"轮到你了：向面试官提 1-2 个有质量的问题（团队/技术栈/成长）。","point_tags":["behavioral"]},
+  {"id":"q-18","role_tag":"backend","stage":"reverse","difficulty":"easy","question":"轮到你了：向面试官提 1-2 个有质量的问题。","point_tags":["behavioral"]},
+  {"id":"q-19","role_tag":"embedded","stage":"reverse","difficulty":"easy","question":"轮到你了：向面试官提 1-2 个有质量的问题。","point_tags":["behavioral"]},
+  {"id":"q-20","role_tag":"ai","stage":"tech","difficulty":"mid","question":"Prompt 工程有哪些可复用的技巧？如何评估 prompt 效果？","point_tags":["prompt","retrieval-eval"]}
+]

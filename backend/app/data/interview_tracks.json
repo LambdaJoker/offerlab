@@ -1,0 +1,161 @@
+[
+  {
+    "profile_name": "张三",
+    "company": "月之暗面",
+    "role": "AI 应用开发实习生",
+    "channel": "官网投递",
+    "applied_at": "2026-11-10",
+    "result": "ongoing",
+    "note": "RAG 方向，面试官很关注召回评估口径",
+    "rounds": [
+      { "name": "笔试", "date": "2026-11-12", "status": "passed", "note": "算法 2 道 + LLM 简答" },
+      { "name": "一面", "date": "2026-11-15", "status": "passed", "note": "深挖 chunk 策略与 rerank 收益" },
+      { "name": "二面", "date": "2026-11-19", "status": "scheduled", "note": "约了周三下午，准备系统设计" }
+    ]
+  },
+  {
+    "profile_name": "张三",
+    "company": "智谱 AI",
+    "role": "大模型应用工程师（实习）",
+    "channel": "实习僧",
+    "applied_at": "2026-11-06",
+    "result": "ongoing",
+    "note": "Agent 工具调用链路是重点",
+    "rounds": [
+      { "name": "一面", "date": "2026-11-11", "status": "passed", "note": "Function calling 与错误恢复" },
+      { "name": "二面", "date": "2026-11-17", "status": "pending", "note": "今天面，等反馈" }
+    ]
+  },
+  {
+    "profile_name": "张三",
+    "company": "字节跳动",
+    "role": "后端开发实习生 - 抖音电商",
+    "channel": "牛客内推",
+    "applied_at": "2026-10-28",
+    "result": "rejected",
+    "note": "三面挂在分布式一致性，复盘已录入面试复盘",
+    "rounds": [
+      { "name": "笔试", "date": "2026-10-30", "status": "passed", "note": "3 道中等题" },
+      { "name": "一面", "date": "2026-11-03", "status": "passed", "note": "Redis 缓存三连问" },
+      { "name": "二面", "date": "2026-11-07", "status": "passed", "note": "MySQL 索引与事务隔离" },
+      { "name": "三面", "date": "2026-11-12", "status": "failed", "note": "Raft 日志复制没讲清" }
+    ]
+  },
+  {
+    "profile_name": "张三",
+    "company": "蚂蚁集团",
+    "role": "AI 平台研发实习生",
+    "channel": "官网投递",
+    "applied_at": "2026-10-20",
+    "result": "offer",
+    "note": "已口头 offer，月薪 18k，等书面",
+    "rounds": [
+      { "name": "笔试", "date": "2026-10-22", "status": "passed", "note": "" },
+      { "name": "一面", "date": "2026-10-27", "status": "passed", "note": "项目深挖 40 分钟" },
+      { "name": "二面", "date": "2026-11-01", "status": "passed", "note": "交叉面，问职业规划" },
+      { "name": "HR面", "date": "2026-11-05", "status": "passed", "note": "谈薪用谈薪模拟器练过，守住底线" }
+    ]
+  },
+  {
+    "profile_name": "张三",
+    "company": "小红书",
+    "role": "搜索算法实习生",
+    "channel": "Boss 直聘",
+    "applied_at": "2026-11-14",
+    "result": "ongoing",
+    "note": "刚投，等笔试链接",
+    "rounds": []
+  },
+  {
+    "profile_name": "张三",
+    "company": "米哈游",
+    "role": "工具链开发实习生",
+    "channel": "官网投递",
+    "applied_at": "2026-10-15",
+    "result": "withdrawn",
+    "note": "与蚂蚁 offer 冲突，主动放弃",
+    "rounds": [
+      { "name": "一面", "date": "2026-10-21", "status": "passed", "note": "C++ 内存管理" },
+      { "name": "二面", "date": "2026-10-26", "status": "passed", "note": "" }
+    ]
+  },
+  {
+    "profile_name": "演示·压力面击穿局",
+    "company": "深度求索",
+    "role": "推理优化实习生",
+    "channel": "牛客内推",
+    "applied_at": "2026-11-02",
+    "result": "rejected",
+    "note": "压力面被击穿：量化口径答不上",
+    "rounds": [
+      { "name": "一面", "date": "2026-11-06", "status": "passed", "note": "" },
+      { "name": "二面", "date": "2026-11-10", "status": "failed", "note": "KV cache 与吞吐权衡没讲透" }
+    ]
+  },
+  {
+    "profile_name": "演示·压力面击穿局",
+    "company": "华为",
+    "role": "嵌入式软件实习生",
+    "channel": "官网投递",
+    "applied_at": "2026-10-25",
+    "result": "ongoing",
+    "note": "机考过了，等综合面",
+    "rounds": [
+      { "name": "笔试", "date": "2026-10-28", "status": "passed", "note": "机考 3 题 240 分" },
+      { "name": "一面", "date": "2026-11-04", "status": "passed", "note": "RTOS 任务调度" },
+      { "name": "二面", "date": "2026-11-18", "status": "scheduled", "note": "" }
+    ]
+  },
+  {
+    "profile_name": "演示·压力面击穿局",
+    "company": "美团",
+    "role": "后端开发实习生",
+    "channel": "实习僧",
+    "applied_at": "2026-11-08",
+    "result": "ongoing",
+    "note": "",
+    "rounds": [
+      { "name": "笔试", "date": "2026-11-11", "status": "passed", "note": "" },
+      { "name": "一面", "date": "2026-11-16", "status": "pending", "note": "昨天面完，等结果" }
+    ]
+  },
+  {
+    "profile_name": "演示·HR守住局",
+    "company": "哔哩哔哩",
+    "role": "AI 应用开发实习生",
+    "channel": "官网投递",
+    "applied_at": "2026-10-30",
+    "result": "offer",
+    "note": "HR 面守住 16k 底线",
+    "rounds": [
+      { "name": "一面", "date": "2026-11-03", "status": "passed", "note": "" },
+      { "name": "二面", "date": "2026-11-07", "status": "passed", "note": "" },
+      { "name": "HR面", "date": "2026-11-11", "status": "passed", "note": "谈薪节奏稳" }
+    ]
+  },
+  {
+    "profile_name": "演示·HR守住局",
+    "company": "携程",
+    "role": "后端开发实习生",
+    "channel": "Boss 直聘",
+    "applied_at": "2026-11-05",
+    "result": "ongoing",
+    "note": "",
+    "rounds": [
+      { "name": "一面", "date": "2026-11-12", "status": "passed", "note": "" },
+      { "name": "二面", "date": "2026-11-19", "status": "scheduled", "note": "" }
+    ]
+  },
+  {
+    "profile_name": "演示·HR守住局",
+    "company": "网易",
+    "role": "游戏服务端实习生",
+    "channel": "牛客内推",
+    "applied_at": "2026-10-18",
+    "result": "rejected",
+    "note": "一面挂，C++ 虚函数表没答上",
+    "rounds": [
+      { "name": "一面", "date": "2026-10-23", "status": "failed", "note": "虚函数表 + 智能指针" }
+    ]
+  }
+]
