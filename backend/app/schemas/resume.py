@@ -20,6 +20,8 @@ class Basics(BaseModel):
     label: str = ""
     email: str = ""
     phone: str = ""
+    gender: str = ""
+    age: str = ""
     summary: str = ""
 
 

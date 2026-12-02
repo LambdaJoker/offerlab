@@ -1,7 +1,7 @@
 // 在线演示版数据层：首启 fetch 快照种子，之后 localStorage 持久化（数据只存访客浏览器）。
 export type Row = Record<string, any>;
 
-const KEY = "offerlab-webdemo-v2";
+const KEY = "offerlab-webdemo-v3";
 const STATIC_TABLES = ["resources", "question_bank", "portfolio_projects"];
 
 let tables: Record<string, Row[]> | null = null;

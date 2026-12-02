@@ -4,81 +4,351 @@
     "label": "AI 应用开发工程师（2027 届）",
     "email": "zhangsan@example.com",
     "phone": "138-0000-0000",
-    "summary": "某理工大学电子信息工程 2027 届本科在读（GPA 3.6/4.0，专业前 15%）。自学并实践 LLM 应用开发，独立完成 3 个可演示项目：企业知识库 RAG 问答、Agent 客服工单分类、LLM 评测与回归看板；有一段 AI 应用开发实习和一段嵌入式开发暑期实习。熟悉 RAG 检索评估与 rerank、Agent tool-calling 编排、FastAPI 异步服务与 SSE 流式接口，习惯用标注评测集与量化指标驱动迭代。求职方向：AI 应用开发（2027 届校招 / 实习转正）。"
+    "summary": "某理工大学电子信息工程 2027 届本科在读（GPA 3.6/4.0，专业前 15%）。自学并实践 LLM 应用开发，独立完成 3 个可演示项目：企业知识库 RAG 问答、Agent 客服工单分类、LLM 评测与回归看板；有一段 AI 应用开发实习和一段嵌入式开发暑期实习。熟悉 RAG 检索评估与 rerank、Agent tool-calling 编排、FastAPI 异步服务与 SSE 流式接口，习惯用标注评测集与量化指标驱动迭代。求职方向：AI 应用开发（2027 届校招 / 实习转正）。",
+    "gender": "男",
+    "age": "22"
   },
   "education": [
     {
-      "id": "ed-01", "school": "某理工大学", "degree": "本科", "major": "电子信息工程", "start": "2023-09", "end": "2027-06",
+      "id": "ed-01",
+      "school": "某理工大学",
+      "degree": "本科",
+      "major": "电子信息工程",
+      "start": "2023-09",
+      "end": "2027-06",
       "gpa": "3.6 / 4.0（专业前 15%）",
-      "courses": ["数据结构与算法", "操作系统", "计算机网络", "C/C++ 程序设计", "嵌入式系统", "数字信号处理"],
-      "honors": ["校级二等奖学金（2024、2025）", "全国大学生电子设计竞赛省二等奖（2025）"]
-    },
-    {
-      "id": "ed-02", "school": "某理工大学", "degree": "微专业", "major": "人工智能（辅修）", "start": "2025-03", "end": "2026-12",
-      "gpa": "",
-      "courses": ["机器学习", "深度学习", "自然语言处理", "Python 数据分析"],
-      "honors": ["结业项目「基于 BERT 的工单文本分类」评为优秀（2026）"]
-    }
-  ],
-  "skills": [
-    { "id": "sk-rag", "name": "RAG", "claimedLevel": "熟悉", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-fastapi", "name": "FastAPI", "claimedLevel": "精通", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-prompt", "name": "Prompt Engineering", "claimedLevel": "熟悉", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-cpp", "name": "C/C++", "claimedLevel": "精通", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-python", "name": "Python", "claimedLevel": "精通", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-agent", "name": "Agent / LangGraph", "claimedLevel": "熟悉", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-vector", "name": "向量检索 / Milvus", "claimedLevel": "熟悉", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-react", "name": "React / TypeScript", "claimedLevel": "熟悉", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-db", "name": "PostgreSQL / Redis", "claimedLevel": "熟悉", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] },
-    { "id": "sk-devops", "name": "Docker / Linux 部署", "claimedLevel": "了解", "verifiedLevel": "", "lastVerifiedAt": "", "x-evidence": [] }
-  ],
-  "experience": [
-    {
-      "id": "ex-02", "org": "某 AI 创业团队（远程）", "role": "AI 应用开发实习生", "start": "2026-07", "end": "2026-11",
-      "summary": "AI 客服 SaaS 创业团队，应用组 4 人；参与知识库 RAG 服务的检索质量、接口性能与评测回归流程。",
-      "bullets": [
-        { "id": "ex-02-b1", "text": "参与客服知识库 RAG 服务迭代，上线后人工转接率从 38% 降至 21%", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "ex-02-b2", "text": "用 SSE 流式 + 异步队列重构问答接口，P95 首 token 延迟从 3.4s 降至 1.1s", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "ex-02-b3", "text": "建立 200 条人工标注评测集与周回归流程，检索命中率环比提升 12 个百分点", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } }
+      "courses": [
+        "数据结构与算法",
+        "操作系统",
+        "计算机网络",
+        "C/C++ 程序设计",
+        "嵌入式系统",
+        "数字信号处理"
+      ],
+      "honors": [
+        "校级二等奖学金（2024、2025）",
+        "全国大学生电子设计竞赛省二等奖（2025）"
       ]
     },
     {
-      "id": "ex-01", "org": "某智能硬件公司", "role": "嵌入式开发实习生（暑期）", "start": "2025-07", "end": "2025-09",
+      "id": "ed-02",
+      "school": "某理工大学",
+      "degree": "微专业",
+      "major": "人工智能（辅修）",
+      "start": "2025-03",
+      "end": "2026-12",
+      "gpa": "",
+      "courses": [
+        "机器学习",
+        "深度学习",
+        "自然语言处理",
+        "Python 数据分析"
+      ],
+      "honors": [
+        "结业项目「基于 BERT 的工单文本分类」评为优秀（2026）"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "sk-rag",
+      "name": "RAG",
+      "claimedLevel": "熟悉",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-fastapi",
+      "name": "FastAPI",
+      "claimedLevel": "精通",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-prompt",
+      "name": "Prompt Engineering",
+      "claimedLevel": "熟悉",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-cpp",
+      "name": "C/C++",
+      "claimedLevel": "精通",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-python",
+      "name": "Python",
+      "claimedLevel": "精通",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-agent",
+      "name": "Agent / LangGraph",
+      "claimedLevel": "熟悉",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-vector",
+      "name": "向量检索 / Milvus",
+      "claimedLevel": "熟悉",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-react",
+      "name": "React / TypeScript",
+      "claimedLevel": "熟悉",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-db",
+      "name": "PostgreSQL / Redis",
+      "claimedLevel": "熟悉",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    },
+    {
+      "id": "sk-devops",
+      "name": "Docker / Linux 部署",
+      "claimedLevel": "了解",
+      "verifiedLevel": "",
+      "lastVerifiedAt": "",
+      "x-evidence": []
+    }
+  ],
+  "experience": [
+    {
+      "id": "ex-02",
+      "org": "某 AI 创业团队（远程）",
+      "role": "AI 应用开发实习生",
+      "start": "2026-07",
+      "end": "2026-11",
+      "summary": "AI 客服 SaaS 创业团队，应用组 4 人；参与知识库 RAG 服务的检索质量、接口性能与评测回归流程。",
+      "bullets": [
+        {
+          "id": "ex-02-b1",
+          "text": "参与客服知识库 RAG 服务迭代，上线后人工转接率从 38% 降至 21%",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "ex-02-b2",
+          "text": "用 SSE 流式 + 异步队列重构问答接口，P95 首 token 延迟从 3.4s 降至 1.1s",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "ex-02-b3",
+          "text": "建立 200 条人工标注评测集与周回归流程，检索命中率环比提升 12 个百分点",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "ex-01",
+      "org": "某智能硬件公司",
+      "role": "嵌入式开发实习生（暑期）",
+      "start": "2025-07",
+      "end": "2025-09",
       "summary": "物联网网关固件组暑期实习；参与 OTA 升级模块开发与回归脚本编写，熟悉 C/C++ 与 RTOS 调试。",
       "bullets": [
-        { "id": "ex-01-b1", "text": "参与物联网网关设备固件开发（C/C++ / RTOS），完成 OTA 升级模块的异常分支修复", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "ex-01-b2", "text": "为 OTA 升级流程补充弱网重传与断点续传逻辑，联调环境升级成功率稳定在 99% 以上", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "ex-01-b3", "text": "编写串口仿真的自动化冒烟回归脚本（pytest），把单轮回归从半天缩短到 1 小时", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "ex-01-b4", "text": "整理 OTA 失败日志定位手册，协助定位 10+ 起现场升级异常", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } }
+        {
+          "id": "ex-01-b1",
+          "text": "参与物联网网关设备固件开发（C/C++ / RTOS），完成 OTA 升级模块的异常分支修复",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "ex-01-b2",
+          "text": "为 OTA 升级流程补充弱网重传与断点续传逻辑，联调环境升级成功率稳定在 99% 以上",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "ex-01-b3",
+          "text": "编写串口仿真的自动化冒烟回归脚本（pytest），把单轮回归从半天缩短到 1 小时",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "ex-01-b4",
+          "text": "整理 OTA 失败日志定位手册，协助定位 10+ 起现场升级异常",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        }
       ]
     }
   ],
   "projects": [
     {
-      "id": "pr-01", "name": "企业知识库 RAG 问答系统", "stack": ["FastAPI", "React", "Milvus", "Qwen"], "link": "",
+      "id": "pr-01",
+      "name": "企业知识库 RAG 问答系统",
+      "stack": [
+        "FastAPI",
+        "React",
+        "Milvus",
+        "Qwen"
+      ],
+      "link": "",
       "bullets": [
-        { "id": "pr-01-b1", "text": "实现基于向量检索的 RAG 问答，支持 10 万级文档知识库，端到端延迟 < 2s", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-01-b2", "text": "设计混合检索 + rerank 流水线，将 Top-5 召回率从 71% 提升至 89%", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-01-b3", "text": "设计语义段落切分 + 128 token 重叠的 chunk 策略，长文档答案完整度人工评测从 62% 提升至 84%", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-01-b4", "text": "加入引用溯源与拒答阈值，将无依据回答占比从 6.5% 降至 1.2%，人工抽检拒答准确率 95%", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } }
+        {
+          "id": "pr-01-b1",
+          "text": "实现基于向量检索的 RAG 问答，支持 10 万级文档知识库，端到端延迟 < 2s",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-01-b2",
+          "text": "设计混合检索 + rerank 流水线，将 Top-5 召回率从 71% 提升至 89%",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-01-b3",
+          "text": "设计语义段落切分 + 128 token 重叠的 chunk 策略，长文档答案完整度人工评测从 62% 提升至 84%",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-01-b4",
+          "text": "加入引用溯源与拒答阈值，将无依据回答占比从 6.5% 降至 1.2%，人工抽检拒答准确率 95%",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        }
       ]
     },
     {
-      "id": "pr-02", "name": "Agent 客服工单分类系统", "stack": ["LangGraph", "Qwen", "PostgreSQL"], "link": "",
+      "id": "pr-02",
+      "name": "Agent 客服工单分类系统",
+      "stack": [
+        "LangGraph",
+        "Qwen",
+        "PostgreSQL"
+      ],
+      "link": "",
       "bullets": [
-        { "id": "pr-02-b1", "text": "构建带 tool-calling 的多 Agent 工单路由流水线，分类准确率 92%", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-02-b2", "text": "设计工具失败重试与人工兜底路由，异常工单自动恢复率 78%，平均处理时长从 6 分钟降至 2.5 分钟", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-02-b3", "text": "用 PostgreSQL 行级锁 + 幂等键保证多 Agent 并发写单不重不漏，500 并发压测零丢单", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } }
+        {
+          "id": "pr-02-b1",
+          "text": "构建带 tool-calling 的多 Agent 工单路由流水线，分类准确率 92%",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-02-b2",
+          "text": "设计工具失败重试与人工兜底路由，异常工单自动恢复率 78%，平均处理时长从 6 分钟降至 2.5 分钟",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-02-b3",
+          "text": "用 PostgreSQL 行级锁 + 幂等键保证多 Agent 并发写单不重不漏，500 并发压测零丢单",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        }
       ]
     },
     {
-      "id": "pr-03", "name": "LLM 评测与回归看板", "stack": ["FastAPI", "React", "SQLite", "Qwen"], "link": "",
+      "id": "pr-03",
+      "name": "LLM 评测与回归看板",
+      "stack": [
+        "FastAPI",
+        "React",
+        "SQLite",
+        "Qwen"
+      ],
+      "link": "",
       "bullets": [
-        { "id": "pr-03-b1", "text": "构建 200 条标注集自动评测流水线，单次模型回归从 3 人日缩短到 25 分钟", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-03-b2", "text": "实现命中率 / 幻觉率 / 拒答率三指标看板与版本对比，支撑 6 次模型选型对比", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } },
-        { "id": "pr-03-b3", "text": "固化温度 / top-p 网格实验模板与 12 组可复现评测配置，实验复跑结果偏差 < 1%", "x-defense": { "interrogated": 0, "held": 0, "broken": 0 } }
+        {
+          "id": "pr-03-b1",
+          "text": "构建 200 条标注集自动评测流水线，单次模型回归从 3 人日缩短到 25 分钟",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-03-b2",
+          "text": "实现命中率 / 幻觉率 / 拒答率三指标看板与版本对比，支撑 6 次模型选型对比",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        },
+        {
+          "id": "pr-03-b3",
+          "text": "固化温度 / top-p 网格实验模板与 12 组可复现评测配置，实验复跑结果偏差 < 1%",
+          "x-defense": {
+            "interrogated": 0,
+            "held": 0,
+            "broken": 0
+          }
+        }
       ]
     }
   ],
-  "x-meta": { "schemaVersion": "1.0", "profileId": "", "updatedAt": "" }
+  "x-meta": {
+    "schemaVersion": "1.0",
+    "profileId": "",
+    "updatedAt": ""
+  }
 }

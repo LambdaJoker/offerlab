@@ -184,7 +184,7 @@ function PrivacyCard() {
       danger: true,
     });
     if (!ok) return;
-    localStorage.removeItem("offerlab-webdemo-v2");
+    localStorage.removeItem("offerlab-webdemo-v3");
     location.reload();
   };
   return (
@@ -193,7 +193,7 @@ function PrivacyCard() {
       <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-muted">
         {isWebDemo ? (
           <>
-            <li>· 全部业务数据（档案 / 简历版本 / 会话 / 台账 / 看板）只存此浏览器 localStorage（offerlab-webdemo-v2），不上传任何服务器。</li>
+            <li>· 全部业务数据（档案 / 简历版本 / 会话 / 台账 / 看板）只存此浏览器 localStorage（offerlab-webdemo-v3），不上传任何服务器。</li>
             <li>· 模型密钥只存此浏览器 localStorage（offerlab-llm-v1）；启用后请求由浏览器直连服务商，OfferLab 无中间服务器、不经手密钥与对话。</li>
             <li>· 清除浏览器站点数据即全部消失；简历可在简历工坊导出 JSON 带走。</li>
             <li>· JD 池为抓取快照（2026-11-17），在线版不做实时抓取；粘贴导入可用。</li>

@@ -13,6 +13,8 @@ export interface Basics {
   label: string;
   email: string;
   phone: string;
+  gender: string;
+  age: string;
   summary: string;
 }
 export interface EducationItem {

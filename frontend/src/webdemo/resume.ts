@@ -7,7 +7,7 @@ const LEVELS = ["了解", "熟悉", "精通"];
 
 export function emptyResume(name: string, profileId: string): Row {
   return {
-    basics: { name, label: "", email: "", phone: "", summary: "" },
+    basics: { name, label: "", email: "", phone: "", gender: "", age: "", summary: "" },
     education: [], skills: [], experience: [], projects: [],
     "x-meta": { schemaVersion: "1.0", profileId, updatedAt: "" },
   };
@@ -16,7 +16,7 @@ export function emptyResume(name: string, profileId: string): Row {
 export function normalizeResume(input: Row): Row {
   const b = input.basics || {};
   const data: Row = {
-    basics: { name: b.name ?? "", label: b.label ?? "", email: b.email ?? "", phone: b.phone ?? "", summary: b.summary ?? "" },
+    basics: { name: b.name ?? "", label: b.label ?? "", email: b.email ?? "", phone: b.phone ?? "", gender: b.gender ?? "", age: b.age ?? "", summary: b.summary ?? "" },
     education: (input.education || []).map((e: Row) => ({
       id: e.id ?? "", school: e.school ?? "", degree: e.degree ?? "", major: e.major ?? "",
       start: e.start ?? "", end: e.end ?? "", gpa: e.gpa ?? "",
