@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useResumeStore } from "../../store/resume";
 import { LEVELS, newBullet, nextId } from "../../lib/types";
 import type { Resume } from "../../lib/types";
@@ -48,6 +48,11 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
   const draft = useResumeStore((s) => s.draft);
   const setDraft = useResumeStore((s) => s.setDraft);
   const [editing, setEditing] = useState<string | null>(null);
+  useEffect(() => {
+    const close = () => setEditing(null);
+    window.addEventListener("resume-close-edit", close);
+    return () => window.removeEventListener("resume-close-edit", close);
+  }, []);
   if (!draft) return null;
   const set = (fn: (r: Resume) => Resume) => setDraft(fn);
   const done = () => setEditing(null);
@@ -116,7 +121,8 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
       {/* 教育 */}
       <SectionHead n="01" title="教育经历" count={draft.education.length} />
       {draft.education.map((e, i) => (
-        <Block key={e.id} id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
+        <div key={e.id} data-pdf-keep>
+        <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
           editor={
             <div className="grid grid-cols-2 gap-1.5">
               <input className={inp} value={e.school} placeholder="学校" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, school: ev.target.value } : x)) }))} />
@@ -144,12 +150,13 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
             </div>
           )}
         </Block>
+        </div>
       ))}
       <button onClick={() => set((r) => ({ ...r, education: [...r.education, { id: nextId("ed", r.education.map((x) => x.id)), school: "新学校", degree: "", major: "", start: "", end: "", gpa: "", courses: [], honors: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 教育</button>
 
       {/* 技能 */}
       <SectionHead n="02" title="技能清单" count={draft.skills.length} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" data-pdf-keep>
         {draft.skills.map((s, i) => (
           <Block key={s.id} id={s.id} editing={editing === s.id} onEdit={setEditing} onDone={done}
             editor={

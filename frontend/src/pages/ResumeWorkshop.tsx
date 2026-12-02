@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResumeDocument from "../components/resume/ResumeDocument";
 import { downloadResume, useResumeStore } from "../store/resume";
+import { toast } from "../store/ui";
+import { renderResumePdf } from "../lib/pdf";
 import { PAPERS, loadPaper, paperPreset, savePaper } from "../lib/paper";
 import type { PaperSize } from "../lib/paper";
 import type { Resume } from "../lib/types";
@@ -116,6 +118,36 @@ function JsonView() {
   );
 }
 
+function PdfPreviewDialog({
+  url, name, pages, paperLabel, onClose,
+}: {
+  url: string; name: string; pages: number; paperLabel: string; onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm sm:p-6" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="PDF 预览" onClick={(e) => e.stopPropagation()}
+        className="card rise flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden p-0">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold tracking-tight">PDF 预览</h3>
+            <p className="text-[11px] text-muted">{paperLabel} · 共 {pages} 页 · 与下载文件一致</p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <a href={url} download={name} className="btn-primary">下载 PDF</a>
+            <button onClick={onClose} className="btn-ghost">关闭</button>
+          </div>
+        </div>
+        <iframe title="PDF 预览" src={`${url}#zoom=100`} className="w-full flex-1 border-0 bg-bg" />
+      </div>
+    </div>
+  );
+}
+
 export default function ResumeWorkshop() {
   const { id } = useParams();
   const { draft, dirty, saving, version, load, save } = useResumeStore();
@@ -123,12 +155,42 @@ export default function ResumeWorkshop() {
   const [showImport, setShowImport] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [paper, setPaper] = useState<PaperSize>(loadPaper);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdf, setPdf] = useState<{ url: string; pages: number; name: string } | null>(null);
+  const pdfUrl = useRef<string | null>(null);
   const paperMeta = paperPreset(paper);
   useEffect(() => { savePaper(paper); }, [paper]);
+  useEffect(() => () => {
+    if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
+  }, []);
 
   useEffect(() => { if (id) load(id); }, [id, load]);
   if (!draft) return <div className="p-8 text-muted">调卷中…</div>;
   const isEmpty = !draft.basics.summary && draft.skills.length === 0 && draft.projects.length === 0 && draft.experience.length === 0 && draft.education.length === 0;
+
+  const closePdf = () => {
+    if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
+    pdfUrl.current = null;
+    setPdf(null);
+  };
+
+  const openPdfPreview = async () => {
+    setPdfBusy(true);
+    try {
+      window.dispatchEvent(new Event("resume-close-edit"));
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      const el = document.querySelector<HTMLElement>(".print-area");
+      if (!el) throw new Error("未找到简历纸面");
+      const { blob, pages } = await renderResumePdf(el, paperMeta);
+      if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
+      pdfUrl.current = URL.createObjectURL(blob);
+      setPdf({ url: pdfUrl.current, pages, name: `${draft.basics.name || "简历"}-${paperMeta.label}.pdf` });
+    } catch (e) {
+      toast(`PDF 预览生成失败：${e instanceof Error ? e.message : String(e)}`, { tone: "warn" });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -149,6 +211,10 @@ export default function ResumeWorkshop() {
           </select>
           <span aria-hidden className="pointer-events-none pr-3 text-[9px] text-muted">▾</span>
         </label>
+        <button className="btn-ghost" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
+          title={view === "json" ? "切回纸面后可预览 PDF" : undefined}>
+          {pdfBusy ? "生成中…" : "预览 PDF"}
+        </button>
         <button className="btn-ghost" onClick={() => window.print()}>打印 / PDF</button>
         <button className="btn-ghost" onClick={() => setShowVersions(true)}>版本 v{version}</button>
         <span className="hidden text-xs text-muted sm:inline">点击纸面任意元素块即可编辑</span>
@@ -178,6 +244,7 @@ export default function ResumeWorkshop() {
 
       {showImport && <ImportDialog onClose={() => setShowImport(false)} />}
       {showVersions && <VersionsDialog onClose={() => setShowVersions(false)} />}
+      {pdf && <PdfPreviewDialog url={pdf.url} name={pdf.name} pages={pdf.pages} paperLabel={paperMeta.label} onClose={closePdf} />}
     </div>
   );
 }
