@@ -23,6 +23,7 @@ class Basics(BaseModel):
     gender: str = ""
     age: str = ""
     summary: str = ""
+    photo: str = ""
 
 
 class EducationItem(BaseModel):
@@ -66,12 +67,27 @@ class ProjectItem(BaseModel):
     bullets: list[Bullet] = Field(default_factory=list)
 
 
+class CustomItem(BaseModel):
+    id: str = Field(min_length=1)
+    heading: str = ""
+    sub: str = ""
+    meta: str = ""
+    bullets: list[Bullet] = Field(default_factory=list)
+
+
+class CustomSection(BaseModel):
+    id: str = Field(min_length=1)
+    title: str = ""
+    items: list[CustomItem] = Field(default_factory=list)
+
+
 class XMeta(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     schemaVersion: str = "1.0"
     profileId: str = ""
     updatedAt: str = ""
+    hidden: list[str] = Field(default_factory=list)
 
 
 class Resume(BaseModel):
@@ -82,6 +98,7 @@ class Resume(BaseModel):
     skills: list[SkillItem] = Field(default_factory=list)
     experience: list[ExperienceItem] = Field(default_factory=list)
     projects: list[ProjectItem] = Field(default_factory=list)
+    sections: list[CustomSection] = Field(default_factory=list)
     x_meta: XMeta = Field(default_factory=XMeta, alias="x-meta")
 
     @model_validator(mode="after")
@@ -100,6 +117,12 @@ class Resume(BaseModel):
             items.append((f"projects[{i}].id", p.id))
             for j, b in enumerate(p.bullets):
                 items.append((f"projects[{i}].bullets[{j}].id", b.id))
+        for i, s in enumerate(self.sections):
+            items.append((f"sections[{i}].id", s.id))
+            for j, it in enumerate(s.items):
+                items.append((f"sections[{i}].items[{j}].id", it.id))
+                for k, b in enumerate(it.bullets):
+                    items.append((f"sections[{i}].items[{j}].bullets[{k}].id", b.id))
         for loc, item_id in items:
             if item_id in seen:
                 raise ValueError(f"条目 ID 重复: {item_id}（{loc}），每个可拷打条目必须带唯一稳定 ID")

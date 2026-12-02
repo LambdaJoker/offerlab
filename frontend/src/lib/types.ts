@@ -16,6 +16,7 @@ export interface Basics {
   gender: string;
   age: string;
   summary: string;
+  photo: string;
 }
 export interface EducationItem {
   id: string;
@@ -56,6 +57,19 @@ export interface XMeta {
   schemaVersion: string;
   profileId: string;
   updatedAt: string;
+  hidden: string[];
+}
+export interface CustomItem {
+  id: string;
+  heading: string;
+  sub: string;
+  meta: string;
+  bullets: Bullet[];
+}
+export interface CustomSection {
+  id: string;
+  title: string;
+  items: CustomItem[];
 }
 export interface Resume {
   basics: Basics;
@@ -63,6 +77,7 @@ export interface Resume {
   skills: SkillItem[];
   experience: ExperienceItem[];
   projects: ProjectItem[];
+  sections: CustomSection[];
   "x-meta": XMeta;
 }
 export interface ResumeVersion {
@@ -76,6 +91,17 @@ export interface FieldError {
 }
 
 export const LEVELS = ["了解", "熟悉", "精通"] as const;
+
+export const BUILTIN_SECTIONS = [
+  { key: "education", label: "教育经历", desc: "学校、学历、GPA、课程与荣誉" },
+  { key: "skills", label: "技能清单", desc: "技能标签与自评等级" },
+  { key: "projects", label: "项目经历", desc: "项目、技术栈与量化成果" },
+  { key: "experience", label: "工作经历", desc: "公司、职位与职责成果" },
+] as const;
+export type BuiltinSectionKey = (typeof BUILTIN_SECTIONS)[number]["key"];
+
+export const SECTION_PRESETS = ["荣誉奖项", "证书资质", "校园经历", "自我评价", "作品集", "自定义"] as const;
+export type SectionPreset = (typeof SECTION_PRESETS)[number];
 
 export function newBullet(parentId: string, existing: Bullet[]): Bullet {
   let n = existing.length + 1;

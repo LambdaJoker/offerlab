@@ -42,7 +42,7 @@ OfferLab 反过来做——先用 AI 面试官**逐条拷打**简历，把答不
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/02-workshop.png" alt="简历工坊"><br><sub>简历工坊：纸面 / JSON 双向编辑，真 PDF 预览与下载</sub></td>
+<td width="50%"><img src="docs/screenshots/02-workshop.png" alt="简历工坊"><br><sub>简历工坊：一寸照上传、自定义纸张与模块，真 PDF 预览与下载</sub></td>
 <td width="50%"><img src="docs/screenshots/03-grill.png" alt="简历拷打室"><br><sub>简历拷打室：逐条击穿明细与一键采纳</sub></td>
 </tr>
 <tr>
@@ -60,6 +60,11 @@ OfferLab 反过来做——先用 AI 面试官**逐条拷打**简历，把答不
   <img src="docs/screenshots/07-pdf-preview.png" alt="PDF 预览" width="88%">
 </p>
 <p align="center"><sub>PDF 预览：不用下载，按 A4 / Letter / A5 真实分页效果直接查看</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/08-modules.png" alt="模块管理" width="62%">
+</p>
+<p align="center"><sub>模块管理：内置模块一键显隐，荣誉 / 证书 / 校园经历 / 作品集预设一键添加，也可自定义</sub></p>
 
 ---
 
@@ -86,7 +91,7 @@ OfferLab 反过来做——先用 AI 面试官**逐条拷打**简历，把答不
 
 | 模块 | 能做什么 |
 |------|----------|
-| 简历工坊 | 不下载即可预览真实 PDF（A4 / Letter / A5 分页）+ 点击元素块编辑，纸面 / JSON 双向同步，导入导出、版本回滚与浏览器打印 |
+| 简历工坊 | 一寸照上传（自动居中裁切为 5:7）、A4 / Letter / A5 与自定义 mm 纸张、模块一键显隐与预设 / 自定义模块；不下载即可预览真实 PDF + 点击元素块编辑，纸面 / JSON 双向同步、导入导出、版本回滚与浏览器打印 |
 | 简历拷打室 | 三 Agent 逐条审讯，条目标防线，语音朗读开关，移动端防线抽屉 |
 | 拷打报告 | 击穿明细 → 真实补课资源 → 一键采纳回写 → 再拷打验证 |
 | 实习雷达 | JD 粘贴结构化提取 + 抓取池，**双匹配分**（自评 vs 实测），投递看板拖拽流转 |

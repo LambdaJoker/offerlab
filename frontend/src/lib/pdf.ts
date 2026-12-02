@@ -1,4 +1,4 @@
-import type { PaperPreset } from "./paper";
+import type { PaperChoice } from "./paper";
 
 const PX_PER_MM = 96 / 25.4;
 const MARGIN_MM = 12;
@@ -9,15 +9,22 @@ export interface PdfOutput {
   pages: number;
 }
 
-function paperMm(paper: PaperPreset): [number, number] {
-  const m = paper.mm.match(/([\d.]+)\s*[×x]\s*([\d.]+)/);
-  return m ? [parseFloat(m[1]), parseFloat(m[2])] : [210, 297];
-}
-
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
-export async function renderResumePdf(source: HTMLElement, paper: PaperPreset): Promise<PdfOutput> {
-  const [wMm, hMm] = paperMm(paper);
+async function waitImages(root: HTMLElement) {
+  const imgs = Array.from(root.querySelectorAll("img"));
+  await Promise.all(
+    imgs.map((img) =>
+      img.complete && img.naturalWidth > 0
+        ? Promise.resolve()
+        : img.decode().catch(() => undefined),
+    ),
+  );
+}
+
+export async function renderResumePdf(source: HTMLElement, paper: PaperChoice): Promise<PdfOutput> {
+  const wMm = paper.wMm;
+  const hMm = paper.hMm;
   const contentW = (wMm - MARGIN_MM * 2) * PX_PER_MM;
   const pageH = (hMm - MARGIN_MM * 2) * PX_PER_MM;
 
@@ -56,6 +63,7 @@ export async function renderResumePdf(source: HTMLElement, paper: PaperPreset): 
 
   try {
     await document.fonts.ready;
+    await waitImages(clone);
     await raf();
 
     const totalH = clone.scrollHeight;

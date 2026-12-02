@@ -7,16 +7,16 @@ const LEVELS = ["了解", "熟悉", "精通"];
 
 export function emptyResume(name: string, profileId: string): Row {
   return {
-    basics: { name, label: "", email: "", phone: "", gender: "", age: "", summary: "" },
-    education: [], skills: [], experience: [], projects: [],
-    "x-meta": { schemaVersion: "1.0", profileId, updatedAt: "" },
+    basics: { name, label: "", email: "", phone: "", gender: "", age: "", summary: "", photo: "" },
+    education: [], skills: [], experience: [], projects: [], sections: [],
+    "x-meta": { schemaVersion: "1.0", profileId, updatedAt: "", hidden: [] },
   };
 }
 
 export function normalizeResume(input: Row): Row {
   const b = input.basics || {};
   const data: Row = {
-    basics: { name: b.name ?? "", label: b.label ?? "", email: b.email ?? "", phone: b.phone ?? "", gender: b.gender ?? "", age: b.age ?? "", summary: b.summary ?? "" },
+    basics: { name: b.name ?? "", label: b.label ?? "", email: b.email ?? "", phone: b.phone ?? "", gender: b.gender ?? "", age: b.age ?? "", summary: b.summary ?? "", photo: b.photo ?? "" },
     education: (input.education || []).map((e: Row) => ({
       id: e.id ?? "", school: e.school ?? "", degree: e.degree ?? "", major: e.major ?? "",
       start: e.start ?? "", end: e.end ?? "", gpa: e.gpa ?? "",
@@ -42,10 +42,21 @@ export function normalizeResume(input: Row): Row {
         "x-defense": x["x-defense"] ?? { interrogated: 0, held: 0, broken: 0 },
       })),
     })),
+    sections: (input.sections || []).map((s: Row) => ({
+      id: s.id ?? "", title: s.title ?? "",
+      items: (s.items || []).map((it: Row) => ({
+        id: it.id ?? "", heading: it.heading ?? "", sub: it.sub ?? "", meta: it.meta ?? "",
+        bullets: (it.bullets || []).map((x: Row) => ({
+          id: x.id ?? "", text: x.text ?? "",
+          "x-defense": x["x-defense"] ?? { interrogated: 0, held: 0, broken: 0 },
+        })),
+      })),
+    })),
     "x-meta": {
       schemaVersion: input["x-meta"]?.schemaVersion ?? "1.0",
       profileId: input["x-meta"]?.profileId ?? "",
       updatedAt: input["x-meta"]?.updatedAt ?? "",
+      hidden: input["x-meta"]?.hidden ?? [],
     },
   };
   return data;
@@ -73,6 +84,15 @@ export function validateResume(data: Row): FieldError[] {
       (e.bullets || []).forEach((b: Row, j: number) => {
         min1(b.id, [section, i, "bullets", j, "id"]); uniq(b.id, [section, i, "bullets", j, "id"]);
         min1(b.text, [section, i, "bullets", j, "text"]);
+      });
+    });
+  });
+  (data.sections || []).forEach((s: Row, i: number) => {
+    min1(s.id, ["sections", i, "id"]); uniq(s.id, ["sections", i, "id"]);
+    (s.items || []).forEach((it: Row, j: number) => {
+      min1(it.id, ["sections", i, "items", j, "id"]); uniq(it.id, ["sections", i, "items", j, "id"]);
+      (it.bullets || []).forEach((b: Row, k: number) => {
+        min1(b.id, ["sections", i, "items", j, "bullets", k, "id"]); uniq(b.id, ["sections", i, "items", j, "bullets", k, "id"]);
       });
     });
   });
