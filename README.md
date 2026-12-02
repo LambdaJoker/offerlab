@@ -59,7 +59,7 @@ OfferLab 反过来做——先用 AI 面试官**逐条拷打**简历，把答不
 <p align="center">
   <img src="docs/screenshots/07-pdf-preview.png" alt="PDF 预览" width="88%">
 </p>
-<p align="center"><sub>PDF 预览：不用下载，按 A4 / Letter / A5 真实分页效果直接查看</sub></p>
+<p align="center"><sub>PDF 预览：内置逐页渲染，不依赖浏览器 PDF 插件，点开即看真实分页效果</sub></p>
 
 <p align="center">
   <img src="docs/screenshots/08-modules.png" alt="模块管理" width="62%">

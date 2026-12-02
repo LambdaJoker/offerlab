@@ -213,11 +213,44 @@ function PdfPreviewDialog({
 }: {
   url: string; name: string; pages: number; paperLabel: string; onClose: () => void;
 }) {
+  const [imgs, setImgs] = useState<string[]>([]);
+  const [progress, setProgress] = useState("正在准备预览…");
+  const [err, setErr] = useState("");
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      const pdfjs = await import("pdfjs-dist");
+      const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      const doc = await pdfjs.getDocument({ url }).promise;
+      const out: string[] = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (dead) return;
+        setProgress(`渲染第 ${i} / ${doc.numPages} 页…`);
+        const page = await doc.getPage(i);
+        const viewport = page.getViewport({ scale: 1.6 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("无法创建画布");
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        out.push(canvas.toDataURL("image/jpeg", 0.92));
+      }
+      if (!dead) setImgs(out);
+    })().catch((e) => {
+      if (!dead) setErr(e instanceof Error ? e.message : String(e));
+    });
+    return () => { dead = true; };
+  }, [url]);
+
   return (
     <div className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="PDF 预览" onClick={(e) => e.stopPropagation()}
@@ -225,14 +258,35 @@ function PdfPreviewDialog({
         <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
           <div className="min-w-0">
             <h3 className="text-base font-semibold tracking-tight">PDF 预览</h3>
-            <p className="text-[11px] text-muted">{paperLabel} · 共 {pages} 页 · 与下载文件一致</p>
+            <p className="text-[11px] text-muted">{paperLabel} · 共 {imgs.length || pages} 页 · 与下载文件一致</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <a href={url} download={name} className="btn-primary">下载 PDF</a>
             <button onClick={onClose} className="btn-ghost">关闭</button>
           </div>
         </div>
-        <iframe title="PDF 预览" src={`${url}#zoom=100`} className="w-full flex-1 border-0 bg-bg" />
+        <div className="min-h-0 flex-1 overflow-auto bg-bg px-4 py-4">
+          {err ? (
+            <div className="mx-auto mt-10 max-w-md rounded-xl border border-seal/30 bg-seal/5 p-4 text-center text-sm">
+              <p className="font-medium text-seal">预览渲染失败</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">当前浏览器未能渲染 PDF：{err}。可点右上角「下载 PDF」后用本地阅读器查看。</p>
+            </div>
+          ) : imgs.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-accent/25 border-t-accent" aria-hidden />
+              {progress}
+            </div>
+          ) : (
+            <div className="mx-auto flex max-w-[840px] flex-col gap-5">
+              {imgs.map((src, i) => (
+                <figure key={i}>
+                  <img src={src} alt={`第 ${i + 1} 页`} className="w-full rounded-lg border border-line/60 bg-white shadow-[0_6px_24px_rgba(0,0,0,0.1)]" />
+                  <figcaption className="mt-1.5 text-center text-[11px] text-muted">第 {i + 1} / {imgs.length} 页</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
