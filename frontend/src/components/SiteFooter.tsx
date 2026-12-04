@@ -176,6 +176,8 @@ export default function SiteFooter() {
         <div className="ml-auto flex items-center gap-4">
           <VisitReport />
           <Link to="/guide" className="transition hover:text-ink hover:underline">使用指南</Link>
+          <a href="https://github.com/LambdaJoker/offerlab" target="_blank" rel="noopener noreferrer"
+            className="transition hover:text-ink hover:underline">GitHub ↗</a>
           <Link to="/about" className="transition hover:text-ink hover:underline">原创声明</Link>
           <Link to="/hall" className="transition hover:text-ink hover:underline">档案馆</Link>
           <span>© 2026</span>
