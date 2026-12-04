@@ -162,7 +162,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
     }));
 
   return (
-    <div className="print-area mx-auto rounded-2xl border border-line/50 bg-surface px-10 py-9 text-[13px] leading-[1.75] shadow-[0_8px_30px_rgba(0,0,0,0.06)]" style={{ maxWidth: width }}>
+    <div className="print-area mx-auto rounded-xl border border-line/60 bg-surface px-10 py-9 text-[13px] leading-[1.75] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_50px_-28px_rgba(0,0,0,0.22)]" style={{ maxWidth: width }}>
       {/* 基本信息 */}
       <Block id="basics" editing={editing === "basics"} onEdit={setEditing} onDone={done}
         editor={

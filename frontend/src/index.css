@@ -25,10 +25,18 @@
   body {
     @apply bg-bg text-ink font-body antialiased;
     letter-spacing: -0.01em;
+    background-image:
+      radial-gradient(920px 420px at 50% -180px, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 68%),
+      radial-gradient(680px 360px at 88% -120px, color-mix(in srgb, var(--color-grape) 4%, transparent), transparent 70%);
+    background-repeat: no-repeat;
   }
 
   h1, h2, h3 {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.022em;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
   }
 
   * {
@@ -57,36 +65,48 @@
 /* ===== 苹果风组件语言（components 层：工具类可覆盖） ===== */
 @layer components {
   .glass-nav {
-    @apply border-b border-line/50 bg-surface;
+    @apply border-b border-line/50;
+    background: color-mix(in srgb, var(--color-surface) 76%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
   }
 
   .card {
-    @apply rounded-2xl border border-line/50 bg-surface;
-    border-radius: var(--site-radius, 16px);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+    @apply rounded-2xl border border-line/60 bg-surface;
+    border-radius: var(--site-radius, 18px);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.03),
+      0 12px 32px -18px rgba(0, 0, 0, 0.16);
   }
   .card-hover {
     @apply transition duration-300;
-    transition-duration: calc(180ms * var(--site-motion, 1));
+    transition-duration: calc(200ms * var(--site-motion, 1));
   }
   .card-hover:hover {
     transform: translateY(-2px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.09);
+    border-color: color-mix(in srgb, var(--color-line) 60%, transparent);
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.04),
+      0 20px 44px -20px rgba(0, 0, 0, 0.22);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-transparent bg-accent px-4 py-2 text-sm font-medium text-white transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-transparent bg-accent px-4 py-2 text-[13.5px] font-medium text-white transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100;
     color: var(--site-on-accent, #fff);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 1px 2px rgba(0, 82, 204, 0.22);
   }
   .btn-primary:hover:not(:disabled) {
-    filter: brightness(0.94);
+    filter: brightness(1.04) saturate(1.02);
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink transition hover:bg-bg active:scale-[0.98] disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border border-line/80 bg-surface px-4 py-2 text-[13.5px] text-ink transition hover:border-line hover:bg-bg active:scale-[0.98] disabled:opacity-40;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.02);
   }
   .btn-soft {
-    @apply inline-flex items-center justify-center gap-1 rounded-full bg-accent/10 px-3 py-1.5 text-sm font-medium text-accent transition hover:bg-accent/15 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-1 rounded-full bg-accent/10 px-3 py-1.5 text-[13px] font-medium text-accent transition hover:bg-accent/15 active:scale-[0.98];
   }
   .btn-danger {
     @apply inline-flex items-center justify-center gap-1 rounded-full bg-seal/10 px-3 py-1.5 text-sm font-medium text-seal transition hover:bg-seal/15 active:scale-[0.98];
@@ -97,22 +117,27 @@
   }
   .nav-pill.active {
     @apply bg-ink font-medium text-surface;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
   }
 
   .seg {
-    @apply inline-flex rounded-full border border-line/60 bg-bg p-0.5;
+    @apply inline-flex rounded-full border border-line/70 bg-bg/80 p-0.5;
   }
   .seg-item {
-    @apply rounded-full px-3 py-1 text-sm text-muted transition;
+    @apply rounded-full px-3 py-1 text-[13px] text-muted transition;
   }
   .seg-item.active {
     @apply bg-surface font-medium text-ink;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.03);
   }
 
   .input {
-    @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none transition placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20;
-    border-radius: calc(var(--site-radius, 16px) * 0.75);
+    @apply w-full rounded-xl border border-line/80 bg-surface px-3 py-2 text-sm outline-none transition placeholder:text-muted/60 hover:border-line focus:border-accent focus:ring-2 focus:ring-accent/20;
+    border-radius: calc(var(--site-radius, 18px) * 0.7);
+  }
+
+  .eyebrow {
+    @apply text-[10px] font-semibold uppercase tracking-[0.2em] text-muted/80;
   }
   .label {
     @apply text-[11px] font-medium text-muted;
@@ -209,12 +234,9 @@
     padding-block: calc(24px * var(--site-space, 1));
   }
   .hero-title {
-    font-size: calc(36px * var(--site-type, 1));
-  }
-  @media (min-width: 640px) {
-    .hero-title {
-      font-size: calc(48px * var(--site-type, 1));
-    }
+    font-size: clamp(38px, 8.6vw, 68px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
   }
 }
 

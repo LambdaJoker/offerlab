@@ -214,7 +214,7 @@ export default function GrillRoom() {
             </button>
           ))}
         </div>
-        <div className="mt-auto space-y-2 pt-4">
+        <div className={`${stage === "config" ? "mt-4" : "mt-auto pt-4"} space-y-2`}>
           <button onClick={loadLastReport} className="btn-ghost w-full text-xs">加载最近报告</button>
           {stage !== "config" && <button onClick={reset} className="btn-soft w-full text-xs">新开一局</button>}
           <div className="text-center text-[11px] text-muted">{stage === "play" ? `审讯中 · 怀疑度 ${suspicion}` : stage === "report" ? "已结案" : "待开局"}</div>
@@ -230,12 +230,16 @@ export default function GrillRoom() {
             <span className="hidden min-w-0 truncate text-[11px] text-muted xl:inline">{profile?.name}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <button onClick={() => setVoiceOn((v) => !v)} className="flex items-center gap-1.5 text-xs text-muted" aria-pressed={voiceOn}>
+            <button onClick={() => setVoiceOn((v) => !v)} className={`${stage === "config" ? "hidden sm:flex" : "flex"} items-center gap-1.5 text-xs text-muted`} aria-pressed={voiceOn}>
               <span className="hidden sm:inline">语音朗读</span>
               <span className="switch" data-on={voiceOn}><span /></span>
             </button>
-            <button onClick={() => setMobilePanel(true)} className="text-xs font-medium text-accent lg:hidden">防线 {suspicion > 0 ? suspicion : ""}</button>
-            <button onClick={() => setShowPanel((v) => !v)} className="hidden text-xs font-medium text-accent hover:underline lg:inline">{showPanel ? "收起防线 »" : "« 展开防线"}</button>
+            {stage !== "config" && (
+              <>
+                <button onClick={() => setMobilePanel(true)} className="text-xs font-medium text-accent lg:hidden">防线 {suspicion > 0 ? suspicion : ""}</button>
+                <button onClick={() => setShowPanel((v) => !v)} className="hidden text-xs font-medium text-accent hover:underline lg:inline">{showPanel ? "收起防线 »" : "« 展开防线"}</button>
+              </>
+            )}
             {stage !== "config" && <button onClick={reset} className="btn-ghost px-2.5 py-1 text-[11px] lg:hidden">新局</button>}
           </div>
         </div>
@@ -421,7 +425,7 @@ export default function GrillRoom() {
       </main>
 
       {/* 右防线面板（桌面） */}
-      {showPanel && (
+      {showPanel && stage !== "config" && (
         <aside className="hidden w-72 shrink-0 space-y-4 overflow-auto border-l border-line/50 bg-bg/40 p-4 lg:block">
           {panel}
         </aside>

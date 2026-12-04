@@ -127,14 +127,14 @@ function LibraryBand({ lib }: { lib: Overview["library"] }) {
     { v: lib.projects, unit: "个", label: "作品预设" },
   ];
   return (
-    <section className="rise mt-7 flex flex-wrap items-baseline gap-x-7 gap-y-2 border-t border-line/50 pt-5" style={{ animationDelay: "260ms" }}>
+    <section className="rise mt-8 flex flex-wrap items-baseline gap-x-7 gap-y-2 border-t border-line/60 pt-5" style={{ animationDelay: "260ms" }}>
       {items.map((it) => (
         <div key={it.label} className="flex items-baseline gap-1.5">
-          <span className={`text-lg font-semibold tracking-tight ${it.tone || ""}`}>{it.v}<span className="ml-0.5 text-[11px] font-normal text-muted">{it.unit}</span></span>
+          <span className={`text-lg font-semibold tabular-nums tracking-tight ${it.tone || ""}`}>{it.v}<span className="ml-0.5 text-[11px] font-normal text-muted">{it.unit}</span></span>
           <span className="text-[11px] text-muted">{it.label}</span>
         </div>
       ))}
-      <span className="ml-auto text-[11px] text-muted">BV 号逐条经 B站接口校验 · 库外缺口只给搜索关键词，不编造链接</span>
+      <span className="ml-auto text-[11px] leading-relaxed text-muted">BV 号逐条经 B站接口校验 · 库外缺口只给搜索关键词，不编造链接</span>
     </section>
   );
 }
@@ -215,18 +215,26 @@ function Hall() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      <section className="rise pb-8 pt-14 text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" /> AI 求职兵工厂
+      <section className="rise pb-10 pt-16 text-center sm:pt-20">
+        <span className="inline-flex items-center gap-2 rounded-full border border-line/60 bg-surface/70 px-3 py-1 text-[11px] font-medium text-muted backdrop-blur">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_0_3px_rgba(0,113,227,0.12)]" />
+          AI 求职兵工厂 · 本地优先
         </span>
-        <h1 className="hero-title mt-5 font-semibold tracking-tight">你的简历，AI 来审。</h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-muted">拷打 → 补课 → 改简历 → 再拷打 → 投递。把自以为的掌握，打成实测的掌握。</p>
+        <h1 className="hero-title mx-auto mt-6 max-w-4xl font-semibold text-ink">
+          你的简历，<span className="text-accent">AI 来审。</span>
+        </h1>
+        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-muted sm:text-lg">
+          <span className="block">拷打 → 补课 → 改简历 → 再拷打 → 投递。</span>
+          <span className="mt-1 block">把自以为的掌握，打成实测的掌握。</span>
+        </p>
         {focus && (
-          <div className="mt-6 flex flex-col items-center gap-2">
-            <button onClick={() => navigate(`/p/${focus.id}/${focus.next.module}`)} className="btn-primary">
+          <div className="mt-7 flex flex-col items-center gap-2.5">
+            <button onClick={() => navigate(`/p/${focus.id}/${focus.next.module}`)}
+              className="btn-primary group h-10 px-6 text-sm shadow-[0_10px_24px_-10px_rgba(0,113,227,0.65)]">
               继续 · {focus.next.label}
+              <span className="transition-transform group-hover:translate-x-0.5" aria-hidden>→</span>
             </button>
-            <span className="text-[11px] text-muted">当前档案：{focus.name}</span>
+            <span className="text-[11px] text-muted">当前档案 · {focus.name}</span>
           </div>
         )}
       </section>
@@ -251,26 +259,29 @@ function Hall() {
         <>
           <LoopStrip profiles={ov.profiles} activeModule={focus?.next.module || "grill"} onJump={jump} />
 
-          <div className="mt-8 flex items-baseline justify-between">
-            <h2 className="text-xl font-semibold tracking-tight">档案馆</h2>
-            <span className="text-sm text-muted">{profiles.length} 份档案 · 点卡片直达下一步</span>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <div className="eyebrow">Archive</div>
+              <h2 className="mt-1 text-[22px] font-semibold tracking-tight">档案馆</h2>
+            </div>
+            <span className="rounded-full border border-line/60 bg-surface/70 px-3 py-1 text-[11px] text-muted">{profiles.length} 份档案 · 点卡片直达下一步</span>
           </div>
 
           {ov.profiles.length === 0 && (
             <div className="card mt-4 p-10 text-center text-muted">暂无档案。新建一份求职档案，或导入示例简历开始。</div>
           )}
 
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
             {ov.profiles.map((p, i) => (
               <ProfileCard key={p.id} p={p} index={i} onDelete={() => onDelete(p.id, p.name)} />
             ))}
           </div>
 
           <form id="new-profile" onSubmit={onCreate}
-            className="card rise mt-4 flex flex-wrap items-end gap-3 border-dashed p-5" style={{ animationDelay: "220ms" }}>
+            className="rise mt-4 flex flex-wrap items-end gap-3 rounded-2xl border border-dashed border-line/80 bg-surface/50 p-5 sm:p-6" style={{ animationDelay: "220ms" }}>
             <div className="w-full">
-              <h3 className="text-sm font-semibold tracking-tight">新建求职档案</h3>
-              <p className="mt-0.5 text-[11px] text-muted">{isWebDemo ? "无登录、无账号，数据只存你的浏览器（localStorage），简历可随时导出 JSON 带走。" : "无登录、无账号，数据只存本地 SQLite，简历可随时导出 JSON 带走。"}</p>
+              <h3 className="text-[15px] font-semibold tracking-tight">新建求职档案</h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">{isWebDemo ? "无登录、无账号，数据只存你的浏览器（localStorage），简历可随时导出 JSON 带走。" : "无登录、无账号，数据只存本地 SQLite，简历可随时导出 JSON 带走。"}</p>
             </div>
             <label className="flex min-w-48 flex-1 flex-col gap-1.5">
               <span className="label">档案名称</span>

@@ -14,14 +14,20 @@ function Node({ id, label, value, unit, sub, active, onClick }: {
 }) {
   return (
     <button onClick={onClick} title={sub}
-      className={`group/node flex min-w-[7.5rem] flex-1 items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${active ? "border-accent/40 bg-accent/6" : "border-transparent hover:border-line/60 hover:bg-bg"}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
-        className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-muted"}`} aria-hidden>
-        {ICONS[id]}
-      </svg>
+      className={`group/node flex min-w-[7.5rem] flex-1 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
+        active
+          ? "border-accent/40 bg-accent/[0.06] shadow-[inset_0_0_0_0.5px_rgba(0,113,227,0.12)]"
+          : "border-transparent hover:border-line/70 hover:bg-bg/80"
+      }`}>
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${active ? "bg-accent/10 text-accent" : "bg-bg text-muted"}`}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+          className="h-3.5 w-3.5" aria-hidden>
+          {ICONS[id]}
+        </svg>
+      </span>
       <span className="flex min-w-0 flex-col">
         <span className={`truncate text-[10px] font-medium ${active ? "text-accent" : "text-muted"}`}>{label}</span>
-        <span className="text-[15px] font-semibold leading-tight tracking-tight">
+        <span className="text-[16px] font-semibold leading-tight tracking-tight tabular-nums">
           {value}<span className="ml-0.5 text-[10px] font-normal text-muted">{unit}</span>
         </span>
       </span>
@@ -49,14 +55,17 @@ export default function LoopStrip({ profiles, activeModule, onJump }: {
   ];
 
   return (
-    <section className="card rise p-2.5" style={{ animationDelay: "60ms" }}>
-      <div className="flex items-baseline justify-between px-1.5 pb-1.5 pt-0.5">
-        <h2 className="text-sm font-semibold tracking-tight">求职闭环</h2>
+    <section className="card rise p-3" style={{ animationDelay: "60ms" }}>
+      <div className="flex items-baseline justify-between px-1 pb-2 pt-0.5">
+        <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-tight">
+          求职闭环
+          <span className="rounded-full bg-bg px-1.5 py-0.5 text-[10px] font-medium text-muted">闭环 5 步</span>
+        </h2>
         <span className="hidden text-[11px] text-muted sm:inline">全部档案实时进度 · 点任一环节直达</span>
       </div>
       <div className="grid grid-cols-2 gap-1 sm:flex sm:items-stretch sm:overflow-visible">
         {nodes.map((n, i) => (
-          <div key={n.id} className={`flex min-w-0 items-center gap-1 sm:shrink-0 sm:flex-1 lg:min-w-0 ${i === nodes.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+          <div key={n.id} className={`flex min-w-0 items-center gap-1 sm:shrink-0 sm:flex-1 lg:min-w-0 ${i === nodes.length - 1 ? "col-span-2 sm:col-span-1 [&>button]:justify-center sm:[&>button]:justify-start" : ""}`}>
             <Node {...n} active={activeModule === n.module && (n.id !== "retest" || recovered > 0)} onClick={() => onJump(n.module)} />
             {i < nodes.length - 1 && <span className="hidden shrink-0 text-[11px] text-line sm:inline" aria-hidden>›</span>}
           </div>

@@ -400,32 +400,39 @@ export default function ResumeWorkshop() {
   return (
     <div>
       <style media="print">{`@page { size: ${paper.wMm}mm ${paper.hMm}mm; }`}</style>
-      <div className="no-print sticky top-[5.625rem] z-30 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line/60 bg-surface/95 px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:top-[6.125rem] lg:top-14">
-        <div className="seg">
-          <button onClick={() => setView("doc")} className={`seg-item ${view === "doc" ? "active" : ""}`}>纸面</button>
-          <button onClick={() => setView("json")} className={`seg-item ${view === "json" ? "active" : ""}`}>JSON</button>
+      <div className="no-print sticky top-[5.625rem] z-30 mb-4 flex flex-col gap-2 rounded-2xl border border-line/60 bg-surface/95 px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:top-[6.125rem] lg:top-14 lg:flex-row lg:items-center">
+        <div className="flex items-center gap-2 lg:contents">
+          <div className="seg shrink-0">
+            <button onClick={() => setView("doc")} className={`seg-item ${view === "doc" ? "active" : ""}`}>纸面</button>
+            <button onClick={() => setView("json")} className={`seg-item ${view === "json" ? "active" : ""}`}>JSON</button>
+          </div>
+          <button onClick={() => save()} disabled={saving || !dirty} className="btn-primary ml-auto shrink-0 lg:order-last">
+            {saving ? "保存中…" : dirty ? "保存修改 *" : "已保存"}
+          </button>
         </div>
-        <button className="btn-ghost" onClick={() => setShowImport(true)}>导入</button>
-        <button className="btn-ghost" onClick={() => downloadResume(draft, `${id}-resume.json`)}>导出</button>
-        <button className="btn-ghost" onClick={() => setShowPaper(true)} title="选择或自定义纸张尺寸">
-          纸张 {paperLabel(paper).split(" · ")[0]}
-        </button>
-        <button className="btn-ghost" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
-          title={view === "json" ? "切回纸面后可预览 PDF" : undefined}>
-          {pdfBusy ? "生成中…" : "预览 PDF"}
-        </button>
-        <button className="btn-ghost" onClick={() => window.print()}>打印 / PDF</button>
-        <button className="btn-ghost" onClick={() => setShowModules(true)}>模块</button>
-        <button className="btn-ghost" onClick={() => setShowVersions(true)}>版本 v{version}</button>
-        <span className="hidden text-xs text-muted sm:inline">点击纸面任意元素块即可编辑</span>
-        <button onClick={() => save()} disabled={saving || !dirty} className="btn-primary ml-auto">
-          {saving ? "保存中…" : dirty ? "保存修改 *" : "已保存"}
-        </button>
+        <div className="-mx-0.5 flex items-center gap-1.5 overflow-x-auto px-0.5 pb-0.5 lg:contents [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowImport(true)}>导入</button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => downloadResume(draft, `${id}-resume.json`)}>导出</button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowPaper(true)} title="选择或自定义纸张尺寸">
+            纸张 {paperLabel(paper).split(" · ")[0]}
+          </button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
+            title={view === "json" ? "切回纸面后可预览 PDF" : undefined}>
+            {pdfBusy ? "生成中…" : "预览 PDF"}
+          </button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => window.print()}>打印 / PDF</button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowModules(true)}>模块</button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowVersions(true)}>版本 v{version}</button>
+          <span className="ml-1 hidden shrink-0 text-xs text-muted xl:inline">点击纸面任意元素块即可编辑</span>
+        </div>
       </div>
       <div className="no-print mb-4"><FieldErrors /></div>
 
-      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/20 bg-accent/[0.04] px-4 py-2.5">
-        <p className="text-xs text-muted">简历填得差不多了？让 AI 面试官逐条拷问，答不上来的地方就是真面上的洞。</p>
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/15 bg-gradient-to-r from-accent/[0.05] to-accent/[0.02] px-4 py-2.5">
+        <p className="flex items-center gap-2 text-xs text-muted">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+          简历填得差不多了？让 AI 面试官逐条拷问，答不上来的地方就是真面上的洞。
+        </p>
         <Link to={`/p/${id}/grill`} className="btn-ghost shrink-0 border-accent/30 text-accent hover:bg-accent/10">
           进入简历拷打室 ›
         </Link>

@@ -96,7 +96,7 @@ function VisitReport() {
         <div
           role="dialog"
           aria-label="访问次数报表"
-          className="pop-in absolute bottom-full right-0 z-30 mb-2 w-[248px] rounded-2xl border border-line/70 bg-surface p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.14)]"
+          className="pop-in absolute bottom-full left-0 z-30 mb-2 w-[248px] rounded-2xl border border-line/70 bg-surface p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.14)] sm:left-auto sm:right-0"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium tracking-tight text-ink">访问报表</span>
@@ -167,20 +167,20 @@ function VisitReport() {
 export default function SiteFooter() {
   return (
     <footer className="no-print mt-12 border-t border-line/50 bg-surface/40">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-5 text-[11px] text-muted sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-5 text-[11px] text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:px-6">
         <span className="flex items-center gap-2">
           <Logo size={18} />
           <span className="font-medium text-ink">OfferLab · AI 求职兵工厂</span>
         </span>
         <span>个人原创作品 · 演示数据均为虚构示例</span>
-        <div className="ml-auto flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto">
           <VisitReport />
-          <Link to="/guide" className="transition hover:text-ink hover:underline">使用指南</Link>
+          <Link to="/guide" className="whitespace-nowrap transition hover:text-ink hover:underline">使用指南</Link>
           <a href="https://github.com/LambdaJoker/offerlab" target="_blank" rel="noopener noreferrer"
-            className="transition hover:text-ink hover:underline">GitHub ↗</a>
-          <Link to="/about" className="transition hover:text-ink hover:underline">原创声明</Link>
-          <Link to="/hall" className="transition hover:text-ink hover:underline">档案馆</Link>
-          <span>© 2026</span>
+            className="whitespace-nowrap transition hover:text-ink hover:underline">GitHub ↗</a>
+          <Link to="/about" className="whitespace-nowrap transition hover:text-ink hover:underline">原创声明</Link>
+          <Link to="/hall" className="whitespace-nowrap transition hover:text-ink hover:underline">档案馆</Link>
+          <span className="whitespace-nowrap">© 2026</span>
         </div>
       </div>
     </footer>

@@ -65,7 +65,7 @@ function PrivacyCard() {
 
 export default function SettingsPage() {
   return (
-    <div className="page-pad mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+    <div className="page-pad mx-auto max-w-4xl px-4 pb-16 sm:px-6">
       <header className="rise pb-5">
         <h1 className="text-2xl font-semibold tracking-tight">设置</h1>
         <p className="mt-1 text-[13px] text-muted">模型与数据，都在你自己的设备上。</p>
