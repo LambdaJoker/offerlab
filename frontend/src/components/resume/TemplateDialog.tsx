@@ -30,6 +30,58 @@ function MiniPreview({ id }: { id: TemplateId }) {
       </div>
     );
   }
+  if (id === "compact") {
+    return (
+      <div className={frame}>
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="h-[7px] w-1/2 rounded-sm bg-ink/85" />
+            <div className="mt-1 h-[3px] w-2/3 rounded-full bg-ink/20" />
+            <div className="mt-1 h-[2px] w-5/6 rounded-full bg-ink/12" />
+          </div>
+          <div className="h-9 w-6 rounded border border-line/60 bg-bg" />
+        </div>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="mt-2">
+            <div className="h-[3px] w-9 rounded-full bg-ink/80" />
+            <div className="mt-1 h-px w-full bg-ink/20" />
+            <div className="mt-1 space-y-[3px]">
+              <Line w="w-full" h="h-[2px]" /><Line w="w-10/12" h="h-[2px]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (id === "tech") {
+    return (
+      <div className={frame}>
+        <div className="h-[8px] w-1/2 rounded-sm bg-ink/85" />
+        <div className="mt-1 flex items-center gap-1">
+          <span className="text-[5px] font-bold leading-none" style={{ color: "#0d7a6b" }}>//</span>
+          <span className="h-[3px] w-1/3 rounded-full bg-ink/25" />
+        </div>
+        {[0, 1].map((i) => (
+          <div key={i} className="mt-2">
+            <div className="flex items-center gap-1">
+              <span className="font-mono text-[4px] leading-none" style={{ color: "#0d7a6b" }}>0{i + 1} /</span>
+              <span className="h-[4px] w-10 rounded-full bg-ink/75" />
+            </div>
+            <div className="mt-1 border-t border-dashed border-ink/30" />
+            <div className="mt-1 space-y-[3px]">
+              <div className="h-[2px] w-full rounded-full bg-ink/15" />
+              <div className="h-[2px] w-9/12 rounded-full bg-ink/15" />
+            </div>
+          </div>
+        ))}
+        <div className="mt-2 flex gap-1">
+          <span className="h-[5px] w-6 rounded-sm border border-ink/15 bg-bg" />
+          <span className="h-[5px] w-5 rounded-sm border border-ink/15 bg-bg" />
+          <span className="h-[5px] w-7 rounded-sm border border-ink/15 bg-bg" />
+        </div>
+      </div>
+    );
+  }
   if (id === "business") {
     return (
       <div className={frame}>
@@ -83,6 +135,37 @@ function MiniPreview({ id }: { id: TemplateId }) {
       </div>
     );
   }
+  if (id === "fresh") {
+    return (
+      <div className={frame}>
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="h-[8px] w-2/3 rounded-sm bg-ink/85" />
+            <div className="mt-1 h-[5px] w-1/3 rounded-full" style={{ background: "rgba(47,125,93,0.22)" }} />
+            <div className="mt-1 h-[2px] w-1/2 rounded-full bg-ink/15" />
+          </div>
+          <div className="h-7 w-7 rounded-full border border-line/60 bg-bg" />
+        </div>
+        {[0, 1].map((i) => (
+          <div key={i} className="mt-2.5">
+            <div className="flex items-center gap-1">
+              <span className="h-[5px] w-[5px] rounded-full" style={{ background: "#2f7d5d" }} />
+              <span className="h-[4px] w-10 rounded-full bg-ink/75" />
+            </div>
+            <div className="mt-1.5 space-y-[3px]">
+              <div className="h-[2px] w-full rounded-full bg-ink/15" />
+              <div className="h-[2px] w-10/12 rounded-full bg-ink/15" />
+            </div>
+          </div>
+        ))}
+        <div className="mt-2 flex gap-1">
+          <span className="h-[6px] w-6 rounded-full" style={{ background: "rgba(47,125,93,0.18)" }} />
+          <span className="h-[6px] w-5 rounded-full" style={{ background: "rgba(47,125,93,0.18)" }} />
+          <span className="h-[6px] w-7 rounded-full" style={{ background: "rgba(47,125,93,0.18)" }} />
+        </div>
+      </div>
+    );
+  }
   if (id === "editorial") {
     return (
       <div className={frame}>
@@ -104,6 +187,49 @@ function MiniPreview({ id }: { id: TemplateId }) {
             </div>
             <div className="mt-1.5 space-y-1">
               <Line w="w-full" /><Line w="w-10/12" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (id === "timeline") {
+    return (
+      <div className={frame}>
+        <div className="h-[7px] w-1/2 rounded-sm bg-ink/85" />
+        <div className="mt-1 h-[3px] w-1/3 rounded-full bg-ink/20" />
+        <div className="mt-3 border-l border-accent/35 pl-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`relative ${i ? "mt-2.5" : ""}`}>
+              <span className="absolute -left-[15px] top-0.5 h-2 w-2 rounded-full bg-accent" />
+              <div className="h-[3px] w-10 rounded-full bg-ink/70" />
+              <div className="mt-1 space-y-[3px]">
+                <div className="h-[2px] w-full rounded-full bg-ink/12" />
+                <div className="h-[2px] w-9/12 rounded-full bg-ink/12" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (id === "bold") {
+    return (
+      <div className={frame}>
+        <div className="h-[10px] w-3/5 rounded-sm bg-ink/90" />
+        <div className="mt-1.5 flex items-center gap-1">
+          <span className="h-[6px] w-10 bg-ink" />
+          <span className="h-[2px] w-8 rounded-full bg-ink/20" />
+        </div>
+        {[0, 1].map((i) => (
+          <div key={i} className="mt-2">
+            <div className="flex items-center justify-between bg-ink px-1 py-0.5">
+              <span className="h-[3px] w-8 rounded-full bg-white/80" />
+              <span className="h-[2px] w-2 rounded-full bg-white/40" />
+            </div>
+            <div className="mt-1 space-y-[3px]">
+              <div className="h-[2px] w-full rounded-full bg-ink/15" />
+              <div className="h-[2px] w-10/12 rounded-full bg-ink/15" />
             </div>
           </div>
         ))}
@@ -189,7 +315,7 @@ export default function TemplateDialog({
             {TEMPLATES.map(card)}
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-muted">
-            投递大厂或使用简历筛选系统时，优先选「极简单栏」；创意类岗位可尝试「编辑质感」。模板按档案分别记忆，不会影响其他档案。
+            投递大厂或使用简历筛选系统时，优先选「极简单栏」；经历多、想压页数可选「紧凑一页」，创意类岗位可尝试「编辑质感」。模板按档案分别记忆，不会影响其他档案。
           </p>
         </div>
 

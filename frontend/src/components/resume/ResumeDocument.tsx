@@ -8,6 +8,8 @@ import type { TemplateId } from "../../lib/resumeTemplate";
 
 const serifFont = 'Georgia, "Songti SC", "SimSun", "Noto Serif SC", serif';
 const warm = "#8a5f3a";
+const techColor = "#0d7a6b";
+const freshColor = "#2f7d5d";
 
 const inp = "input";
 const lab = "label";
@@ -59,6 +61,23 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
   if (t === "ats") {
     return <h3 className="mt-6 mb-2 border-b-2 border-ink/80 pb-1 text-[13px] font-bold tracking-wide">{title}</h3>;
   }
+  if (t === "compact") {
+    return (
+      <h3 className="mt-5 mb-2 flex items-baseline gap-2 border-b border-ink/50 pb-1 text-[12.5px] font-bold tracking-wide">
+        {title}
+        {count != null && <span className="ml-auto text-[10px] font-normal text-muted">{count} 项</span>}
+      </h3>
+    );
+  }
+  if (t === "tech") {
+    return (
+      <h3 className="mt-6 mb-2 flex items-baseline gap-2 border-b border-dashed border-ink/30 pb-1">
+        <span className="font-mono text-[10px] font-semibold" style={{ color: techColor }}>{n} /</span>
+        <span className="text-[13px] font-semibold tracking-tight">{title}</span>
+        {count != null && <span className="ml-auto font-mono text-[10px] text-muted">[{count}]</span>}
+      </h3>
+    );
+  }
   if (t === "business") {
     return (
       <h3 className="mt-6 mb-2.5 flex items-baseline gap-2 border-l-[3px] border-accent pl-2 text-[13.5px] font-semibold tracking-tight">
@@ -74,6 +93,15 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
       </h3>
     );
   }
+  if (t === "fresh") {
+    return (
+      <h3 className="mt-6 mb-2.5 flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full" style={{ background: freshColor }} aria-hidden />
+        <span className="text-[13.5px] font-semibold tracking-tight">{title}</span>
+        {count != null && <span className="ml-auto rounded-full bg-bg px-2 py-0.5 text-[10px] text-muted ring-1 ring-line/50">{count} 项</span>}
+      </h3>
+    );
+  }
   if (t === "editorial") {
     return (
       <h3 className="mt-7 mb-2.5 flex items-baseline gap-2.5">
@@ -81,6 +109,24 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
         <span className="text-[13px] font-semibold tracking-wide text-ink" style={{ fontFamily: serifFont }}>{title}</span>
         <span className="h-px flex-1 bg-ink/15" />
         {count != null && <span className="text-[10px] text-muted">{count}</span>}
+      </h3>
+    );
+  }
+  if (t === "timeline") {
+    return (
+      <h3 className="mt-7 mb-3 flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full border-2 border-accent bg-surface" aria-hidden />
+        <span className="text-[12px] font-semibold tracking-[0.16em] text-ink">{title}</span>
+        <span className="h-px flex-1 bg-line" />
+        {count != null && <span className="font-mono text-[10px] text-muted">{count}</span>}
+      </h3>
+    );
+  }
+  if (t === "bold") {
+    return (
+      <h3 className="mt-6 mb-3 flex items-center justify-between gap-3 bg-ink px-2.5 py-1">
+        <span className="text-[12px] font-bold tracking-[0.06em] text-white">{title}</span>
+        <span className="font-mono text-[10px] font-normal text-white/60">{n}{count != null ? ` · ${count}` : ""}</span>
       </h3>
     );
   }
@@ -123,9 +169,13 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
   const customNums = customSections.map(() => num());
 
   const ageText = b.age ? (/岁$/.test(b.age) ? b.age : `${b.age} 岁`) : "—";
-  const bulletCls = template === "ats" ? "text-ink/70" : template === "editorial" ? "" : "text-accent";
-  const bulletStyle = template === "editorial" ? { color: warm } : undefined;
-  const bulletGlyph = template === "ats" ? "•" : template === "editorial" ? "—" : "▸";
+  const bulletCls = template === "ats" ? "text-ink/70" : template === "bold" ? "text-ink" : template === "editorial" || template === "tech" || template === "fresh" ? "" : "text-accent";
+  const bulletStyle = template === "editorial" ? { color: warm } : template === "tech" ? { color: techColor } : template === "fresh" ? { color: freshColor } : undefined;
+  const bulletGlyph = template === "ats" ? "•" : template === "editorial" ? "—" : template === "tech" ? "›" : template === "fresh" ? "•" : template === "timeline" ? "•" : template === "bold" ? "▪" : "▸";
+  const bodyLeading = template === "compact" ? "leading-[1.62]" : "leading-[1.75]";
+  const entryCls = (base: string) => template === "timeline"
+    ? `${base} relative border-l-2 border-accent/25 pl-4 before:absolute before:-left-[5px] before:top-[7px] before:h-2 before:w-2 before:rounded-full before:bg-accent before:ring-2 before:ring-surface`
+    : base;
 
   // 填了描述按「类别：描述」整行排版，没填的仍用标签
   const detailedSkills = draft.skills.filter((s) => (s.detail ?? "").trim());
@@ -155,6 +205,10 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
         <span className="text-[12.5px] leading-relaxed">
           {s.name}{tagSkills.indexOf(s) < tagSkills.length - 1 ? "、" : ""}
         </span>
+      ) : template === "tech" ? (
+        <span className="inline-flex items-center rounded border border-ink/15 bg-bg px-2 py-0.5 font-mono text-[10.5px]" style={{ color: techColor }}>{s.name}</span>
+      ) : template === "fresh" ? (
+        <span className="inline-flex items-center rounded-full px-3 py-1 text-[12px]" style={{ background: `${freshColor}14`, color: freshColor }}>{s.name}</span>
       ) : (
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line/50 bg-bg px-3 py-1">
           <span className="font-medium">{s.name}</span>
@@ -201,13 +255,17 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
       </div>
     ) : null;
 
-  const photoSlot = (shape: "portrait" | "square" = "portrait") => (
-    <div className={`group/photo relative shrink-0 ${shape === "square" ? "h-[110px] w-[92px]" : "h-[118px] w-[84px]"}`} onClick={(e) => e.stopPropagation()}>
+  const photoSlot = (shape: "portrait" | "square" | "small" | "circle" = "portrait") => {
+    const sizeCls = shape === "square" ? "h-[110px] w-[92px]" : shape === "small" ? "h-[92px] w-[66px]" : shape === "circle" ? "h-24 w-24" : "h-[118px] w-[84px]";
+    const radiusCls = shape === "square" ? "rounded-sm" : shape === "circle" ? "rounded-full" : shape === "small" ? "rounded-md" : "rounded-lg";
+    const tiny = shape === "small" || shape === "circle";
+    return (
+    <div className={`group/photo relative shrink-0 ${sizeCls}`} onClick={(e) => e.stopPropagation()}>
       <input ref={fileRef} type="file" accept="image/*" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pickPhoto(f); }} />
       {photo ? (
         <>
-          <img src={photo} alt="一寸照片" className={`h-full w-full border border-line/60 bg-bg object-cover ${shape === "square" ? "rounded-sm" : "rounded-lg"}`} />
+          <img src={photo} alt="一寸照片" className={`h-full w-full border border-line/60 bg-bg object-cover ${radiusCls}`} />
           <div className="no-print absolute inset-x-1 bottom-1 flex justify-center gap-1 rounded-full bg-surface/95 px-1 py-0.5 text-[9px] font-medium opacity-100 shadow-sm ring-1 ring-line/60 transition sm:opacity-0 sm:group-hover/photo:opacity-100">
             <button onClick={() => fileRef.current?.click()} className="rounded px-1.5 py-0.5 text-accent hover:bg-accent/10">更换</button>
             <button onClick={() => set((r) => ({ ...r, basics: { ...r.basics, photo: "" } }))} className="rounded px-1.5 py-0.5 text-seal hover:bg-seal/10">删除</button>
@@ -215,17 +273,18 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
         </>
       ) : (
         <button type="button" onClick={() => fileRef.current?.click()} disabled={photoBusy}
-          className="no-print flex h-full w-full flex-col items-center justify-center rounded-lg border border-dashed border-line bg-bg/50 text-muted transition hover:border-accent hover:text-accent disabled:opacity-60">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          className={`no-print flex h-full w-full flex-col items-center justify-center border border-dashed border-line bg-bg/50 text-muted transition hover:border-accent hover:text-accent disabled:opacity-60 ${radiusCls}`}>
+          <svg width={tiny ? 16 : 20} height={tiny ? 16 : 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <circle cx="12" cy="8.5" r="3.2" />
             <path d="M5.5 19c1.4-3.3 3.7-5 6.5-5s5.1 1.7 6.5 5" strokeLinecap="round" />
           </svg>
-          <span className="mt-1 text-[10px]">{photoBusy ? "处理中…" : "上传照片"}</span>
-          <span className="text-[9px] text-muted/70">一寸 · 5:7</span>
+          <span className="mt-1 text-[10px]">{photoBusy ? "处理中…" : tiny ? "照片" : "上传照片"}</span>
+          {!tiny && <span className="text-[9px] text-muted/70">一寸 · 5:7</span>}
         </button>
       )}
     </div>
-  );
+    );
+  };
 
   const updateItem = (sid: string, iid: string, patch: Partial<CustomItem>) =>    set((r) => ({
       ...r,
@@ -251,7 +310,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
     }));
 
   return (
-    <div className="print-area mx-auto rounded-xl border border-line/60 bg-surface px-10 py-9 text-[13px] leading-[1.75] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_50px_-28px_rgba(0,0,0,0.22)]" style={{ maxWidth: width }}>
+    <div className={`print-area mx-auto rounded-xl border border-line/60 bg-surface px-10 py-9 text-[13px] ${bodyLeading} shadow-[0_1px_2px_rgba(0,0,0,0.04),0_24px_50px_-28px_rgba(0,0,0,0.22)]`} style={{ maxWidth: width }}>
       {/* 基本信息 */}
       <Block id="basics" editing={editing === "basics"} onEdit={setEditing} onDone={done}
         editor={
@@ -279,6 +338,39 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
             </p>
             {linksRow("mt-1")}
             {b.summary && <p className="mt-3 text-[12px] leading-relaxed text-ink/80">{b.summary}</p>}
+          </div>
+        ) : template === "compact" ? (
+          <div className="border-b border-line pb-3">
+            <div className="flex items-start justify-between gap-6">
+              <div className="min-w-0">
+                <h2 className="text-[26px] font-semibold leading-tight tracking-tight">{b.name || "（未命名）"}</h2>
+                <div className="mt-0.5 text-[12.5px] text-ink/75">{b.label || "待填写求职方向"}</div>
+                <p className="mt-1 text-[11px] text-muted">
+                  {[b.email, b.phone, b.gender && `性别 ${b.gender}`, b.age && `年龄 ${ageText}`].filter(Boolean).join("　·　")}
+                </p>
+                {linksRow("mt-1")}
+              </div>
+              {photoSlot("small")}
+            </div>
+            {b.summary && <p className="mt-2 text-[11.5px] leading-[1.6] text-ink/75">{b.summary}</p>}
+          </div>
+        ) : template === "tech" ? (
+          <div className="border-b border-dashed border-ink/30 pb-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+              <div className="min-w-0">
+                <h2 className="text-[30px] font-bold leading-tight tracking-tight">{b.name || "（未命名）"}</h2>
+                <div className="mt-1 font-mono text-[11.5px]">
+                  <span className="font-semibold" style={{ color: techColor }}>// </span>
+                  <span className="text-ink/80">{b.label || "待填写求职方向"}</span>
+                </div>
+                <p className="mt-2 font-mono text-[10.5px] text-muted">
+                  {[b.email, b.phone, b.gender && `性别 ${b.gender}`, b.age && `年龄 ${ageText}`].filter(Boolean).join("  |  ")}
+                </p>
+                {linksRow("mt-1")}
+              </div>
+              {photoSlot()}
+            </div>
+            {b.summary && <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink/75">{b.summary}</p>}
           </div>
         ) : template === "business" ? (
           <div className="border-b border-line pb-5">
@@ -321,6 +413,25 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
               <p className="mx-auto mt-3 max-w-[88%] text-[12px] leading-relaxed text-ink/75">{b.summary}</p>
             )}
           </div>
+        ) : template === "fresh" ? (
+          <div className="border-b border-line pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+              <div className="min-w-0">
+                <h2 className="text-[30px] font-semibold leading-tight tracking-tight">{b.name || "（未命名）"}</h2>
+                <div className="mt-2 inline-flex items-center rounded-full bg-bg px-3 py-1 text-[12px] font-medium ring-1 ring-line/60" style={{ color: freshColor }}>
+                  {b.label || "待填写求职方向"}
+                </div>
+                <p className="mt-2 text-[11px] text-muted">
+                  {[b.email, b.phone, b.gender && `性别 ${b.gender}`, b.age && `年龄 ${ageText}`].filter(Boolean).join("　·　")}
+                </p>
+                {linksRow("mt-1")}
+              </div>
+              {photoSlot("circle")}
+            </div>
+            {b.summary && (
+              <p className="mt-3 pl-3 text-[12px] leading-relaxed text-ink/75" style={{ borderLeft: `2px solid ${freshColor}66` }}>{b.summary}</p>
+            )}
+          </div>
         ) : template === "editorial" ? (
           <div className="border-b border-ink/15 pb-5">
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -338,6 +449,32 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
             {b.summary && (
               <p className="mt-4 pl-3 text-[12px] leading-relaxed text-ink/75" style={{ borderLeft: `2px solid ${warm}66` }}>{b.summary}</p>
             )}
+          </div>
+        ) : template === "timeline" ? (
+          <div className="border-b border-line pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+              <div className="min-w-0">
+                <h2 className="text-[30px] font-semibold leading-tight tracking-tight">{b.name || "（未命名）"}</h2>
+                <div className="mt-1 text-[12.5px] text-ink/75">{b.label || "待填写求职方向"}</div>
+                <p className="mt-1.5 text-[11px] text-muted">
+                  {[b.email, b.phone, b.gender && `性别 ${b.gender}`, b.age && `年龄 ${ageText}`].filter(Boolean).join("　·　")}
+                </p>
+                {linksRow("mt-1")}
+              </div>
+              {photoSlot()}
+            </div>
+            {b.summary && <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink/75">{b.summary}</p>}
+          </div>
+        ) : template === "bold" ? (
+          <div className="border-b-4 border-ink pb-4">
+            <h2 className="text-[38px] font-extrabold leading-[1.05] tracking-[-0.02em]">{b.name || "（未命名）"}</h2>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="bg-ink px-2.5 py-0.5 text-[12px] font-semibold text-white">{b.label || "待填写求职方向"}</span>
+              <span className="text-[11px] text-muted">{[b.email, b.phone].filter(Boolean).join("　")}</span>
+              <span className="text-[11px] text-muted">{[b.gender, b.age && ageText].filter(Boolean).join("　·　")}</span>
+            </div>
+            {linksRow("mt-2")}
+            {b.summary && <p className="mt-3 text-[12px] leading-relaxed text-ink/80">{b.summary}</p>}
           </div>
         ) : (
           <div className="border-b border-line pb-5">
@@ -388,7 +525,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
         <>
           <SectionHead t={template} n={nEdu} title="教育经历" count={draft.education.length} />
           {draft.education.map((e, i) => (
-            <div key={e.id} data-pdf-keep>
+            <div key={e.id} data-pdf-keep className={entryCls("")}>
             <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
               editor={
                 <div className="grid grid-cols-2 gap-1.5">
@@ -446,7 +583,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
         <>
           <SectionHead t={template} n={nProjects} title="项目经历" count={draft.projects.length} />
           {draft.projects.map((p, i) => (
-            <div key={p.id} className="print-entry mb-3">
+            <div key={p.id} className={entryCls("print-entry mb-3")}>
               <Block id={p.id} editing={editing === p.id} onEdit={setEditing} onDone={done}
                 editor={
                   <div className="space-y-1.5">
@@ -493,7 +630,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
         <>
           <SectionHead t={template} n={nExp} title="工作经历" count={draft.experience.length} />
           {draft.experience.map((e, i) => (
-            <div key={e.id} className="print-entry mb-3">
+            <div key={e.id} className={entryCls("print-entry mb-3")}>
               <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
                 editor={
                   <div className="grid grid-cols-2 gap-1.5">
@@ -543,7 +680,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
           {s.items.map((it) => {
             const bullets = it.bullets.filter((x) => x.text.trim());
             return (
-              <div key={it.id} className="print-entry mb-2.5" data-pdf-keep>
+              <div key={it.id} className={entryCls("print-entry mb-2.5")} data-pdf-keep>
                 <Block id={it.id} editing={editing === it.id} onEdit={setEditing} onDone={done}
                   editor={
                     <div className="space-y-1.5">
