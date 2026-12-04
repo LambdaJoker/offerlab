@@ -438,7 +438,7 @@ export default function ResumeWorkshop() {
           <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => window.print()}>打印 / PDF</button>
           <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowModules(true)}>模块</button>
           <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowVersions(true)}>版本 v{version}</button>
-          <span className="ml-1 hidden shrink-0 text-xs text-muted xl:inline">点击纸面任意元素块即可编辑</span>
+          <span className="ml-1 hidden shrink-0 text-xs text-muted xl:inline">点击内容编辑 · 悬停条目可上移 / 下移 / 删除</span>
         </div>
       </div>
       <div className="no-print mb-4"><FieldErrors /></div>
@@ -457,7 +457,7 @@ export default function ResumeWorkshop() {
         <>
           {isEmpty && (
             <div className="no-print mx-auto mb-3 max-w-[820px] rounded-xl border border-dashed border-line bg-bg px-4 py-2.5 text-xs leading-relaxed text-muted">
-              纸面还是空的：点击任意区块即可就地编辑，或点上方「导入」粘贴已有简历 JSON；填完记得保存，再去拷打室接受检验。
+              纸面还是空的：点击任意区块即可就地编辑，模块标题右侧的「＋」可新增条目；也可以点上方「导入」粘贴已有简历 JSON。填完记得保存，再去拷打室接受检验。
             </div>
           )}
           <ResumeDocument width={paperWidth(paper)} template={template} />

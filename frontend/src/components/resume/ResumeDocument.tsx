@@ -29,26 +29,75 @@ function bulletsFromText(item: CustomItem, text: string) {
   return out;
 }
 
+type BlockActions = {
+  canUp?: boolean;
+  canDown?: boolean;
+  onUp?: () => void;
+  onDown?: () => void;
+  onDelete?: () => void;
+  delLabel?: string;
+};
+
 function Block({
-  id, editing, onEdit, onDone, children, editor,
+  id, editing, onEdit, onDone, actions, mobileHint = true, children, editor,
 }: {
   id: string; editing: boolean; onEdit: (id: string) => void; onDone: () => void;
-  children: React.ReactNode; editor: React.ReactNode;
+  actions?: BlockActions; mobileHint?: boolean; children: React.ReactNode; editor: React.ReactNode;
 }) {
+  const act = actions;
   return (
     <div
+      data-editing={editing || undefined}
       onClick={editing ? undefined : () => onEdit(id)}
       className={`group relative rounded-lg transition ${
         editing ? "bg-accent/5 p-2 ring-2 ring-accent" : "cursor-pointer hover:bg-bg/60 hover:ring-1 hover:ring-accent/40"
       }`}
     >
       {!editing && (
-        <span className="no-print absolute -right-2 -top-2 hidden rounded-md border border-line bg-surface px-1 text-[10px] text-accent shadow-sm group-hover:block hover:block">✎</span>
+        <>
+          {mobileHint && (
+            <span className="no-print absolute -right-1 -top-2.5 z-10 rounded-md border border-line bg-surface p-0.5 shadow-sm sm:hidden">
+              <button type="button" aria-label="编辑" onClick={(e) => { e.stopPropagation(); onEdit(id); }}
+                className="relative block rounded px-1.5 py-0.5 text-[11px] leading-none text-accent after:absolute after:-inset-2 after:content-['']">✎</button>
+            </span>
+          )}
+          <span onClick={(e) => e.stopPropagation()}
+            className="no-print absolute -right-1 -top-3 z-10 hidden items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 shadow-sm sm:flex sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+            <button type="button" title="编辑" aria-label="编辑" onClick={() => onEdit(id)}
+              className="rounded px-1.5 py-0.5 text-[10px] leading-none text-muted hover:bg-bg hover:text-accent">✎</button>
+            {act?.onUp && (
+              <button type="button" title="上移" aria-label="上移" disabled={!act.canUp} onClick={act.onUp}
+                className="rounded px-1.5 py-0.5 text-[11px] leading-none text-muted hover:bg-bg hover:text-accent disabled:opacity-25">↑</button>
+            )}
+            {act?.onDown && (
+              <button type="button" title="下移" aria-label="下移" disabled={!act.canDown} onClick={act.onDown}
+                className="rounded px-1.5 py-0.5 text-[11px] leading-none text-muted hover:bg-bg hover:text-accent disabled:opacity-25">↓</button>
+            )}
+            {act?.onDelete && (
+              <button type="button" title={`删除${act.delLabel ?? ""}`} aria-label={`删除${act.delLabel ?? ""}`} onClick={act.onDelete}
+                className="rounded px-1.5 py-0.5 text-[10px] leading-none text-muted hover:bg-seal/10 hover:text-seal">✕</button>
+            )}
+          </span>
+        </>
       )}
       {editing ? (
         <div onClick={(e) => e.stopPropagation()}>
           {editor}
-          <button onClick={onDone} className="no-print mt-1.5 rounded-full bg-accent px-3 py-0.5 text-[11px] font-medium text-white">完成</button>
+          <div className="no-print mt-2 flex flex-wrap items-center gap-1.5 border-t border-dashed border-line/70 pt-2">
+            <button onClick={onDone} className="rounded-full bg-accent px-3 py-0.5 text-[11px] font-medium text-white">完成</button>
+            {act?.onUp && (
+              <button type="button" disabled={!act.canUp} onClick={act.onUp}
+                className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] text-muted transition hover:border-accent hover:text-accent disabled:opacity-30">↑ 上移</button>
+            )}
+            {act?.onDown && (
+              <button type="button" disabled={!act.canDown} onClick={act.onDown}
+                className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] text-muted transition hover:border-accent hover:text-accent disabled:opacity-30">↓ 下移</button>
+            )}
+            {act?.onDelete && (
+              <button type="button" onClick={act.onDelete}
+                className="ml-auto rounded-full border border-seal/30 px-2.5 py-0.5 text-[11px] text-seal transition hover:bg-seal/5">删除{act.delLabel ?? ""}</button>
+            )}
+          </div>
         </div>
       ) : (
         children
@@ -57,15 +106,32 @@ function Block({
   );
 }
 
-function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: string; count?: number }) {
+function SectionHead({ t, n, title, count, onAdd }: { t: TemplateId; n: string; title: string; count?: number; onAdd?: () => void }) {
+  const plusCls = t === "bold"
+    ? "border-white/40 text-white/80 hover:border-white hover:bg-white/15"
+    : t === "ats"
+      ? "border-ink/25 text-ink/60 hover:border-ink hover:bg-ink/5 hover:text-ink"
+      : "border-line text-muted hover:border-accent hover:bg-accent/5 hover:text-accent";
+  const plus = onAdd ? (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onAdd(); }} title={`添加${title}`} aria-label={`添加${title}`}
+      className={`no-print relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-dashed text-[11px] font-medium leading-none transition after:absolute after:-inset-1.5 after:content-[''] ${plusCls}`}>＋</button>
+  ) : null;
   if (t === "ats") {
-    return <h3 className="mt-6 mb-2 border-b-2 border-ink/80 pb-1 text-[13px] font-bold tracking-wide">{title}</h3>;
+    return (
+      <h3 className="mt-6 mb-2 flex items-baseline gap-2 border-b-2 border-ink/80 pb-1 text-[13px] font-bold tracking-wide">
+        {title}
+        <span className="ml-auto">{plus}</span>
+      </h3>
+    );
   }
   if (t === "compact") {
     return (
       <h3 className="mt-5 mb-2 flex items-baseline gap-2 border-b border-ink/50 pb-1 text-[12.5px] font-bold tracking-wide">
         {title}
-        {count != null && <span className="ml-auto text-[10px] font-normal text-muted">{count} 项</span>}
+        <span className="ml-auto flex items-center gap-1.5">
+          {count != null && <span className="text-[10px] font-normal text-muted">{count} 项</span>}
+          {plus}
+        </span>
       </h3>
     );
   }
@@ -74,7 +140,10 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
       <h3 className="mt-6 mb-2 flex items-baseline gap-2 border-b border-dashed border-ink/30 pb-1">
         <span className="font-mono text-[10px] font-semibold" style={{ color: techColor }}>{n} /</span>
         <span className="text-[13px] font-semibold tracking-tight">{title}</span>
-        {count != null && <span className="ml-auto font-mono text-[10px] text-muted">[{count}]</span>}
+        <span className="ml-auto flex items-center gap-1.5">
+          {count != null && <span className="font-mono text-[10px] text-muted">[{count}]</span>}
+          {plus}
+        </span>
       </h3>
     );
   }
@@ -82,14 +151,18 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
     return (
       <h3 className="mt-6 mb-2.5 flex items-baseline gap-2 border-l-[3px] border-accent pl-2 text-[13.5px] font-semibold tracking-tight">
         {title}
-        {count != null && <span className="ml-auto text-[10px] font-normal text-muted">{count} 项</span>}
+        <span className="ml-auto flex items-center gap-1.5">
+          {count != null && <span className="text-[10px] font-normal text-muted">{count} 项</span>}
+          {plus}
+        </span>
       </h3>
     );
   }
   if (t === "academic") {
     return (
-      <h3 className="mt-6 mb-2 border-b border-ink/25 pb-1 text-[13px] font-semibold tracking-[0.12em]" style={{ fontFamily: serifFont }}>
+      <h3 className="mt-6 mb-2 flex items-baseline gap-2 border-b border-ink/25 pb-1 text-[13px] font-semibold tracking-[0.12em]" style={{ fontFamily: serifFont }}>
         {title}
+        <span className="ml-auto">{plus}</span>
       </h3>
     );
   }
@@ -98,7 +171,10 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
       <h3 className="mt-6 mb-2.5 flex items-center gap-2">
         <span className="h-2 w-2 rounded-full" style={{ background: freshColor }} aria-hidden />
         <span className="text-[13.5px] font-semibold tracking-tight">{title}</span>
-        {count != null && <span className="ml-auto rounded-full bg-bg px-2 py-0.5 text-[10px] text-muted ring-1 ring-line/50">{count} 项</span>}
+        <span className="ml-auto flex items-center gap-1.5">
+          {count != null && <span className="rounded-full bg-bg px-2 py-0.5 text-[10px] text-muted ring-1 ring-line/50">{count} 项</span>}
+          {plus}
+        </span>
       </h3>
     );
   }
@@ -109,6 +185,7 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
         <span className="text-[13px] font-semibold tracking-wide text-ink" style={{ fontFamily: serifFont }}>{title}</span>
         <span className="h-px flex-1 bg-ink/15" />
         {count != null && <span className="text-[10px] text-muted">{count}</span>}
+        {plus}
       </h3>
     );
   }
@@ -119,6 +196,7 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
         <span className="text-[12px] font-semibold tracking-[0.16em] text-ink">{title}</span>
         <span className="h-px flex-1 bg-line" />
         {count != null && <span className="font-mono text-[10px] text-muted">{count}</span>}
+        {plus}
       </h3>
     );
   }
@@ -126,7 +204,10 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
     return (
       <h3 className="mt-6 mb-3 flex items-center justify-between gap-3 bg-ink px-2.5 py-1">
         <span className="text-[12px] font-bold tracking-[0.06em] text-white">{title}</span>
-        <span className="font-mono text-[10px] font-normal text-white/60">{n}{count != null ? ` · ${count}` : ""}</span>
+        <span className="flex items-center gap-2 font-mono text-[10px] font-normal text-white/60">
+          {n}{count != null ? ` · ${count}` : ""}
+          {plus}
+        </span>
       </h3>
     );
   }
@@ -134,7 +215,10 @@ function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: 
     <h3 className="mt-7 mb-3 flex items-baseline gap-2 border-b border-line/60 pb-1.5 text-sm font-semibold tracking-tight">
       <span className="font-mono text-[10px] font-normal text-muted">{n}</span>
       {title}
-      {count != null && <span className="ml-auto text-[10px] font-normal text-muted">{count} 项</span>}
+      <span className="ml-auto flex items-center gap-1.5">
+        {count != null && <span className="text-[10px] font-normal text-muted">{count} 项</span>}
+        {plus}
+      </span>
     </h3>
   );
 }
@@ -153,6 +237,141 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
   if (!draft) return null;
   const set = (fn: (r: Resume) => Resume) => setDraft(fn);
   const done = () => setEditing(null);
+  const startEdit = (id: string) => {
+    setEditing(id);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("[data-editing]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
+  };
+
+  const moveArr = <T,>(arr: T[], i: number, dir: -1 | 1): T[] => {
+    const to = i + dir;
+    if (to < 0 || to >= arr.length) return arr;
+    const next = [...arr];
+    next[i] = arr[to];
+    next[to] = arr[i];
+    return next;
+  };
+
+  const addEducation = () => {
+    const id = nextId("ed", draft.education.map((x) => x.id));
+    set((r) => ({ ...r, education: [...r.education, { id, school: "新学校", degree: "", major: "", start: "", end: "", gpa: "", courses: [], honors: [] }] }));
+    startEdit(id);
+  };
+  const delEducation = (i: number) => {
+    const item = draft.education[i];
+    if (!item) return;
+    if (editing === item.id) setEditing(null);
+    set((r) => ({ ...r, education: r.education.filter((_, j) => j !== i) }));
+    toast(`已删除「${item.school || "教育经历"}」`, { undo: () => set((r) => {
+      const arr = [...r.education];
+      arr.splice(Math.min(i, arr.length), 0, item);
+      return { ...r, education: arr };
+    }) });
+  };
+  const moveEducation = (i: number, dir: -1 | 1) =>
+    set((r) => ({ ...r, education: moveArr(r.education, i, dir) }));
+
+  const addSkill = () => {
+    const id = nextId("sk", draft.skills.map((x) => x.id));
+    set((r) => ({ ...r, skills: [...r.skills, { id, name: "新技能", claimedLevel: "了解", verifiedLevel: "", lastVerifiedAt: "", detail: "", "x-evidence": [] }] }));
+    startEdit(id);
+  };
+  const delSkill = (i: number) => {
+    const item = draft.skills[i];
+    if (!item) return;
+    if (editing === item.id) setEditing(null);
+    set((r) => ({ ...r, skills: r.skills.filter((_, j) => j !== i) }));
+    toast(`已删除技能「${item.name || "未命名"}」`, { undo: () => set((r) => {
+      const arr = [...r.skills];
+      arr.splice(Math.min(i, arr.length), 0, item);
+      return { ...r, skills: arr };
+    }) });
+  };
+  const moveSkill = (i: number, dir: -1 | 1) =>
+    set((r) => ({ ...r, skills: moveArr(r.skills, i, dir) }));
+
+  const addProject = () => {
+    const id = nextId("pr", draft.projects.map((x) => x.id));
+    set((r) => ({ ...r, projects: [...r.projects, { id, name: "新项目", stack: [], link: "", bullets: [] }] }));
+    startEdit(id);
+  };
+  const delProject = (i: number) => {
+    const item = draft.projects[i];
+    if (!item) return;
+    if (editing === item.id) setEditing(null);
+    set((r) => ({ ...r, projects: r.projects.filter((_, j) => j !== i) }));
+    toast(`已删除项目「${item.name || "未命名"}」`, { undo: () => set((r) => {
+      const arr = [...r.projects];
+      arr.splice(Math.min(i, arr.length), 0, item);
+      return { ...r, projects: arr };
+    }) });
+  };
+  const moveProject = (i: number, dir: -1 | 1) =>
+    set((r) => ({ ...r, projects: moveArr(r.projects, i, dir) }));
+  const addProjectBullet = (i: number) => {
+    const p = draft.projects[i];
+    if (!p) return;
+    const bl = newBullet(p.id, p.bullets);
+    set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, bullets: [...x.bullets, bl] } : x)) }));
+    startEdit(bl.id);
+  };
+  const delProjectBullet = (pi: number, bi: number) => {
+    const p = draft.projects[pi];
+    const bl = p?.bullets[bi];
+    if (!p || !bl) return;
+    if (editing === bl.id) setEditing(null);
+    set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === pi ? { ...x, bullets: x.bullets.filter((_, m) => m !== bi) } : x)) }));
+    toast(`已删除「${bl.text.slice(0, 20) || "描述"}」`, { undo: () => set((r) => ({ ...r, projects: r.projects.map((x, j) => {
+      if (j !== pi) return x;
+      const arr = [...x.bullets];
+      arr.splice(Math.min(bi, arr.length), 0, bl);
+      return { ...x, bullets: arr };
+    }) })) });
+  };
+  const moveProjectBullet = (pi: number, bi: number, dir: -1 | 1) =>
+    set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === pi ? { ...x, bullets: moveArr(x.bullets, bi, dir) } : x)) }));
+
+  const addExperience = () => {
+    const id = nextId("ex", draft.experience.map((x) => x.id));
+    set((r) => ({ ...r, experience: [...r.experience, { id, org: "新公司", role: "", start: "", end: "", summary: "", bullets: [] }] }));
+    startEdit(id);
+  };
+  const delExperience = (i: number) => {
+    const item = draft.experience[i];
+    if (!item) return;
+    if (editing === item.id) setEditing(null);
+    set((r) => ({ ...r, experience: r.experience.filter((_, j) => j !== i) }));
+    toast(`已删除经历「${item.org || "未命名"}」`, { undo: () => set((r) => {
+      const arr = [...r.experience];
+      arr.splice(Math.min(i, arr.length), 0, item);
+      return { ...r, experience: arr };
+    }) });
+  };
+  const moveExperience = (i: number, dir: -1 | 1) =>
+    set((r) => ({ ...r, experience: moveArr(r.experience, i, dir) }));
+  const addExperienceBullet = (i: number) => {
+    const e = draft.experience[i];
+    if (!e) return;
+    const bl = newBullet(e.id, e.bullets);
+    set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, bullets: [...x.bullets, bl] } : x)) }));
+    startEdit(bl.id);
+  };
+  const delExperienceBullet = (ei: number, bi: number) => {
+    const e = draft.experience[ei];
+    const bl = e?.bullets[bi];
+    if (!e || !bl) return;
+    if (editing === bl.id) setEditing(null);
+    set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === ei ? { ...x, bullets: x.bullets.filter((_, m) => m !== bi) } : x)) }));
+    toast(`已删除「${bl.text.slice(0, 20) || "描述"}」`, { undo: () => set((r) => ({ ...r, experience: r.experience.map((x, j) => {
+      if (j !== ei) return x;
+      const arr = [...x.bullets];
+      arr.splice(Math.min(bi, arr.length), 0, bl);
+      return { ...x, bullets: arr };
+    }) })) });
+  };
+  const moveExperienceBullet = (ei: number, bi: number, dir: -1 | 1) =>
+    set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === ei ? { ...x, bullets: moveArr(x.bullets, bi, dir) } : x)) }));
   const b = draft.basics;
   const photo = b.photo ?? "";
   const meta = draft["x-meta"] ?? emptyMeta;
@@ -182,7 +401,8 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
   const tagSkills = draft.skills.filter((s) => !(s.detail ?? "").trim());
 
   const skillBlock = (s: SkillItem, i: number) => (
-    <Block key={s.id} id={s.id} editing={editing === s.id} onEdit={setEditing} onDone={done}
+    <Block key={s.id} id={s.id} editing={editing === s.id} onEdit={setEditing} onDone={done} mobileHint={false}
+      actions={{ canUp: i > 0, canDown: i < draft.skills.length - 1, onUp: () => moveSkill(i, -1), onDown: () => moveSkill(i, 1), onDelete: () => delSkill(i), delLabel: "技能" }}
       editor={
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
@@ -190,7 +410,6 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
             <select className="rounded-lg border border-line bg-bg px-2 py-1.5 text-sm outline-none focus:border-accent" value={s.claimedLevel} onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, claimedLevel: e.target.value } : x)) }))}>
               {LEVELS.map((l) => <option key={l}>{l}</option>)}
             </select>
-            <button onClick={() => set((r) => ({ ...r, skills: r.skills.filter((_, j) => j !== i) }))} className="text-xs text-seal">删</button>
           </div>
           <textarea rows={2} className={`${inp} w-full`} value={s.detail ?? ""} placeholder="可选描述，如「熟悉 Milvus、BM25 混合检索与 Reranker 精排」。填写后整行显示为「类别：描述」" onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, detail: e.target.value } : x)) }))} />
         </div>
@@ -293,20 +512,43 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
       ),
     }));
 
-  const addItem = (sid: string) =>
+  const addItem = (sid: string) => {
+    const sec = (draft.sections ?? []).find((s) => s.id === sid);
+    if (!sec) return;
+    const item: CustomItem = { id: nextId(`${sid}-i`, sec.items.map((x) => x.id)), heading: "新条目", sub: "", meta: "", bullets: [] };
     set((r) => ({
       ...r,
-      sections: (r.sections ?? []).map((s) =>
-        s.id === sid
-          ? { ...s, items: [...s.items, { id: nextId(`${s.id}-i`, s.items.map((x) => x.id)), heading: "新条目", sub: "", meta: "", bullets: [] }] }
-          : s,
-      ),
+      sections: (r.sections ?? []).map((s) => (s.id === sid ? { ...s, items: [...s.items, item] } : s)),
     }));
+    startEdit(item.id);
+  };
 
-  const removeItem = (sid: string, iid: string) =>
+  const removeItem = (sid: string, iid: string) => {
+    const sec = (draft.sections ?? []).find((s) => s.id === sid);
+    const idx = sec ? sec.items.findIndex((x) => x.id === iid) : -1;
+    if (!sec || idx < 0) return;
+    const item = sec.items[idx];
+    if (editing === iid) setEditing(null);
     set((r) => ({
       ...r,
       sections: (r.sections ?? []).map((s) => (s.id === sid ? { ...s, items: s.items.filter((x) => x.id !== iid) } : s)),
+    }));
+    toast(`已删除「${item.heading || "条目"}」`, { undo: () => set((r) => ({ ...r, sections: (r.sections ?? []).map((s) => {
+      if (s.id !== sid) return s;
+      const arr = [...s.items];
+      arr.splice(Math.min(idx, arr.length), 0, item);
+      return { ...s, items: arr };
+    }) })) });
+  };
+
+  const moveItem = (sid: string, iid: string, dir: -1 | 1) =>
+    set((r) => ({
+      ...r,
+      sections: (r.sections ?? []).map((s) => {
+        if (s.id !== sid) return s;
+        const i = s.items.findIndex((x) => x.id === iid);
+        return i < 0 ? s : { ...s, items: moveArr(s.items, i, dir) };
+      }),
     }));
 
   return (
@@ -523,10 +765,11 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
       {/* 教育 */}
       {show("education") && (
         <>
-          <SectionHead t={template} n={nEdu} title="教育经历" count={draft.education.length} />
+          <SectionHead t={template} n={nEdu} title="教育经历" count={draft.education.length} onAdd={addEducation} />
           {draft.education.map((e, i) => (
             <div key={e.id} data-pdf-keep className={entryCls("")}>
             <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
+              actions={{ canUp: i > 0, canDown: i < draft.education.length - 1, onUp: () => moveEducation(i, -1), onDown: () => moveEducation(i, 1), onDelete: () => delEducation(i), delLabel: "教育" }}
               editor={
                 <div className="grid grid-cols-2 gap-1.5">
                   <input className={inp} value={e.school} placeholder="学校" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, school: ev.target.value } : x)) }))} />
@@ -539,7 +782,6 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                   <input className={inp} value={e.gpa} placeholder="GPA / 排名（可选）" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, gpa: ev.target.value } : x)) }))} />
                   <input className={inp} value={e.courses.join(", ")} placeholder="主修课程, 逗号分隔" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, courses: ev.target.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean) } : x)) }))} />
                   <input className={`${inp} col-span-2`} value={e.honors.join(", ")} placeholder="荣誉奖项, 逗号分隔" onChange={(ev) => set((r) => ({ ...r, education: r.education.map((x, j) => (j === i ? { ...x, honors: ev.target.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean) } : x)) }))} />
-                  <button onClick={() => set((r) => ({ ...r, education: r.education.filter((_, j) => j !== i) }))} className="col-span-2 text-left text-xs text-seal">删除教育</button>
                 </div>
               }>
               <div className="mb-1 flex items-center gap-2">
@@ -556,14 +798,14 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
             </Block>
             </div>
           ))}
-          <button onClick={() => set((r) => ({ ...r, education: [...r.education, { id: nextId("ed", r.education.map((x) => x.id)), school: "新学校", degree: "", major: "", start: "", end: "", gpa: "", courses: [], honors: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 教育</button>
+          <button onClick={addEducation} className="no-print inline-flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">＋ 教育</button>
         </>
       )}
 
       {/* 技能 */}
       {show("skills") && (
         <>
-          <SectionHead t={template} n={nSkills} title="技能清单" count={draft.skills.length} />
+          <SectionHead t={template} n={nSkills} title="技能清单" count={draft.skills.length} onAdd={addSkill} />
           {detailedSkills.length > 0 && (
             <div className="space-y-1">
               {detailedSkills.map((s) => (
@@ -573,7 +815,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
           )}
           <div className={`flex flex-wrap ${template === "ats" ? "gap-x-0 gap-y-1" : "gap-2"} ${detailedSkills.length > 0 ? "mt-2" : ""}`} data-pdf-keep>
             {tagSkills.map((s) => skillBlock(s, draft.skills.indexOf(s)))}
-            <button onClick={() => set((r) => ({ ...r, skills: [...r.skills, { id: nextId("sk", r.skills.map((x) => x.id)), name: "新技能", claimedLevel: "了解", verifiedLevel: "", lastVerifiedAt: "", detail: "", "x-evidence": [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 技能</button>
+            <button onClick={addSkill} className="no-print inline-flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">＋ 技能</button>
           </div>
         </>
       )}
@@ -581,16 +823,16 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
       {/* 项目 */}
       {show("projects") && (
         <>
-          <SectionHead t={template} n={nProjects} title="项目经历" count={draft.projects.length} />
+          <SectionHead t={template} n={nProjects} title="项目经历" count={draft.projects.length} onAdd={addProject} />
           {draft.projects.map((p, i) => (
             <div key={p.id} className={entryCls("print-entry mb-3")}>
               <Block id={p.id} editing={editing === p.id} onEdit={setEditing} onDone={done}
+                actions={{ canUp: i > 0, canDown: i < draft.projects.length - 1, onUp: () => moveProject(i, -1), onDown: () => moveProject(i, 1), onDelete: () => delProject(i), delLabel: "项目" }}
                 editor={
                   <div className="space-y-1.5">
                     <input className={inp} value={p.name} onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))} />
                     <input className={inp} value={p.stack.join(", ")} placeholder="技术栈, 逗号分隔" onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, stack: e.target.value.split(/[,，]/).map((t) => t.trim()).filter(Boolean) } : x)) }))} />
                     <input className={inp} value={p.link} placeholder="项目链接（可选）" onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)) }))} />
-                    <button onClick={() => set((r) => ({ ...r, projects: r.projects.filter((_, j) => j !== i) }))} className="text-xs text-seal">删除项目</button>
                   </div>
                 }>
                 <div className="flex flex-wrap items-center gap-2">
@@ -607,31 +849,31 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                 {p.bullets.map((bl, j) => (
                   <li key={bl.id}>
                     <Block id={bl.id} editing={editing === bl.id} onEdit={setEditing} onDone={done}
+                      actions={{ canUp: j > 0, canDown: j < p.bullets.length - 1, onUp: () => moveProjectBullet(i, j, -1), onDown: () => moveProjectBullet(i, j, 1), onDelete: () => delProjectBullet(i, j), delLabel: "描述" }}
+                      mobileHint={false}
                       editor={
-                        <div className="flex items-start gap-1.5">
-                          <textarea rows={2} className={inp} value={bl.text} onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: e.target.value } : y)) } : x)) }))} />
-                          <button onClick={() => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.filter((_, m) => m !== j) } : x)) }))} className="text-xs text-seal">删</button>
-                        </div>
+                        <textarea rows={2} className={`${inp} w-full`} value={bl.text} onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: e.target.value } : y)) } : x)) }))} />
                       }>
                       <span className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></span>
                     </Block>
                   </li>
                 ))}
-                <button onClick={() => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: [...x.bullets, newBullet(p.id, x.bullets)] } : x)) }))} className="no-print text-xs text-accent">+ 描述</button>
+                <button onClick={() => addProjectBullet(i)} className="no-print inline-flex items-center gap-1 text-xs text-accent hover:underline">＋ 添加描述</button>
               </ul>
             </div>
           ))}
-          <button onClick={() => set((r) => ({ ...r, projects: [...r.projects, { id: nextId("pr", r.projects.map((x) => x.id)), name: "新项目", stack: [], link: "", bullets: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 项目</button>
+          <button onClick={addProject} className="no-print inline-flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">＋ 项目</button>
         </>
       )}
 
       {/* 工作经历 */}
       {show("experience") && (
         <>
-          <SectionHead t={template} n={nExp} title="工作经历" count={draft.experience.length} />
+          <SectionHead t={template} n={nExp} title="工作经历" count={draft.experience.length} onAdd={addExperience} />
           {draft.experience.map((e, i) => (
             <div key={e.id} className={entryCls("print-entry mb-3")}>
               <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
+                actions={{ canUp: i > 0, canDown: i < draft.experience.length - 1, onUp: () => moveExperience(i, -1), onDown: () => moveExperience(i, 1), onDelete: () => delExperience(i), delLabel: "经历" }}
                 editor={
                   <div className="grid grid-cols-2 gap-1.5">
                     <input className={inp} value={e.org} placeholder="公司" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, org: ev.target.value } : x)) }))} />
@@ -639,7 +881,6 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                     <input className={inp} value={e.start} placeholder="起" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, start: ev.target.value } : x)) }))} />
                     <input className={inp} value={e.end} placeholder="止" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, end: ev.target.value } : x)) }))} />
                     <input className={`${inp} col-span-2`} value={e.summary} placeholder="一句话业务 / 团队背景（可选）" onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, j) => (j === i ? { ...x, summary: ev.target.value } : x)) }))} />
-                    <button onClick={() => set((r) => ({ ...r, experience: r.experience.filter((_, j) => j !== i) }))} className="col-span-2 text-left text-xs text-seal">删除经历</button>
                   </div>
                 }>
                 <div className="flex items-center gap-2">
@@ -652,36 +893,36 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                 {e.bullets.map((bl, j) => (
                   <li key={bl.id}>
                     <Block id={bl.id} editing={editing === bl.id} onEdit={setEditing} onDone={done}
+                      actions={{ canUp: j > 0, canDown: j < e.bullets.length - 1, onUp: () => moveExperienceBullet(i, j, -1), onDown: () => moveExperienceBullet(i, j, 1), onDelete: () => delExperienceBullet(i, j), delLabel: "描述" }}
+                      mobileHint={false}
                       editor={
-                        <div className="flex items-start gap-1.5">
-                          <textarea rows={2} className={inp} value={bl.text} onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: ev.target.value } : y)) } : x)) }))} />
-                          <button onClick={() => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.filter((_, m) => m !== j) } : x)) }))} className="text-xs text-seal">删</button>
-                        </div>
+                        <textarea rows={2} className={`${inp} w-full`} value={bl.text} onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: ev.target.value } : y)) } : x)) }))} />
                       }>
                       <span className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></span>
                     </Block>
                   </li>
                 ))}
-                <button onClick={() => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: [...x.bullets, newBullet(e.id, x.bullets)] } : x)) }))} className="no-print text-xs text-accent">+ 描述</button>
+                <button onClick={() => addExperienceBullet(i)} className="no-print inline-flex items-center gap-1 text-xs text-accent hover:underline">＋ 添加描述</button>
               </ul>
             </div>
           ))}
-          <button onClick={() => set((r) => ({ ...r, experience: [...r.experience, { id: nextId("ex", r.experience.map((x) => x.id)), org: "新公司", role: "", start: "", end: "", summary: "", bullets: [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 经历</button>
+          <button onClick={addExperience} className="no-print inline-flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">＋ 经历</button>
         </>
       )}
 
       {/* 自定义模块 */}
       {customSections.map((s, si) => (
         <div key={s.id}>
-          <SectionHead t={template} n={customNums[si]} title={s.title || "未命名模块"} count={s.items.length} />
+          <SectionHead t={template} n={customNums[si]} title={s.title || "未命名模块"} count={s.items.length} onAdd={() => addItem(s.id)} />
           {s.items.length === 0 && (
-            <p className="no-print mb-2 text-[11px] text-muted">还没有条目：点下方「+ 条目」添加，或回「模块」里重命名 / 删除本模块。</p>
+            <p className="no-print mb-2 text-[11px] text-muted">还没有条目：点标题右侧「＋」或下方「＋ 条目」添加，或回「模块」里重命名 / 删除本模块。</p>
           )}
-          {s.items.map((it) => {
+          {s.items.map((it, ii) => {
             const bullets = it.bullets.filter((x) => x.text.trim());
             return (
               <div key={it.id} className={entryCls("print-entry mb-2.5")} data-pdf-keep>
                 <Block id={it.id} editing={editing === it.id} onEdit={setEditing} onDone={done}
+                  actions={{ canUp: ii > 0, canDown: ii < s.items.length - 1, onUp: () => moveItem(s.id, it.id, -1), onDown: () => moveItem(s.id, it.id, 1), onDelete: () => removeItem(s.id, it.id), delLabel: "条目" }}
                   editor={
                     <div className="space-y-1.5">
                       <div className="grid grid-cols-2 gap-1.5">
@@ -692,7 +933,6 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                       <textarea rows={3} className={inp} value={it.bullets.map((x) => x.text).join("\n")}
                         placeholder="一行一条描述，回车换行即新增"
                         onChange={(ev) => updateItem(s.id, it.id, { bullets: bulletsFromText(it, ev.target.value) })} />
-                      <button onClick={() => removeItem(s.id, it.id)} className="text-xs text-seal">删除条目</button>
                     </div>
                   }>
                   <div className="flex flex-wrap items-baseline gap-2">
@@ -711,7 +951,7 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
               </div>
             );
           })}
-          <button onClick={() => addItem(s.id)} className="no-print mb-1 rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 条目</button>
+          <button onClick={() => addItem(s.id)} className="no-print mb-1 inline-flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">＋ 条目</button>
         </div>
       ))}
     </div>
