@@ -10,6 +10,8 @@ export interface Resource {
   author?: string;
   episodes?: number;
   skill_tags?: string[];
+  custom?: boolean;
+  note?: string;
 }
 
 const PLATFORM: Record<string, { label: string; cls: string }> = {
@@ -17,6 +19,7 @@ const PLATFORM: Record<string, { label: string; cls: string }> = {
   github: { label: "GitHub", cls: "bg-ink/8 text-ink" },
   practice: { label: "刷题", cls: "bg-grape/10 text-grape" },
   docs: { label: "文档", cls: "bg-bg text-muted" },
+  custom: { label: "自建", cls: "bg-accent/10 text-accent" },
 };
 
 export function PlatformBadge({ r }: { r: Resource }) {

@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { openStream } from "../lib/stream";
 import { useProfileStore } from "../store/profile";
 import { toast } from "../store/ui";
+import { ask } from "../store/ui";
 
 type Stage = "config" | "play" | "report";
 interface Msg { role: "interviewer" | "user"; text: string }
@@ -54,6 +55,7 @@ export default function GrillRoom() {
   const [defense, setDefense] = useState<Record<string, Def>>({});
   const [report, setReport] = useState<Report | null>(null);
   const [gaps, setGaps] = useState<Gap[]>([]);
+  const [sessions, setSessions] = useState<{ id: string; difficulty: string; status: string; created_at: string }[]>([]);
   const [applied, setApplied] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [showPanel, setShowPanel] = useState(true);
@@ -84,6 +86,18 @@ export default function GrillRoom() {
 
   const reset = () => { endedRef.current = true; esRef.current?.close(); window.speechSynthesis?.cancel(); voiceBuf.current = ""; setStage("config"); setMessages([]); setOsFeed([]); setSuspicion(0); setDefense({}); setReport(null); setGaps([]); setApplied({}); setMobilePanel(false); };
 
+  const abandon = async () => {
+    const ok = await ask({
+      title: "放弃这一局？",
+      body: "放弃后本局不会生成结案报告，也无法接着答。问答记录仍留在历史列表里，可以随时删除。",
+      confirmLabel: "放弃本局",
+      danger: true,
+    });
+    if (!ok) return;
+    reset();
+    toast("已放弃本局，问答记录仍留在历史里", { tone: "warn" });
+  };
+
   const start = async () => {
     setBusy(true);
     try {
@@ -97,6 +111,7 @@ export default function GrillRoom() {
       sidRef.current = res.session_id;
       setMessages([]); setOsFeed([]); setSuspicion(0); setReport(null); setApplied({});
       setStage("play");
+      loadSessions();
 
       const es = openStream(`/api/grill/sessions/${res.session_id}/stream`);
       esRef.current = es;
@@ -105,7 +120,7 @@ export default function GrillRoom() {
       es.addEventListener("token", (e) => { const { text } = JSON.parse((e as MessageEvent).data); setMessages((m) => m.map((x, i) => (i === liveIdx.current ? { ...x, text: x.text + text } : x))); voiceBuf.current += text; if (voiceTimer.current) clearTimeout(voiceTimer.current); voiceTimer.current = window.setTimeout(() => { const t = voiceBuf.current; voiceBuf.current = ""; speak(t); }, 500); });
       es.addEventListener("inner_os", (e) => { const d = JSON.parse((e as MessageEvent).data); setSuspicion(d.suspicion); setOsFeed((f) => [...f, d]); });
       es.addEventListener("verdict", (e) => { const d = JSON.parse((e as MessageEvent).data); setDefense((m) => ({ ...m, [d.target]: { ...m[d.target], value: d.defense, status: d.status } })); });
-      es.addEventListener("session_end", async () => { endedRef.current = true; es.close(); const rep = await api.get<Report>(`/grill/sessions/${sidRef.current}/report`); setReport(rep); setStage("report"); loadGaps(); });
+      es.addEventListener("session_end", async () => { endedRef.current = true; es.close(); const rep = await api.get<Report>(`/grill/sessions/${sidRef.current}/report`); setReport(rep); setStage("report"); loadGaps(); loadSessions(); });
       es.onerror = () => { es.close(); if (esRef.current === es && !endedRef.current) toast("审讯流中断，可点「加载最近报告」查看已结案内容", { tone: "warn" }); };
     } catch (err) {
       toast(`开局失败：${(err as Error).message}`, { tone: "warn" });
@@ -114,6 +129,29 @@ export default function GrillRoom() {
   };
 
   const loadGaps = async () => { setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`)); };
+  const loadSessions = async () => {
+    try {
+      setSessions(await api.get<{ id: string; difficulty: string; status: string; created_at: string }[]>(`/grill/sessions?profile_id=${id}`));
+    } catch { setSessions([]); }
+  };
+  const removeSession = async (sid: string) => {
+    const ok = await ask({
+      title: "删除这场拷打记录？",
+      body: "会话问答、考点清单与由它产生的补课缺口会一并删除，不可恢复。",
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.del(`/grill/sessions/${sid}`);
+      setSessions((list) => list.filter((s) => s.id !== sid));
+      if (sidRef.current === sid) reset();
+      await loadGaps();
+      toast("已删除该场拷打记录", { tone: "warn" });
+    } catch (err) {
+      toast(`删除失败：${(err as Error).message}`, { tone: "warn" });
+    }
+  };
 
   const openReport = async (sid: string) => {
     endedRef.current = true;
@@ -142,6 +180,11 @@ export default function GrillRoom() {
     openReport(sessionParam).catch(() => toast("这份报告读不到了，可能已随档案销毁", { tone: "warn" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionParam]);
+
+  useEffect(() => {
+    loadSessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const apply = async (target: string, action: "downgrade" | "delete") => {
     try {
@@ -214,6 +257,32 @@ export default function GrillRoom() {
             </button>
           ))}
         </div>
+        <div className="mt-4 label">历史会话</div>
+        <div className="mt-2 max-h-40 space-y-1 overflow-auto">
+          {sessions.map((s) => (
+            <div key={s.id} className="flex items-center gap-1 rounded-lg border border-line/50 bg-surface px-2 py-1.5">
+              <button
+                onClick={() => (s.status === "reported" ? openReport(s.id) : toast("这场还没结案", { tone: "warn" }))}
+                className="min-w-0 flex-1 text-left"
+              >
+                <div className="truncate text-[11px] font-medium">
+                  {DIFFS.find((d) => d.id === s.difficulty)?.label || s.difficulty} · {s.status === "reported" ? "已结案" : "进行中"}
+                </div>
+                <div className="truncate text-[10px] text-muted">
+                  {new Date(s.created_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                </div>
+              </button>
+              <button
+                onClick={() => removeSession(s.id)}
+                title="删除这场记录"
+                className="shrink-0 rounded px-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          {sessions.length === 0 && <p className="text-[11px] text-muted">还没有拷打记录。</p>}
+        </div>
         <div className={`${stage === "config" ? "mt-4" : "mt-auto pt-4"} space-y-2`}>
           <button onClick={loadLastReport} className="btn-ghost w-full text-xs">加载最近报告</button>
           {stage !== "config" && <button onClick={reset} className="btn-soft w-full text-xs">新开一局</button>}
@@ -240,6 +309,7 @@ export default function GrillRoom() {
                 <button onClick={() => setShowPanel((v) => !v)} className="hidden text-xs font-medium text-accent hover:underline lg:inline">{showPanel ? "收起防线 »" : "« 展开防线"}</button>
               </>
             )}
+            {stage === "play" && <button onClick={abandon} className="btn-ghost px-2.5 py-1 text-[11px]">放弃本局</button>}
             {stage !== "config" && <button onClick={reset} className="btn-ghost px-2.5 py-1 text-[11px] lg:hidden">新局</button>}
           </div>
         </div>

@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import LoopStrip from "./components/LoopStrip";
+import EmptyState from "./components/EmptyState";
 import Overlays from "./components/Overlays";
 import Logo from "./components/Logo";
+import LlmModeBadge from "./components/LlmModeBadge";
 import ProfileCard from "./components/ProfileCard";
 import ProfileSwitcher from "./components/ProfileSwitcher";
 import SiteFooter from "./components/SiteFooter";
@@ -34,6 +36,7 @@ function prefetch(key: string) {
   if (load) void load();
 }
 
+const LandingPage = lazy(() => import("./pages/LandingPage"));
 const ResumeWorkshop = lazy(PAGE_LOADERS.resume);
 const GrillRoom = lazy(PAGE_LOADERS.grill);
 const RadarPage = lazy(PAGE_LOADERS.radar);
@@ -61,6 +64,7 @@ const MODULES = [
 
 function NavBar() {
   const { pathname } = useLocation();
+  const isLanding = pathname === "/";
   const pid = pathname.match(/^\/p\/([^/]+)/)?.[1];
   const module = pathname.match(/^\/p\/[^/]+\/([^/?]+)/)?.[1] || "resume";
   const setLast = useNavStore((s) => s.setLast);
@@ -74,7 +78,7 @@ function NavBar() {
     </NavLink>
   )) : null;
   return (
-    <header className="glass-nav no-print fixed inset-x-0 top-0 z-50">
+    <header className={`glass-nav no-print fixed inset-x-0 top-0 z-50 ${isLanding ? "landing-nav" : ""}`}>
       <div className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6">
         <NavLink to="/" className="flex shrink-0 items-center gap-2">
           <Logo size={28} />
@@ -86,6 +90,7 @@ function NavBar() {
             在线演示
           </span>
         )}
+        {!isLanding && <LlmModeBadge />}
         {pills && (
           <>
             <span aria-hidden className="mx-1 hidden h-4 w-px shrink-0 bg-line/60 lg:block" />
@@ -268,7 +273,18 @@ function Hall() {
           </div>
 
           {ov.profiles.length === 0 && (
-            <div className="card mt-4 p-10 text-center text-muted">暂无档案。新建一份求职档案，或导入示例简历开始。</div>
+            <EmptyState
+              className="mt-4"
+              title="还没有求职档案"
+              desc="一份档案 = 一份简历 + 它的拷打记录、补课清单与投递台账。建好档先去简历工坊填经历。"
+              action={{
+                label: "填名称开始建档",
+                onClick: () => {
+                  document.getElementById("new-profile")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  window.setTimeout(() => nameRef.current?.focus(), 350);
+                },
+              }}
+            />
           )}
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -299,24 +315,6 @@ function Hall() {
           <LibraryBand lib={ov.library} />
         </>
       )}
-    </div>
-  );
-}
-
-function Entry() {
-  const { profiles, fetchProfiles } = useProfileStore();
-  const navigate = useNavigate();
-  const [ready, setReady] = useState(false);
-  useEffect(() => { fetchProfiles().finally(() => setReady(true)); }, [fetchProfiles]);
-  useEffect(() => {
-    if (!ready) return;
-    const target = profiles.find((p) => p.id === useNavStore.getState().last) || profiles[0];
-    if (target) navigate(`/p/${target.id}/resume`, { replace: true });
-  }, [ready, profiles, navigate]);
-  if (ready && profiles.length === 0) return <Hall />;
-  return (
-    <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
-      <div className="card h-44 animate-pulse" />
     </div>
   );
 }
@@ -411,20 +409,32 @@ function NotFound() {
 
 export default function App() {
   const fetchProfiles = useProfileStore((s) => s.fetchProfiles);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const inProfile = pathname.startsWith("/p/");
+  const isLanding = pathname === "/";
   usePageTitle(pathname);
   useEffect(() => { fetchProfiles(); }, [fetchProfiles]);
+  useEffect(() => {
+    // 首页是长页面，路由切换后回到顶部；带 hash 的链接交给页面内定位
+    if (hash) return;
+    const html = document.documentElement;
+    const previous = html.style.scrollBehavior;
+    html.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = previous;
+  }, [pathname, hash]);
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white">
         跳到主要内容
       </a>
       <NavBar />
-      <main id="main" tabIndex={-1} className={`flex-1 outline-none ${inProfile ? "pt-[5.625rem] sm:pt-[6.125rem] lg:pt-14" : "pt-[5.625rem] sm:pt-14"}`}>
+      <main id="main" tabIndex={-1} className={`flex-1 outline-none ${
+        isLanding ? "pt-0" : inProfile ? "pt-[5.625rem] sm:pt-[6.125rem] lg:pt-14" : "pt-[5.625rem] sm:pt-14"
+      }`}>
         <Suspense fallback={<PageFallback />}>
           <Routes>
-            <Route path="/" element={<Entry />} />
+            <Route path="/" element={<LandingPage />} />
             <Route path="/hall" element={<Hall />} />
             <Route path="/guide" element={<GuidePage />} />
             <Route path="/roadmap" element={<Navigate to="/guide" replace />} />
@@ -435,7 +445,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </main>
-      <SiteFooter />
+      {!isLanding && <SiteFooter />}
       <Overlays />
     </div>
   );

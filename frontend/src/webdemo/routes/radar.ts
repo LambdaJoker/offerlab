@@ -1,8 +1,53 @@
 import { resourceDto, searchResources, sortByRank, tagsForText } from "../gaps";
 import { extractJd } from "../jd";
 import { latestResume } from "../resume";
-import { all, commit, ensure, get, insert, newId, nowIso, type Row } from "../store";
+import { all, commit, ensure, get, insert, newId, nowIso, remove, type Row } from "../store";
 import { err, isErr, ok, profileOr404, type Handler } from "./shared";
+
+// 与后端 custom_resources.normalize_url 保持一致的判重口径
+// 与课程身份无关的统计参数：任何站点都去掉
+const ANALYTICS_PARAMS = new Set([
+  "share_source", "share_medium", "share_plat", "share_session_id", "share_tag", "share_times",
+  "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+  "gclid", "fbclid", "msclkid", "igshid", "_hsenc", "_hsmi",
+]);
+// B 站站内参数（含分 P 序号 p）：只对 B 站链接剥离，其它站点的 p / t / from 可能是业务参数
+const BILI_PARAMS = new Set(["vd_source", "spm_id_from", "from", "seid", "ref", "bbid", "ts", "t", "spm", "p"]);
+const BV_RE = /BV[0-9A-Za-z]{10}/;
+
+function normalizeUrl(raw: string): string {
+  const url = String(raw || "").trim();
+  if (!url) return "";
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const isBili = host.endsWith("bilibili.com") || host === "b23.tv";
+  // BV 只认路径里的：查询串里碰巧出现的 BV 字样不代表这是一条视频
+  const bv = parsed.pathname.match(BV_RE);
+  if (bv && isBili) return `https://www.bilibili.com/video/${bv[0]}`;
+  const drop = isBili ? new Set([...ANALYTICS_PARAMS, ...BILI_PARAMS]) : ANALYTICS_PARAMS;
+  const scheme = isBili ? "https" : parsed.protocol.replace(":", "") || "https";
+  const kept = [...parsed.searchParams.entries()].filter(([k]) => !drop.has(k.toLowerCase()));
+  const query = kept.length ? `?${new URLSearchParams(kept).toString()}` : "";
+  const path = parsed.pathname.replace(/\/+$/, "") || "/";
+  // 非 B 站保留锚点：#/route 常常就是页面身份
+  const hash = isBili ? "" : parsed.hash;
+  return `${scheme}://${host}${parsed.port ? `:${parsed.port}` : ""}${path}${query}${hash}`;
+}
+
+function findDuplicate(url: string, excludeId?: string): { source: "" | "custom" | "library"; title: string } {
+  const target = normalizeUrl(url);
+  if (!target) return { source: "", title: "" };
+  const custom = all("custom_resources").find((r) => r.id !== excludeId && normalizeUrl(r.url) === target);
+  if (custom) return { source: "custom", title: String(custom.title || "") };
+  const lib = all("resources").find((r) => normalizeUrl(r.url) === target);
+  if (lib) return { source: "library", title: String(lib.title || "") };
+  return { source: "", title: "" };
+}
 
 const SOURCES: Record<string, Row> = {
   tencent: { label: "腾讯招聘", home: "https://careers.tencent.com", region: "cn" },
@@ -112,8 +157,115 @@ export const radarRoutes: [string, string, Handler][] = [
     const ql = (q.get("q") || "").trim().toLowerCase();
     if (ql) rows = rows.filter((r) => `${r.title} ${r.author} ${(r.skill_tags || []).join(" ")}`.toLowerCase().includes(ql));
     rows = sortByRank(rows, skills.length ? skills : undefined);
-    const limit = Math.min(1000, Math.max(1, Number(q.get("limit") || 300)));
-    return ok(rows.slice(0, limit).map(resourceDto));
+    const limit = Math.min(500, Math.max(1, Number(q.get("limit") || 120)));
+    const offset = Math.max(0, Number(q.get("offset") || 0));
+    return ok({ items: rows.slice(offset, offset + limit).map(resourceDto), total: rows.length, offset, limit });
+  }],
+
+  ["GET", "/api/custom-resources", () =>
+    ok([...all("custom_resources")].reverse().map(resourceDto))],
+
+  ["POST", "/api/custom-resources", ({ body }) => {
+    const title = String(body?.title || "").trim();
+    const url = String(body?.url || "").trim();
+    if (!title) return err(422, "课程名不能为空");
+    if (!/^https?:\/\//i.test(url)) return err(422, "链接需以 http:// 或 https:// 开头");
+    const dup = findDuplicate(url);
+    if (dup.source === "custom") return err(409, `已有相同链接的自定义课程「${dup.title}」`);
+    const row: Row = {
+      id: newId("cus"), title, url: normalizeUrl(url),
+      type: ["video", "course", "doc", "practice"].includes(body?.type) ? body.type : "video",
+      skill_tags: (body?.skill_tags || []).map((t: unknown) => String(t).trim().toLowerCase()).filter(Boolean).slice(0, 6),
+      quality_tier: "custom",
+      est_hours: Math.round(Math.min(200, Math.max(0.1, Number(body?.est_hours) || 1)) * 10) / 10,
+      platform: "custom", lang: "zh",
+      author: String(body?.author || "").trim(),
+      note: String(body?.note || "").trim(),
+      created_at: nowIso(),
+    };
+    insert("custom_resources", row);
+    return ok(resourceDto(row), 201);
+  }],
+
+  ["POST", "/api/custom-resources/inspect", ({ body }) => {
+    const url = String(body?.url || "").trim();
+    if (!/^https?:\/\//i.test(url)) return err(422, "链接需以 http:// 或 https:// 开头");
+    const dup = findDuplicate(url, body?.exclude_id ? String(body.exclude_id) : undefined);
+    return ok({
+      ok: false,
+      url: normalizeUrl(url),
+      duplicate: !!dup.source,
+      duplicate_source: dup.source || null,
+      duplicate_title: dup.title || null,
+      reason: "在线演示版不支持自动识别，请手动填写课程信息",
+    });
+  }],
+
+  ["POST", "/api/custom-resources/batch", ({ body }) => {
+    const items = Array.isArray(body?.items) ? body.items.slice(0, 50) : [];
+    if (!items.length) return err(422, "没有可导入的链接");
+    const results: Row[] = [];
+    let created = 0;
+    for (const item of items) {
+      const url = String(item?.url || "").trim();
+      const title = String(item?.title || "").trim();
+      if (!/^https?:\/\//i.test(url)) {
+        results.push({ url, status: "skipped", reason: "链接需以 http:// 或 https:// 开头" });
+        continue;
+      }
+      const dup = findDuplicate(url);
+      if (dup.source === "custom") {
+        results.push({ url: normalizeUrl(url), status: "skipped", reason: `已存在相同链接的自定义课程「${dup.title}」` });
+        continue;
+      }
+      if (dup.source === "library") {
+        results.push({ url: normalizeUrl(url), status: "skipped", reason: `精选库已有「${dup.title}」，无需重复添加` });
+        continue;
+      }
+      if (title.length < 2) {
+        results.push({ url: normalizeUrl(url), status: "skipped", reason: "在线演示版无法自动识别，请在该行链接后补上课程名", retryable: true });
+        continue;
+      }
+      const row = insert("custom_resources", {
+        id: newId("cus"), title: title.slice(0, 120), url: normalizeUrl(url),
+        type: "video", skill_tags: [], quality_tier: "custom",
+        est_hours: 1, platform: "custom", lang: "zh",
+        author: "", note: "", created_at: nowIso(),
+      });
+      created += 1;
+      results.push({ url: row.url, status: "created", title: row.title });
+    }
+    return ok({ created, skipped: results.length - created, results }, 201);
+  }],
+
+  ["PATCH", "/api/custom-resources/:rid", ({ p, body }) => {
+    const row = get("custom_resources", p.rid);
+    if (!row) return err(404, "自定义课程不存在");
+    const title = String(body?.title || "").trim();
+    const url = String(body?.url || "").trim();
+    if (!title) return err(422, "课程名不能为空");
+    if (!/^https?:\/\//i.test(url)) return err(422, "链接需以 http:// 或 https:// 开头");
+    const dup = findDuplicate(url, p.rid);
+    if (dup.source === "custom") return err(409, `已有相同链接的自定义课程「${dup.title}」`);
+    const next: Row = {
+      ...row,
+      title,
+      url: normalizeUrl(url),
+      type: ["video", "course", "doc", "practice"].includes(body?.type) ? body.type : row.type,
+      skill_tags: (body?.skill_tags || []).map((t: unknown) => String(t).trim().toLowerCase()).filter(Boolean).slice(0, 6),
+      est_hours: Math.round(Math.min(200, Math.max(0.1, Number(body?.est_hours) || 1)) * 10) / 10,
+      author: String(body?.author || "").trim(),
+      note: String(body?.note || "").trim(),
+    };
+    remove("custom_resources", (r) => r.id === p.rid);
+    insert("custom_resources", next);
+    return ok(resourceDto(next));
+  }],
+
+  ["DELETE", "/api/custom-resources/:rid", ({ p }) => {
+    if (!get("custom_resources", p.rid)) return err(404, "自定义课程不存在");
+    remove("custom_resources", (r) => r.id === p.rid);
+    return { status: 204 };
   }],
 
   ["GET", "/api/portfolio/advice", ({ q }) => {

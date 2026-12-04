@@ -48,15 +48,17 @@ export default function BackupCard() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    let parsed: any;
+    let parsed: { app?: string; data?: unknown; exported_at?: string } | null = null;
     try {
       parsed = JSON.parse(await f.text());
     } catch {
       toast("文件不是有效的 JSON", { tone: "warn" });
       return;
     }
-    const data = parsed?.app === "offerlab" && parsed?.data ? parsed.data : parsed;
-    if (!data || typeof data !== "object" || !Array.isArray(data.profiles) || data.profiles.length === 0) {
+    // 备份文件外面可能包一层 { app, data, exported_at }，也可能就是裸数据
+    const data: unknown = parsed?.app === "offerlab" && parsed?.data ? parsed.data : parsed;
+    const profiles = (data as { profiles?: unknown } | null)?.profiles;
+    if (!data || typeof data !== "object" || !Array.isArray(profiles) || profiles.length === 0) {
       toast("不是有效的 OfferLab 备份（缺少档案数据）", { tone: "warn" });
       return;
     }

@@ -47,7 +47,7 @@ export function analyze(text: string): Analysis {
   const t = (text || "").trim();
   const nums = [...t.matchAll(/(?<![A-Za-z0-9])\d+(?:\.\d+)?\s*(?:%|ms|s|QPS|qps|万|k|K|倍|条|个|次|人|天|小时|块|元)?/g)]
     .map((m) => m[0].trim()).filter(Boolean);
-  const latin = [...t.matchAll(/[A-Za-z][A-Za-z0-9_+#.\-]{2,}/g)].map((m) => m[0]);
+  const latin = [...t.matchAll(/[A-Za-z][A-Za-z0-9_+#.-]{2,}/g)].map((m) => m[0]);
   const domain = TECH_WORDS.filter((w) => t.toLowerCase().includes(w.toLowerCase()));
   const anchor = latin[0] ?? domain[0] ?? null;
   return {

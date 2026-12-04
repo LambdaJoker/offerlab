@@ -138,5 +138,7 @@ export function resourceDto(r: Row): Row {
     id: r.id, title: r.title, url: r.url, type: r.type, skill_tags: r.skill_tags,
     quality_tier: r.quality_tier, est_hours: r.est_hours, platform: r.platform,
     lang: r.lang, author: r.author, episodes: r.episodes,
+    custom: r.platform === "custom" || r.quality_tier === "custom",
+    note: r.note || "",
   };
 }

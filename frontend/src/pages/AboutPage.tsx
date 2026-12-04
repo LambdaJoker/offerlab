@@ -80,7 +80,7 @@ export default function AboutPage() {
 
       <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/50 bg-surface/70 px-5 py-4 text-xs text-muted">
         <span>© 2026 OfferLab · 作者保留所有权利 · 最后更新 2026-12</span>
-        <Link to="/" className="font-medium text-accent hover:underline">回到简历工坊 ›</Link>
+        <Link to="/hall" className="font-medium text-accent hover:underline">回到档案馆 ›</Link>
       </section>
     </div>
   );

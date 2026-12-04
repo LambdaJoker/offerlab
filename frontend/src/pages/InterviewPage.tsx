@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { openStream } from "../lib/stream";
-import { toast } from "../store/ui";
+import { ask, toast } from "../store/ui";
 
 const STAGES = [
   { id: "intro", label: "自我介绍" },
@@ -49,6 +49,7 @@ export default function InterviewPage() {
   const [os, setOs] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sessions, setSessions] = useState<{ id: string; status: string; created_at: string }[]>([]);
   const sidRef = useRef("");
   const esRef = useRef<EventSource | null>(null);
   const liveIdx = useRef(-1);
@@ -66,6 +67,24 @@ export default function InterviewPage() {
       .then(setBank).catch(() => setBank(null));
   }, [derived.tag]);
 
+  const loadSessions = () =>
+    api.get<{ id: string; status: string; created_at: string }[]>(`/interview/sessions?profile_id=${id}&limit=10`)
+      .then(setSessions)
+      .catch(() => setSessions([]));
+
+  useEffect(() => { loadSessions(); }, [id]);
+
+  const openReport = async (sid: string) => {
+    try {
+      const rep = await api.get<Report>(`/interview/sessions/${sid}/report`);
+      setReport(rep);
+      setExpanded({});
+      setStage("report");
+    } catch (err) {
+      toast(`报告读不到了：${(err as Error).message}`, { tone: "warn" });
+    }
+  };
+
   const start = async () => {
     setBusy(true);
     try {
@@ -73,17 +92,34 @@ export default function InterviewPage() {
       sidRef.current = r.session_id;
       setMessages([]); setScores({}); setOs(""); setCur("intro"); setRound(1); setRoundScore(null);
       setStage("play");
+      loadSessions();
       const es = openStream(`/api/interview/sessions/${r.session_id}/stream`);
       esRef.current = es;
       es.addEventListener("phase", (e) => { const d = JSON.parse((e as MessageEvent).data); if (d.phase && d.phase !== "closing") { setCur(d.phase); setRound(d.round || 1); } setMessages((m) => { liveIdx.current = m.length; return [...m, { role: "interviewer", text: "" }]; }); });
       es.addEventListener("token", (e) => { const { text } = JSON.parse((e as MessageEvent).data); setMessages((m) => m.map((x, i) => (i === liveIdx.current ? { ...x, text: x.text + text } : x))); });
       es.addEventListener("inner_os", (e) => { setOs(JSON.parse((e as MessageEvent).data).text); });
       es.addEventListener("verdict", (e) => { const d = JSON.parse((e as MessageEvent).data); if (d.status === "round") { setRoundScore(d.defense); } else { setScores((s) => ({ ...s, [d.target]: d.defense })); setRoundScore(null); } });
-      es.addEventListener("session_end", async () => { es.close(); setReport(await api.get<Report>(`/interview/sessions/${sidRef.current}/report`)); setStage("report"); });
+      es.addEventListener("session_end", async () => { es.close(); setReport(await api.get<Report>(`/interview/sessions/${sidRef.current}/report`)); setStage("report"); loadSessions(); });
     } catch (err) {
       toast(`开局失败：${(err as Error).message}`, { tone: "warn" });
       setStage("config");
     } finally { setBusy(false); }
+  };
+
+  const abandon = async () => {
+    const ok = await ask({
+      title: "放弃这一局？",
+      body: "放弃后本局不会生成评分报告，也无法接着答。",
+      confirmLabel: "放弃本局",
+      danger: true,
+    });
+    if (!ok) return;
+    esRef.current?.close();
+    esRef.current = null;
+    setMessages([]); setScores({}); setOs(""); setReport(null);
+    setStage("config");
+    loadSessions();
+    toast("已放弃本局", { tone: "warn" });
   };
 
   const submit = async () => {
@@ -124,7 +160,11 @@ export default function InterviewPage() {
             </div>
           );
         })}
-        <span className="ml-auto hidden shrink-0 text-[11px] text-muted sm:inline">模拟面试</span>
+        {stage === "play" ? (
+          <button onClick={abandon} className="ml-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal">放弃本局</button>
+        ) : (
+          <span className="ml-auto hidden shrink-0 text-[11px] text-muted sm:inline">模拟面试</span>
+        )}
       </div>
 
       {stage === "config" && (
@@ -177,6 +217,28 @@ export default function InterviewPage() {
                 )}
                 <p className="mt-2 border-t border-line/50 pt-2 text-[11px] text-muted">环节内不限轮追问：达标或主动跳过才进入下一环节；结案评分回写能力图谱。</p>
               </div>
+
+              {sessions.length > 0 && (
+                <div className="card p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="label">最近的模拟面试</span>
+                    <span className="text-[11px] text-muted">最近 {sessions.length} 场</span>
+                  </div>
+                  <ul className="mt-2 space-y-1.5">
+                    {sessions.map((s) => (
+                      <li key={s.id} className="flex items-center gap-2 text-xs">
+                        <span className="font-mono text-[11px] text-muted">{s.created_at.slice(0, 16).replace("T", " ")}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${s.status === "reported" ? "bg-held/10 text-held" : "bg-bg text-muted"}`}>
+                          {s.status === "reported" ? "已结案" : "未完成"}
+                        </span>
+                        {s.status === "reported" && (
+                          <button onClick={() => openReport(s.id)} className="ml-auto text-[11px] font-medium text-accent hover:underline">查看报告</button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         </div>

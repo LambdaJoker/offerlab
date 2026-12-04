@@ -1,6 +1,6 @@
 import * as grill from "../grill";
 import { interrogatableItems, latestResume } from "../resume";
-import { all, get, insert, newId, nowIso } from "../store";
+import { all, get, insert, newId, nowIso, remove } from "../store";
 import { err, isErr, ok, profileOr404, type Handler } from "./shared";
 
 export const grillRoutes: [string, string, Handler][] = [
@@ -35,6 +35,15 @@ export const grillRoutes: [string, string, Handler][] = [
     if (s.status !== "probing") return err(400, `当前状态不可作答: ${s.status}`);
     const ended = await grill.processAnswer(s, body.answer);
     return ok({ ended, status: s.status });
+  }],
+  ["DELETE", "/api/grill/sessions/:sid", ({ p }) => {
+    const s = get("grill_sessions", p.sid);
+    if (!s) return err(404, "会话不存在");
+    remove("grill_turns", (t) => t.session_id === p.sid);
+    remove("exam_points", (x) => x.session_id === p.sid);
+    remove("gap_items", (g) => g.source_session_id === p.sid);
+    remove("grill_sessions", (x) => x.id === p.sid);
+    return { status: 204 };
   }],
   ["GET", "/api/grill/sessions/:sid/report", ({ p }) => {
     const s = get("grill_sessions", p.sid);

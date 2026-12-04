@@ -106,6 +106,25 @@ export function computeReminders(rows: Track[]): Reminder[] {
   return out.sort((a, b) => a.r.date.localeCompare(b.r.date));
 }
 
+export interface Stale { t: Track; days: number }
+
+/** 该跟进的记录：还在进行中、下一轮没约上、最近一次动静已经超过 days 天。 */
+export function computeStale(rows: Track[], days = 7): Stale[] {
+  const today = fmtLocal(new Date());
+  const out: Stale[] = [];
+  for (const t of rows) {
+    if (t.result !== "ongoing") continue;
+    // 已经约好下一轮的走面试提醒，不算冷掉
+    if (t.rounds.some((r) => r.status === "scheduled" && !!r.date && r.date >= today)) continue;
+    const dates = [d10(t.applied_at), d10(t.updated_at), ...t.rounds.map((r) => d10(r.date))].filter(Boolean).sort();
+    const last = dates[dates.length - 1];
+    if (!last) continue;
+    const gap = dayGap(last, today);
+    if (gap >= days) out.push({ t, days: gap });
+  }
+  return out.sort((a, b) => b.days - a.days);
+}
+
 export function countOverdue(rows: Track[]): number {
   const today = fmtLocal(new Date());
   return rows.reduce((n, t) => n + t.rounds.filter((r) => r.status === "scheduled" && !!r.date && r.date < today).length, 0);

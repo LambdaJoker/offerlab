@@ -6,7 +6,7 @@ import { buildBriefHtml } from "../lib/brief";
 import { api } from "../lib/api";
 import {
   RESULTS, ROUND_COLS, RSTATUS, SORTS,
-  computeFunnel, computeReminders, computeStats, computeWeekly, countOverdue,
+  computeFunnel, computeReminders, computeStale, computeStats, computeWeekly, countOverdue,
   d10, dayLabel, emptyTrack, md, resmeta, rmeta,
   type DebriefItem, type Round, type Track, type View,
 } from "../lib/tracker";
@@ -62,6 +62,7 @@ export default function TrackerPage() {
 
   const stats = useMemo(() => computeStats(rows), [rows]);
   const reminders = useMemo(() => computeReminders(rows), [rows]);
+  const stale = useMemo(() => computeStale(rows), [rows]);
   const overdueCount = useMemo(() => countOverdue(rows), [rows]);
   const funnel = useMemo(() => computeFunnel(rows), [rows]);
   const weekly = useMemo(() => computeWeekly(rows), [rows]);
@@ -168,7 +169,7 @@ export default function TrackerPage() {
   };
   const applyView = (v: View) => { setQ(v.q); setResult(v.result); setSort(v.sort); setOrder(v.order); };
 
-  const toggleSel = (tid: string) => setSel((s) => { const n = new Set(s); n.has(tid) ? n.delete(tid) : n.add(tid); return n; });
+  const toggleSel = (tid: string) => setSel((s) => { const n = new Set(s); if (n.has(tid)) n.delete(tid); else n.add(tid); return n; });
   const allChecked = filtered.length > 0 && filtered.every((r) => sel.has(r.id));
 
   return (
@@ -184,19 +185,37 @@ export default function TrackerPage() {
         </div>
       </div>
 
-      {(reminders.length > 0 || overdueCount > 0) && (
+      {(reminders.length > 0 || overdueCount > 0 || stale.length > 0) && (
         <div className="card rise flex flex-wrap items-center gap-2 border-info/30 bg-info/5 px-4 py-3">
-          <span className="shrink-0 text-xs font-semibold text-info">面试提醒</span>
-          {reminders.slice(0, 3).map((x) => (
-            <button key={`${x.t.id}-${x.r.name}`} onClick={() => openRound(x.t, x.i)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:ring-1 hover:ring-info/50">
-              <span className="h-1.5 w-1.5 rounded-full bg-info" />
-              {dayLabel(x.days)} · {x.t.company} · {x.r.name}
-            </button>
-          ))}
-          {reminders.length > 3 && <span className="text-[11px] text-muted">还有 {reminders.length - 3} 轮</span>}
-          {overdueCount > 0 && <span className="text-[11px] text-warn">另有 {overdueCount} 轮已过日期，记得更新结果</span>}
-          <span className="ml-auto hidden text-[11px] text-muted sm:inline">按轮次日期自动计算</span>
+          {(reminders.length > 0 || overdueCount > 0) && (
+            <>
+              <span className="shrink-0 text-xs font-semibold text-info">面试提醒</span>
+              {reminders.slice(0, 3).map((x) => (
+                <button key={`${x.t.id}-${x.r.name}`} onClick={() => openRound(x.t, x.i)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:ring-1 hover:ring-info/50">
+                  <span className="h-1.5 w-1.5 rounded-full bg-info" />
+                  {dayLabel(x.days)} · {x.t.company} · {x.r.name}
+                </button>
+              ))}
+              {reminders.length > 3 && <span className="text-[11px] text-muted">还有 {reminders.length - 3} 轮</span>}
+              {overdueCount > 0 && <span className="text-[11px] text-warn">另有 {overdueCount} 轮已过日期，记得更新结果</span>}
+            </>
+          )}
+          {stale.length > 0 && (
+            <>
+              <span className="shrink-0 text-xs font-semibold text-warn">待跟进</span>
+              {stale.slice(0, 3).map((x) => (
+                <button key={x.t.id} onClick={() => { setDraft({ ...x.t, applied_at: d10(x.t.applied_at) }); setFocusRound(-1); }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:ring-1 hover:ring-warn/50"
+                  title="超过 7 天没有任何进展，点开记一条跟进或约下一轮">
+                  <span className="h-1.5 w-1.5 rounded-full bg-warn" />
+                  {x.t.company} · {x.days} 天没动静
+                </button>
+              ))}
+              {stale.length > 3 && <span className="text-[11px] text-muted">还有 {stale.length - 3} 家</span>}
+            </>
+          )}
+          <span className="ml-auto hidden text-[11px] text-muted sm:inline">按轮次日期与最近动静自动计算</span>
         </div>
       )}
 

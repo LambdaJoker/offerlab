@@ -129,7 +129,9 @@ function overview(): Res {
 function gapDto(g: Row): Row {
   const [text, missed, conclusion] = gapContext(g);
   const tags = tagsForGap(g.skill_id, text, missed);
-  let rows = g.resource_ids.length ? (all("resources").filter((r) => g.resource_ids.includes(r.id))) : [];
+  let rows = g.resource_ids.length
+    ? [...all("resources"), ...all("custom_resources")].filter((r) => g.resource_ids.includes(r.id))
+    : [];
   if (!rows.length) rows = searchResources(tags);
   rows = sortByRank(rows, tags);
   return {
@@ -272,7 +274,8 @@ export const profileRoutes: [string, string, Handler][] = [
     if (!skillId) return err(422, "skill_id 不能为空");
     const ids = [...new Set<string>(body.resource_ids || [])];
     if (ids.length) {
-      const found = new Set(all("resources").filter((x) => ids.includes(x.id)).map((x) => x.id));
+      const found = new Set([...all("resources"), ...all("custom_resources")]
+        .filter((x) => ids.includes(x.id)).map((x) => x.id));
       const missing = ids.filter((i) => !found.has(i));
       if (missing.length) return err(422, `资源不存在：${missing.join(", ")}`);
     }

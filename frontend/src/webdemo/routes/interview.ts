@@ -18,7 +18,13 @@ export const interviewRoutes: [string, string, Handler][] = [
     const pid = q.get("profile_id") || "";
     const r = profileOr404(pid);
     if (isErr(r)) return r;
-    return ok(all("interview_sessions").filter((s) => s.profile_id === pid).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((s) => ({ id: s.id, status: s.status, created_at: s.created_at })));
+    const limit = Math.max(1, Math.min(Number(q.get("limit") || 50), 200));
+    const offset = Math.max(0, Number(q.get("offset") || 0));
+    const rows = all("interview_sessions").filter((s) => s.profile_id === pid)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(offset, offset + limit)
+      .map((s) => ({ id: s.id, status: s.status, created_at: s.created_at }));
+    return ok(rows);
   }],
   ["POST", "/api/interview/sessions", async ({ body }) => {
     const r = profileOr404(body.profile_id);

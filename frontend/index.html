@@ -6,6 +6,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#f5f5f7" />
+    <script>
+      // 首页首帧避免闪白；其余路由仍保持站内浅色
+      if (window.location.pathname === "/") {
+        document.documentElement.style.backgroundColor = "#fbfbfd";
+      }
+    </script>
     <meta name="description" content="OfferLab · AI 求职兵工厂：简历拷打、补课、改简历、投递的求职闭环工具。" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="OfferLab" />

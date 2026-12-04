@@ -1,11 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResourceLink, { LangBadge, PlatformBadge, type Resource } from "../components/ResourceLink";
+import EmptyState from "../components/EmptyState";
 import { api } from "../lib/api";
 import { toast } from "../store/ui";
 
 interface Skill { id: string; name: string; claimedLevel: string; verifiedLevel?: string; lastVerifiedAt?: string }
 interface Resume { skills: Skill[] }
+interface LibPage { items: Resource[]; total: number; offset: number; limit: number }
+interface InspectResult {
+  ok: boolean;
+  reason?: string;
+  title?: string;
+  author?: string;
+  est_hours?: number;
+  episodes?: number;
+  url?: string;
+  duplicate?: boolean;
+  duplicate_source?: "custom" | "library" | null;
+  duplicate_title?: string | null;
+}
+interface BatchResult { url: string; status: "created" | "skipped"; title?: string; reason?: string; retryable?: boolean }
+interface BatchResponse { created: number; skipped: number; results: BatchResult[] }
+const LIB_PAGE = 120;
+/** 课程库首屏渲染多少门：命中更多时用「加载更多」逐批放出来，而不是硬砍掉 */
+const LIB_RENDER_STEP = 60;
 interface Gap {
   id: string; target: string; status: string; source_session_id: string | null;
   text: string; conclusion: string;
@@ -42,20 +61,227 @@ export default function GrowthPage() {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
 
   const [lib, setLib] = useState<Resource[]>([]);
+  const [libTotal, setLibTotal] = useState(0);
+  const [libLoading, setLibLoading] = useState(false);
+  const [custom, setCustom] = useState<Resource[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Resource | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const tagOptions = useMemo(() => {
+    const count = new Map<string, number>();
+    lib.forEach((r) => (r.skill_tags || []).forEach((t) => count.set(t, (count.get(t) || 0) + 1)));
+    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([t]) => t);
+  }, [lib]);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ title: "", url: "", hours: "2", tags: "", author: "", note: "" });
+  const [showBatch, setShowBatch] = useState(false);
+  const [batchText, setBatchText] = useState("");
+  const [batching, setBatching] = useState(false);
+  const [batchResult, setBatchResult] = useState<BatchResponse | null>(null);
   const [libGroup, setLibGroup] = useState("");
   const [libLang, setLibLang] = useState("");
   const [libPlatform, setLibPlatform] = useState("bilibili");
   const [libSort, setLibSort] = useState<"rec" | "short">("rec");
   const [hideAdded, setHideAdded] = useState(false);
   const [libQ, setLibQ] = useState("");
+  const [libCap, setLibCap] = useState(LIB_RENDER_STEP);
   const [adding, setAdding] = useState("");
 
   const loadGaps = async () => { setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`)); };
+  const loadLib = async (query: string) => {
+    setLibLoading(true);
+    const qs = query ? `&q=${encodeURIComponent(query)}` : "";
+    try {
+      const first = await api.get<LibPage>(`/resources?limit=${LIB_PAGE}&offset=0${qs}`);
+      setLib(first.items);
+      setLibTotal(first.total);
+      let offset = first.items.length;
+      while (offset < first.total) {
+        const next = await api.get<LibPage>(`/resources?limit=${LIB_PAGE}&offset=${offset}${qs}`);
+        if (!next.items.length) break;
+        setLib((prev) => [...prev, ...next.items]);
+        offset += next.items.length;
+      }
+    } catch {
+      /* 保留已加载的部分，筛选仍可用 */
+    } finally {
+      setLibLoading(false);
+    }
+  };
+  // 关键词搜索走后端（覆盖全库），其余筛选在已加载数据上即时完成
+  useEffect(() => {
+    const timer = window.setTimeout(() => { loadLib(libQ.trim()); }, libQ.trim() ? 320 : 0);
+    return () => window.clearTimeout(timer);
+  }, [libQ, id]);
+  const loadCustom = async () => {
+    try { setCustom(await api.get<Resource[]>("/custom-resources")); } catch { setCustom([]); }
+  };
   useEffect(() => {
     api.get<Resume>(`/profiles/${id}/resume`).then((r) => setSkills(r.skills || []));
     loadGaps();
-    api.get<Resource[]>("/resources?limit=600").then(setLib);
+    loadCustom();
   }, [id]);
+
+  const inspectLink = (url: string) =>
+    api.post<InspectResult>("/custom-resources/inspect", { url, exclude_id: editing?.id ?? null });
+
+  const submitCustom = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim() || !form.url.trim()) { toast("课程名和链接必填", { tone: "warn" }); return; }
+    setSaving(true);
+    try {
+      // 判重统一交给后端：链接会先归一化（去跟踪参数 / 分 P / 尾斜杠），且不受课程库分页加载进度影响
+      const check = await inspectLink(form.url.trim());
+      if (check.duplicate && check.duplicate_source === "custom") {
+        toast(`已有相同链接的自定义课程「${check.duplicate_title || ""}」`, { tone: "warn" });
+        return;
+      }
+      if (check.duplicate && check.duplicate_source === "library") {
+        toast(`精选库已有「${check.duplicate_title || "同名课程"}」，仍会保存为自定义课程`, { tone: "warn" });
+      }
+      const body = {
+        title: form.title.trim(),
+        url: check.url || form.url.trim(),
+        est_hours: Number(form.hours) || 1,
+        skill_tags: form.tags.split(/[,，\s]+/).filter(Boolean),
+        author: form.author.trim(),
+        note: form.note.trim(),
+      };
+      if (editing) {
+        const updated = await api.patch<Resource>(`/custom-resources/${editing.id}`, body);
+        setCustom((cs) => cs.map((x) => (x.id === editing.id ? updated : x)));
+        toast("已更新自定义课程", { tone: "ok" });
+      } else {
+        const created = await api.post<Resource>("/custom-resources", body);
+        setCustom((cs) => [created, ...cs]);
+        setLibPlatform("custom");
+        toast("已添加自定义课程，可直接加入补课清单", { tone: "ok" });
+      }
+      setForm({ title: "", url: "", hours: "2", tags: "", author: "", note: "" });
+      setEditing(null);
+      setShowForm(false);
+    } catch (err) {
+      toast(`${editing ? "更新" : "添加"}失败：${(err as Error).message}`, { tone: "warn" });
+    } finally { setSaving(false); }
+  };
+
+  const inspectUrl = async () => {
+    const url = form.url.trim();
+    if (!url) { toast("先粘贴课程链接", { tone: "warn" }); return; }
+    setInspecting(true);
+    try {
+      const res = await inspectLink(url);
+      if (!res.ok) {
+        // 识别不了也要把归一化后的链接与重复情况带回来
+        if (res.url) setForm((f) => ({ ...f, url: res.url || f.url }));
+        toast(
+          res.duplicate
+            ? `${res.reason || "无法自动识别"}；课程库里已有相同链接（${res.duplicate_title || ""}）`
+            : res.reason || "识别失败，请手动填写",
+          { tone: "warn" },
+        );
+        return;
+      }
+      // 用户主动点了「识别」：以识别结果为准，覆盖已填的标题 / 讲师 / 学时
+      setForm((f) => ({
+        ...f,
+        url: res.url || f.url,
+        title: res.title || f.title,
+        author: res.author || f.author,
+        hours: String(res.est_hours ?? f.hours),
+      }));
+      if (res.duplicate) {
+        const where = res.duplicate_source === "library" ? "精选库" : "自定义课程";
+        toast(`已识别，但${where}已有相同链接「${res.duplicate_title || ""}」`, { tone: "warn" });
+      } else {
+        toast(`已识别：${res.episodes ? `${res.episodes} 集 · ` : ""}约 ${res.est_hours} 小时`, { tone: "ok" });
+      }
+    } catch (err) {
+      toast(`识别失败：${(err as Error).message}`, { tone: "warn" });
+    } finally {
+      setInspecting(false);
+    }
+  };
+
+  const startEdit = (r: Resource) => {
+    setEditing(r);
+    setForm({
+      title: r.title,
+      url: r.url,
+      hours: String(r.est_hours ?? 1),
+      tags: (r.skill_tags || []).join(", "),
+      author: r.author || "",
+      note: r.note || "",
+    });
+    setShowForm(true);
+  };
+
+  const submitBatch = async () => {
+    const items = batchText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const hit = line.match(/https?:\/\/\S+/i);
+        if (!hit) return { url: line, title: "" };
+        const title = line.replace(hit[0], "").replace(/[\s【】[\]()（）「」《》|｜]+/g, " ").trim();
+        return { url: hit[0], title };
+      });
+    if (!items.length) { toast("先粘贴课程链接，每行一个", { tone: "warn" }); return; }
+    if (items.length > 50) toast(`单次最多导入 50 条，本次只处理前 50 条（多余 ${items.length - 50} 条请分批）`, { tone: "warn" });
+    setBatching(true);
+    try {
+      const res = await api.post<BatchResponse>("/custom-resources/batch", { items: items.slice(0, 50) });
+      setBatchResult(res);
+      if (res.created) await loadCustom();
+      if (res.created) {
+        setLibPlatform("custom");
+        setBatchText("");
+        toast(`已导入 ${res.created} 门课程${res.skipped ? `，跳过 ${res.skipped} 条` : ""}`, { tone: "ok" });
+      } else {
+        toast(`没有导入任何课程，跳过 ${res.skipped} 条`, { tone: "warn" });
+      }
+    } catch (err) {
+      toast(`批量导入失败：${(err as Error).message}`, { tone: "warn" });
+    } finally { setBatching(false); }
+  };
+
+  // 批量导入里因为「识别不出课程名」被跳过的条目：把链接带进新增表单，用户补个课程名就能存
+  const fillFormFromSkipped = (url: string) => {
+    setEditing(null);
+    setForm({ title: "", url, hours: "2", tags: "", author: "", note: "" });
+    setShowForm(true);
+  };
+
+  const removeCustom = async (r: Resource) => {
+    setCustom((cs) => cs.filter((x) => x.id !== r.id));
+    try {
+      await api.del(`/custom-resources/${r.id}`);
+      toast("已删除自定义课程", {
+        tone: "warn",
+        undo: async () => {
+          try {
+            const back = await api.post<Resource>("/custom-resources", {
+              title: r.title,
+              url: r.url,
+              est_hours: r.est_hours ?? 1,
+              skill_tags: r.skill_tags || [],
+              type: r.type || "video",
+              author: r.author || "",
+              note: r.note || "",
+            });
+            setCustom((cs) => [back, ...cs]);
+            toast("已撤销删除", { tone: "ok" });
+          } catch (err) {
+            toast(`撤销失败：${(err as Error).message}`, { tone: "warn" });
+          }
+        },
+      });
+    } catch {
+      await loadCustom();
+      toast("删除失败，已恢复", { tone: "warn" });
+    }
+  };
 
   const toggle = async (g: Gap) => {
     const next = g.status === "done" ? "open" : "done";
@@ -105,17 +331,18 @@ export default function GrowthPage() {
   const verified = skills.filter((s) => s.verifiedLevel).length;
   const over = skills.filter((s) => (delta(s) ?? 0) > 0).length;
   const openGaps = gaps.filter((g) => g.status !== "done");
-  const openHours = openGaps.reduce((n, g) => n + g.est_hours, 0);
+  const openHours = Math.round(openGaps.reduce((n, g) => n + g.est_hours, 0) * 10) / 10;
   const shownGaps = gaps.filter((g) => filter === "all" || (filter === "open" ? g.status !== "done" : g.status === "done"));
+  const allLib = useMemo(() => [...custom, ...lib], [custom, lib]);
   const biliZh = lib.filter((r) => r.platform === "bilibili" && r.type === "video" && r.lang === "zh").length;
-  const addedCount = lib.filter((r) => inPlan.has(r.id)).length;
+  const addedCount = allLib.filter((r) => inPlan.has(r.id)).length;
 
   const groups = useMemo(() => GROUPS.map((g) => ({
     ...g, n: lib.filter((r) => r.platform === "bilibili" && r.type === "video" && r.skill_tags?.some((t) => g.tags.includes(t))).length,
   })).filter((g) => g.n > 0), [lib]);
 
   const shownLib = useMemo(() => {
-    let out = lib;
+    let out = allLib;
     if (libPlatform) out = out.filter((r) => r.platform === libPlatform);
     if (libPlatform === "bilibili") out = out.filter((r) => r.type === "video" || r.type === "video-search");
     if (libLang) out = out.filter((r) => r.lang === libLang);
@@ -132,8 +359,14 @@ export default function GrowthPage() {
       out = [...out].sort((a, b) =>
         (a.type === "video-search" ? 1 : 0) - (b.type === "video-search" ? 1 : 0) || (a.est_hours || 0) - (b.est_hours || 0));
     }
-    return out.slice(0, 120);
-  }, [lib, libPlatform, libLang, libGroup, libQ, libSort, hideAdded, inPlan]);
+    // 命中数与实际渲染分开：命中太多时先渲染一批，剩下的交给「加载更多」
+    return { items: out.slice(0, libCap), total: out.length };
+  }, [allLib, libPlatform, libLang, libGroup, libQ, libSort, hideAdded, inPlan, libCap]);
+
+  const clearLibFilters = () => {
+    setLibPlatform(""); setLibLang(""); setLibGroup(""); setLibQ(""); setHideAdded(false);
+    setLibCap(LIB_RENDER_STEP);
+  };
 
   return (
     <div className="space-y-5">
@@ -185,7 +418,14 @@ export default function GrowthPage() {
                 {s.lastVerifiedAt && <div className="mt-0.5 pl-10 text-[10px] text-muted">最近实测 {s.lastVerifiedAt}</div>}
               </div>
             ))}
-            {skills.length === 0 && <p className="text-xs text-muted">暂无技能。先在简历工坊添加。</p>}
+            {skills.length === 0 && (
+              <EmptyState
+                compact
+                title="还没有技能"
+                desc="简历里写的技能会出现在这里，拷打之后给出实测等级与高估 / 低估差值。"
+                action={{ label: "去简历工坊添加技能", to: `/p/${id}/resume` }}
+              />
+            )}
           </div>
         </div>
 
@@ -206,7 +446,7 @@ export default function GrowthPage() {
                   <input type="checkbox" checked={g.status === "done"} onChange={() => toggle(g)} className="h-4 w-4 accent-held" />
                   <span className="id-badge">{g.target}</span>
                   <span className="tag">{!g.source_session_id ? "自主选课" : g.conclusion === "interview" ? "模拟面试" : "拷打实测"}</span>
-                  <span className="ml-auto text-[11px] font-medium text-accent">{g.est_hours}h</span>
+                  <span className="ml-auto text-[11px] font-medium text-accent">{Math.round(g.est_hours * 10) / 10}h</span>
                   {!g.source_session_id && (
                     <button onClick={() => removeGap(g)} title="移出清单"
                       className="rounded-full px-1.5 text-xs text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
@@ -222,7 +462,18 @@ export default function GrowthPage() {
                 )}
               </div>
             ))}
-            {shownGaps.length === 0 && <p className="text-xs text-muted">{filter === "done" ? "还没有已完成的补课。" : "暂无缺口。去拷打室跑一局，或在下方自主选课。"}</p>}
+            {shownGaps.length === 0 && (
+              filter === "done" ? (
+                <p className="text-xs text-muted">还没有已完成的补课。</p>
+              ) : (
+                <EmptyState
+                  compact
+                  title="暂无缺口"
+                  desc="去拷打室跑一局，答不上来的考点会自动变成补课清单；也可以在下方课程库里自主选课。"
+                  action={{ label: "去拷打室跑一局", to: `/p/${id}/grill` }}
+                />
+              )
+            )}
           </div>
         </div>
       </div>
@@ -236,12 +487,119 @@ export default function GrowthPage() {
                 B站中文精品课优先，BV 号逐个经 B站接口校验，标题 / UP主 / 集数 / 学时取自真实返回；库外只给搜索关键词，绝不编造链接。
               </p>
             </div>
-            <div className="seg">
-              {[{ id: "bilibili", label: "B站课程" }, { id: "docs", label: "文档" }, { id: "", label: "全部" }].map((p) => (
-                <button key={p.id} onClick={() => setLibPlatform(p.id)} className={`seg-item ${libPlatform === p.id ? "active" : ""}`}>{p.label}</button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="seg">
+                {[{ id: "bilibili", label: "B站课程" }, { id: "docs", label: "文档" }, { id: "custom", label: "自定义" }, { id: "", label: "全部" }].map((p) => (
+                  <button key={p.id} onClick={() => setLibPlatform(p.id)} className={`seg-item ${libPlatform === p.id ? "active" : ""}`}>{p.label}</button>
+                ))}
+              </div>
+              <button onClick={() => { setShowForm((v) => !v); setEditing(null); }} className="btn-soft text-xs">
+                {showForm ? "收起表单" : "＋ 添加自定义课程"}
+              </button>
+              <button onClick={() => setShowBatch((v) => !v)} className="btn-soft text-xs">
+                {showBatch ? "收起批量导入" : "批量导入"}
+              </button>
             </div>
           </div>
+          {showBatch && (
+            <div className="border-t border-line/50 bg-bg px-5 py-4">
+              <label className="block text-[11px] text-muted">
+                每行一个课程链接；B 站链接会自动识别课程名 / 讲师 / 学时，其它链接请在链接后面写上课程名
+                <textarea
+                  value={batchText}
+                  onChange={(e) => setBatchText(e.target.value)}
+                  rows={4}
+                  placeholder={"https://www.bilibili.com/video/BVxxxxxxxxxx\nhttps://www.bilibili.com/video/BVyyyyyyyyyy\nhttps://example.com/course 分布式系统公开课"}
+                  className="input mt-1.5 w-full resize-y font-mono text-[11px]"
+                />
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button type="button" onClick={submitBatch} disabled={batching} className="btn-primary text-xs">
+                  {batching ? "导入中…" : "开始导入"}
+                </button>
+                <span className="text-[11px] text-muted">单次最多 50 条；已存在的链接会自动跳过。</span>
+              </div>
+              {batchResult && (
+                <div className="mt-3 rounded-xl border border-line/50 bg-white p-3 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b>导入结果</b>
+                    <span className="text-held">成功 {batchResult.created} 门</span>
+                    <span className="text-muted">跳过 {batchResult.skipped} 条</span>
+                    <button type="button" onClick={() => setBatchResult(null)} className="ml-auto text-muted transition hover:text-ink">收起</button>
+                  </div>
+                  {batchResult.results.some((r) => r.status === "skipped") && (
+                    <ul className="mt-2 space-y-1 text-muted">
+                      {batchResult.results.filter((r) => r.status === "skipped").slice(0, 8).map((r, i) => (
+                        <li key={`${r.url}-${i}`} className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="text-warn">跳过</span>
+                          <span className="max-w-[22rem] truncate font-mono text-[10px]" title={r.url}>{r.url}</span>
+                          <span>{r.reason}</span>
+                          {r.retryable && (
+                            <button
+                              type="button"
+                              onClick={() => fillFormFromSkipped(r.url)}
+                              className="font-medium text-accent hover:underline"
+                            >
+                              手动填写
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          {showForm && (
+            <form onSubmit={submitCustom} className="grid grid-cols-1 gap-3 border-t border-line/50 bg-bg px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="text-[11px] text-muted sm:col-span-2">
+                课程名 *
+                <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="例如：RAG 实战 · 从零搭建企业知识库" className="input mt-1 w-full" required maxLength={120} />
+              </label>
+              <label className="text-[11px] text-muted sm:col-span-2">
+                课程链接 *（http / https）
+                <div className="mt-1 flex gap-2">
+                  <input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })}
+                    placeholder="https://www.bilibili.com/video/BV..." className="input w-full" required maxLength={500} />
+                  <button type="button" onClick={inspectUrl} disabled={inspecting} className="btn-soft shrink-0 text-xs">
+                    {inspecting ? "识别中…" : "识别"}
+                  </button>
+                </div>
+              </label>
+              <label className="text-[11px] text-muted">
+                预计学时（小时）
+                <input type="number" min="0.5" max="200" step="0.5" value={form.hours}
+                  onChange={(e) => setForm({ ...form, hours: e.target.value })} className="input mt-1 w-full" />
+              </label>
+              <label className="text-[11px] text-muted">
+                讲师 / 来源
+                <input value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })}
+                  placeholder="UP 主 / 机构 / 书名" className="input mt-1 w-full" maxLength={60} />
+              </label>
+              <label className="text-[11px] text-muted sm:col-span-2">
+                技能标签（逗号分隔，最多 6 个）
+                <input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })}
+                  list="custom-tag-options" placeholder="rag, vector-db, python" className="input mt-1 w-full" />
+                <datalist id="custom-tag-options">
+                  {tagOptions.map((t) => <option key={t} value={t} />)}
+                </datalist>
+              </label>
+              <label className="text-[11px] text-muted sm:col-span-2">
+                备注
+                <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })}
+                  placeholder="为什么补这门课 / 目标" className="input mt-1 w-full" maxLength={200} />
+              </label>
+              <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
+                <button type="submit" disabled={saving} className="btn-primary text-xs">
+                  {saving ? "保存中…" : editing ? "保存修改" : "保存到自定义课程"}
+                </button>
+                <button type="button" onClick={() => setShowForm(false)} className="btn-ghost text-xs">取消</button>
+                <span className="text-[11px] text-muted">自定义课程与精选库分开存储，不会被精选库校验覆盖。</span>
+              </div>
+            </form>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <button onClick={() => setLibGroup("")}
               className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${libGroup === "" ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
@@ -270,28 +628,41 @@ export default function GrowthPage() {
               只看未加入
             </button>
             <input value={libQ} onChange={(e) => setLibQ(e.target.value)} placeholder="搜课程 / UP主 / 技能…" className="input max-w-64 flex-1" />
-            <span className="ml-auto text-xs text-muted">{shownLib.length} 门 · 已加入 {addedCount} 门</span>
+            <span className="ml-auto text-xs text-muted">
+              {libLoading ? "加载中…" : `命中 ${shownLib.total} / ${libTotal} 门`} · 已加入 {addedCount} 门
+            </span>
           </div>
         </div>
         <div className="grid max-h-[62vh] grid-cols-1 gap-3 overflow-auto p-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shownLib.map((r) => {
+          {shownLib.items.map((r) => {
             const added = inPlan.has(r.id);
             return (
               <div key={r.id} className="card card-hover flex flex-col p-3.5">
                 <div className="flex items-center gap-1.5">
-                  <PlatformBadge r={r} />
+                  {!r.custom && <PlatformBadge r={r} />}
                   <LangBadge lang={r.lang} />
-                  <span className="ml-auto rounded bg-held/10 px-1 font-mono text-[10px] text-held"
-                    title={r.quality_tier === "A" ? "A 级精品：高播放量 / 口碑 UP主" : r.quality_tier === "B" ? "B 级：可用补充" : "C 级：搜索关键词兜底"}>
-                    {r.quality_tier}
-                  </span>
+                  {r.custom ? (
+                    <>
+                      <span className="ml-auto rounded bg-accent/10 px-1.5 font-mono text-[10px] text-accent"
+                        title="你自己添加的课程，不参与精选库校验">自建</span>
+                      <button onClick={() => startEdit(r)} title="编辑自定义课程"
+                        className="rounded-full px-1 text-xs text-muted transition hover:bg-accent/10 hover:text-accent">✎</button>
+                      <button onClick={() => removeCustom(r)} title="删除自定义课程"
+                        className="rounded-full px-1 text-xs text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
+                    </>
+                  ) : (
+                    <span className="ml-auto rounded bg-held/10 px-1 font-mono text-[10px] text-held"
+                      title={r.quality_tier === "A" ? "A 级精品：高播放量 / 口碑 UP主" : r.quality_tier === "B" ? "B 级：可用补充" : "C 级：搜索关键词兜底"}>
+                      {r.quality_tier}
+                    </span>
+                  )}
                 </div>
                 <a href={r.url} target="_blank" rel="noreferrer"
                   className="mt-2 line-clamp-2 text-sm font-medium leading-snug hover:text-accent hover:underline">
                   {r.title}
                 </a>
                 <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">
-                  <span className="min-w-0 flex-1 truncate">{r.author || "精选资源"}</span>
+                  <span className="min-w-0 flex-1 truncate">{r.author || (r.custom ? "自建课程" : "精选资源")}</span>
                   {!!r.episodes && <span className="shrink-0">{r.episodes === 1 ? "单集专题" : `${r.episodes} 集`}</span>}
                   {!!r.est_hours && (
                     <span className={`shrink-0 rounded px-1 font-medium ${r.est_hours <= 2 ? "bg-held/10 text-held" : r.est_hours > 12 ? "bg-warn/10 text-warn" : "bg-bg text-muted"}`}
@@ -303,6 +674,7 @@ export default function GrowthPage() {
                 <div className="mt-2 flex flex-wrap gap-1">
                   {(r.skill_tags || []).slice(0, 4).map((t) => <span key={t} className="tag">{t}</span>)}
                 </div>
+                {r.note && <p className="mt-1.5 line-clamp-1 text-[11px] text-muted" title={r.note}>{r.note}</p>}
                 <button onClick={() => addCourse(r)} disabled={added || adding === r.id}
                   className={`mt-3 w-full ${added ? "btn-ghost cursor-default text-held" : "btn-soft"}`}>
                   {added ? "✓ 已在补课清单" : adding === r.id ? "加入中…" : "＋ 加入补课清单"}
@@ -310,8 +682,24 @@ export default function GrowthPage() {
               </div>
             );
           })}
-          {shownLib.length === 0 && (
-            <p className="col-span-full py-12 text-center text-sm text-muted">没有匹配的课程，换个方向或关键词。</p>
+          {shownLib.items.length === 0 && (
+            <div className="col-span-full">
+              <EmptyState
+                title="没有匹配的课程"
+                desc="当前的方向 / 语言 / 关键词 / 只看未加入 组合下没有命中任何课程，清掉筛选就能看到全部。"
+                action={{ label: "清空筛选", onClick: clearLibFilters }}
+              />
+            </div>
+          )}
+          {shownLib.items.length > 0 && shownLib.total > shownLib.items.length && (
+            <div className="col-span-full flex flex-col items-center gap-2 py-3">
+              <span className="text-[11px] text-muted">
+                命中 {shownLib.total} 门，已显示前 {shownLib.items.length} 门
+              </span>
+              <button onClick={() => setLibCap((n) => n + LIB_RENDER_STEP)} className="btn-soft text-xs">
+                加载更多（还有 {shownLib.total - shownLib.items.length} 门）
+              </button>
+            </div>
           )}
         </div>
       </div>

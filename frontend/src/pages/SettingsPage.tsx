@@ -1,6 +1,7 @@
 import { isWebDemo } from "../lib/mode";
 import { ask } from "../store/ui";
 import BackupCard from "../components/settings/BackupCard";
+import LocalBackupCard from "../components/settings/LocalBackupCard";
 import ModelCard from "../components/settings/ModelCard";
 
 function LocalKeyCard() {
@@ -40,7 +41,7 @@ function PrivacyCard() {
       ]
     : [
         "全部业务数据只存本地 SQLite（backend 目录单文件），无登录、无账号、不上传任何第三方。",
-        "API Key 仅存本地 backend/app/.env；简历可随时导出 JSON 带走。",
+        "API Key 仅存本地 backend/app/.env；可在「数据备份」导出全部数据 JSON 带走。",
         "考点清单与怀疑度只存服务端，前端只见内心 OS 摘要（防背题）。",
       ];
   return (
@@ -72,7 +73,7 @@ export default function SettingsPage() {
       </header>
       <div className="space-y-4">
         {isWebDemo ? <ModelCard /> : <LocalKeyCard />}
-        {isWebDemo && <BackupCard />}
+        {isWebDemo ? <BackupCard /> : <LocalBackupCard />}
         <PrivacyCard />
       </div>
     </div>

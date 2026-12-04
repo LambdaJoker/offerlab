@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isWebDemo } from "../lib/mode";
+import EmptyState from "../components/EmptyState";
 import type { Resume } from "../lib/types";
 
 interface Structured { title: string; company: string; required_skills: string[]; bonus_skills: string[]; salary: string; location: string; deadline: string }
@@ -194,7 +195,7 @@ export default function RadarPage() {
             <div key={g.name} className="flex flex-wrap items-center gap-1.5">
               <span className="w-8 shrink-0 text-[11px] font-medium text-muted">{g.name}</span>
               {g.list.map((s) => (
-                <button key={s.id} onClick={() => setPicked((p) => { const n = new Set(p); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })}
+                <button key={s.id} onClick={() => setPicked((p) => { const n = new Set(p); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}
                   className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${picked.has(s.id) ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
                   {s.label}
                 </button>
@@ -334,7 +335,14 @@ export default function RadarPage() {
                   {j.structured.company ? `${j.structured.company} · ` : ""}{j.structured.title}
                 </button>
               ))}
-              {jds.length === 0 && <p className="text-xs text-muted">暂无。采纳抓取池岗位，或粘贴一条 JD。</p>}
+              {jds.length === 0 && (
+                <EmptyState
+                  compact
+                  title="还没有解析过的 JD"
+                  desc="把招聘网站上的 JD 全文粘贴到上方文本框，提取后即可对照简历做匹配体检。"
+                  action={{ label: "粘贴一条 JD", onClick: () => { pasteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); pasteRef.current?.focus(); } }}
+                />
+              )}
             </div>
           </div>
         </div>
