@@ -15,8 +15,9 @@ async def list_resources(
     platform: str = Query("", description="bilibili / docs / github / search"),
     lang: str = Query("", description="zh / en"),
     type: str = Query("", description="video / course / doc / practice / video-search"),
-    q: str = Query("", description="标题 / UP主 关键词"),
-    limit: int = Query(300, ge=1, le=1000),
+    q: str = Query("", description="标题 / UP主 / 技能标签 关键词"),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(120, ge=1, le=500),
     session: AsyncSession = Depends(get_session),
 ):
     rows = (await session.scalars(select(Resource))).all()
@@ -34,4 +35,6 @@ async def list_resources(
         rows = [r for r in rows if ql in f"{r.title} {r.author} {' '.join(r.skill_tags)}".lower()]
     order = [s.strip().lower() for s in skills.split(",") if s.strip()]
     rows = sorted(rows, key=lambda r: resource_rank(r, order or None))
-    return [resource_dto(r) for r in rows[:limit]]
+    total = len(rows)
+    page = rows[offset : offset + limit]
+    return {"items": [resource_dto(r) for r in page], "total": total, "offset": offset, "limit": limit}

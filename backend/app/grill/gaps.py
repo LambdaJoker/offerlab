@@ -147,4 +147,7 @@ async def create_gaps(db: AsyncSession, session: GrillSession, report: dict) -> 
 def resource_dto(r: Resource) -> dict:
     return {"id": r.id, "title": r.title, "url": r.url, "type": r.type,
             "skill_tags": r.skill_tags, "quality_tier": r.quality_tier, "est_hours": r.est_hours,
-            "platform": r.platform, "lang": r.lang, "author": r.author, "episodes": r.episodes}
+            "platform": r.platform, "lang": r.lang, "author": r.author,
+            "episodes": getattr(r, "episodes", 0),
+            "custom": bool(getattr(r, "is_custom", False)),
+            "note": getattr(r, "note", "")}

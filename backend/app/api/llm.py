@@ -3,6 +3,7 @@ import json
 from fastapi import APIRouter
 from sse_starlette.sse import EventSourceResponse
 
+from app.core.config import settings
 from app.llm.client import is_mock, stream_chat
 
 router = APIRouter(prefix="/api/llm", tags=["llm"])
@@ -10,7 +11,11 @@ router = APIRouter(prefix="/api/llm", tags=["llm"])
 
 @router.get("/status")
 async def llm_status():
-    return {"mode": "mock" if is_mock() else "real"}
+    return {
+        "mode": "mock" if is_mock() else "real",
+        "model": settings.model_chat,
+        "base_url": settings.dashscope_base_url,
+    }
 
 
 @router.get("/hello")

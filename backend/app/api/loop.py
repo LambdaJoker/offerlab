@@ -7,9 +7,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.profiles import get_profile_or_404, latest_resume, new_id, save_resume_version
 from app.db import get_session
 from app.grill.gaps import gap_context, resource_dto, resource_rank, search_resources, tags_for_gap
-from app.models import GapItem, GrillSession, Resource
+from app.models import CustomResource, GapItem, GrillSession, Resource
 
 router = APIRouter(prefix="/api/profiles", tags=["loop"])
+
+
+async def load_resources(session: AsyncSession, ids: list[str]) -> list:
+    """按 id 取资源：精选库 + 用户自定义课程，保持用户选择顺序。"""
+    if not ids:
+        return []
+    rows = list((await session.scalars(select(Resource).where(Resource.id.in_(ids)))).all())
+    rows += list((await session.scalars(select(CustomResource).where(CustomResource.id.in_(ids)))).all())
+    order = {rid: i for i, rid in enumerate(ids)}
+    return sorted(rows, key=lambda r: order.get(r.id, len(order)))
 
 _LEVEL_DOWN = {"精通": "熟悉", "熟悉": "了解", "了解": "薄弱", "薄弱": "薄弱"}
 _WORD_DOWN = {"精通": "熟悉", "熟悉": "了解", "主导": "参与", "负责": "参与",
@@ -43,7 +53,7 @@ async def list_gaps(pid: str, session: AsyncSession = Depends(get_session)):
     for g in by_target.values():
         text, missed, conclusion = await gap_context(session, g)
         tags = tags_for_gap(g.skill_id, text, missed)
-        rows = (await session.scalars(select(Resource).where(Resource.id.in_(g.resource_ids)))).all() if g.resource_ids else []
+        rows = await load_resources(session, g.resource_ids)
         if not rows:
             rows = await search_resources(session, tags)
         rows = sorted(rows, key=lambda r: resource_rank(r, tags))
@@ -81,7 +91,7 @@ async def create_gap(pid: str, body: GapCreate, session: AsyncSession = Depends(
         raise HTTPException(422, "skill_id 不能为空")
     ids = list(dict.fromkeys(body.resource_ids))
     if ids:
-        found = {r.id for r in (await session.scalars(select(Resource).where(Resource.id.in_(ids)))).all()}
+        found = {r.id for r in await load_resources(session, ids)}
         missing = [i for i in ids if i not in found]
         if missing:
             raise HTTPException(422, f"资源不存在：{', '.join(missing)}")

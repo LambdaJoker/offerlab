@@ -15,6 +15,7 @@ from app.models import (
     GrillSession,
     GrillTurn,
     InterviewSession,
+    InterviewTrack,
     JdTarget,
     Profile,
     Resume,
@@ -117,7 +118,17 @@ async def delete_profile(profile_id: str, session: AsyncSession = Depends(get_se
     session_ids = select(GrillSession.id).where(GrillSession.profile_id == profile_id)
     await session.execute(delete(GrillTurn).where(GrillTurn.session_id.in_(session_ids)))
     await session.execute(delete(ExamPoint).where(ExamPoint.session_id.in_(session_ids)))
-    for model in (GrillSession, InterviewSession, Resume, JdTarget, SkillGraph, GapItem, DebriefItem, Application):
+    for model in (
+        GrillSession,
+        InterviewSession,
+        Resume,
+        JdTarget,
+        SkillGraph,
+        GapItem,
+        DebriefItem,
+        Application,
+        InterviewTrack,
+    ):
         await session.execute(delete(model).where(model.profile_id == profile_id))
     await session.execute(delete(Profile).where(Profile.id == profile_id))
     await session.commit()

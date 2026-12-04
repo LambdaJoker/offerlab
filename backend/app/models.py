@@ -100,6 +100,27 @@ class Resource(Base):
     episodes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
+class CustomResource(Base):
+    """用户自己添加的课程：与精选库分开存放，不参与精选库 upsert，也不参与零幻觉校验。"""
+
+    __tablename__ = "custom_resources"
+
+    is_custom = True  # 供 resource_dto 识别，非数据库列
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    url: Mapped[str] = mapped_column(String(500))
+    type: Mapped[str] = mapped_column(String(20), default="video", server_default="video")
+    skill_tags: Mapped[list] = mapped_column(JSON, default=list)
+    quality_tier: Mapped[str] = mapped_column(String(10), default="custom", server_default="custom")
+    est_hours: Mapped[float] = mapped_column(Float, default=1.0, server_default="1.0")
+    platform: Mapped[str] = mapped_column(String(20), default="custom", server_default="custom")
+    lang: Mapped[str] = mapped_column(String(8), default="zh", server_default="zh")
+    author: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class GapItem(Base):
     __tablename__ = "gap_items"
 

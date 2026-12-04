@@ -48,9 +48,18 @@ async def start(body: StartRequest, db: AsyncSession = Depends(get_session)):
 
 
 @router.get("/sessions")
-async def list_sessions(profile_id: str, db: AsyncSession = Depends(get_session)):
+async def list_sessions(
+    profile_id: str, limit: int = 50, offset: int = 0, db: AsyncSession = Depends(get_session)
+):
+    """会话历史按时间倒序分页：一份档案练久了也不会一次把全部记录拉回来。"""
     await get_profile_or_404(db, profile_id)
-    rows = (await db.scalars(select(InterviewSession).where(InterviewSession.profile_id == profile_id).order_by(InterviewSession.created_at.desc()))).all()
+    rows = (await db.scalars(
+        select(InterviewSession)
+        .where(InterviewSession.profile_id == profile_id)
+        .order_by(InterviewSession.created_at.desc())
+        .limit(max(1, min(limit, 200)))
+        .offset(max(0, offset))
+    )).all()
     return [{"id": s.id, "status": s.status, "created_at": s.created_at.isoformat()} for s in rows]
 
 

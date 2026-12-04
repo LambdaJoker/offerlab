@@ -3107,5 +3107,1161 @@
     "lang": "zh",
     "author": "徐庶说Java",
     "episodes": 34
+  },
+  {
+    "id": "bv-BV1HZgV6TEen",
+    "title": "【2026最新版】Milvus3.0向量数据库-新特性+RAG企业知识库教程！把AI大模型面试必备技能+简历+面试题+面试复盘一次性给大家讲明白！-码士集团",
+    "url": "https://www.bilibili.com/video/BV1HZgV6TEen",
+    "type": "video",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 14.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "马士兵说",
+    "episodes": 83
+  },
+  {
+    "id": "bv-BV18ERbBNEjZ",
+    "title": "【2026最新版】Milvus向量数据库新特征解析与高性能RAG实战，手把手教你RAG企业级实战案例，比啃书效果强百倍，让你少走99%弯路！",
+    "url": "https://www.bilibili.com/video/BV18ERbBNEjZ",
+    "type": "video",
+    "skill_tags": [
+      "vector-db",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 7.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "今天AI了吗",
+    "episodes": 24
+  },
+  {
+    "id": "bv-BV169sxeFEEr",
+    "title": "【强荐】大模型推理框架VLLM 原理详解！vLLM支持的大模型推理技术和优化 推理框架vLLM的核心技术 vLLM部署实战 大模型训练实战课程！大模型入门教程",
+    "url": "https://www.bilibili.com/video/BV169sxeFEEr",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "dl"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI大模型基地",
+    "episodes": 8
+  },
+  {
+    "id": "bv-BV1hgiuBPEgY",
+    "title": "【2026最新】目前B站最全最细的Vllm大模型推理框架快速入门教学视频！看完大模型技术猛涨！别再走弯路了，逼自己1天学完，从0基础小白到大神只要这套就够了~",
+    "url": "https://www.bilibili.com/video/BV1hgiuBPEgY",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "dl"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI大模型开发",
+    "episodes": 3
+  },
+  {
+    "id": "bv-BV17VJvzFE3u",
+    "title": "【手撸刑法大模型】LoRA微调+Qwen3推理+RAG知识库搭建保姆级实战丨工业级部署指南 大模型微调 大模型rag AI大模型 rag工作原理 qwen3",
+    "url": "https://www.bilibili.com/video/BV17VJvzFE3u",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "dl",
+      "pytorch"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "卢菁博士",
+    "episodes": 4
+  },
+  {
+    "id": "bv-BV1bKKjevEKg",
+    "title": "目前B站最全最细的DeepSeek大模型保姆级教程，DeepSeek R1本地部署+搭建企业级知识库+本地化RAG知识库+Lora微调训练，少走99%弯路！！",
+    "url": "https://www.bilibili.com/video/BV1bKKjevEKg",
+    "type": "video",
+    "skill_tags": [
+      "llm",
+      "dl",
+      "pytorch"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "图灵学院官方",
+    "episodes": 5
+  },
+  {
+    "id": "bv-BV1F1Yf6pE6v",
+    "title": "【2026最新】B站最全最细Embedding与向量数据库全套教程，从入门到实战！手把手拆解向量索引与召回逻辑，一次性打通RAG底层，搞定大模型知识库开发！",
+    "url": "https://www.bilibili.com/video/BV1F1Yf6pE6v",
+    "type": "video",
+    "skill_tags": [
+      "embedding",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "Agent开发入门",
+    "episodes": 12
+  },
+  {
+    "id": "bv-BV18LyBzQEUr",
+    "title": "2026最新版大模型落地实战教程，涵盖微调+Embedding+RAG+vLLM推理优化，从数据准备、训练调参到向量检索、部署压测，一条链路走完！AI大模型",
+    "url": "https://www.bilibili.com/video/BV18LyBzQEUr",
+    "type": "video",
+    "skill_tags": [
+      "embedding",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 11.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "Mia搞大模型",
+    "episodes": 56
+  },
+  {
+    "id": "bv-BV17eTvzaEWh",
+    "title": "【RAG优化四步通关】从原理到实战：rag工作原理 Query环节优化 多模态rag rag 评估体系！大模型rag实战  rag知识库搭建   大模型应用开发",
+    "url": "https://www.bilibili.com/video/BV17eTvzaEWh",
+    "type": "video",
+    "skill_tags": [
+      "retrieval-eval",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "卢菁博士",
+    "episodes": 4
+  },
+  {
+    "id": "bv-BV1q4421Z7cu",
+    "title": "强推！基于LangChain实现RAG检索增强+吴恩达构建和评估高级的RAG模型应用教程，实现大模型落地！",
+    "url": "https://www.bilibili.com/video/BV1q4421Z7cu",
+    "type": "video",
+    "skill_tags": [
+      "retrieval-eval",
+      "rag"
+    ],
+    "quality_tier": "B",
+    "est_hours": 2.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达langchain",
+    "episodes": 7
+  },
+  {
+    "id": "bv-BV1AJen6SEVQ",
+    "title": "【吴恩达】2026年公认最好的【Agent智能体】教程！大模型入门到进阶，一套全解决！Agentic AI—附带课件代码",
+    "url": "https://www.bilibili.com/video/BV1AJen6SEVQ",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "langchain"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达Agent",
+    "episodes": 70
+  },
+  {
+    "id": "bv-BV1z3NY66EY1",
+    "title": "尚硅谷LangGraph教程，langgraph入门，langgraph智能体项目实战",
+    "url": "https://www.bilibili.com/video/BV1z3NY66EY1",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "langchain"
+    ],
+    "quality_tier": "A",
+    "est_hours": 21.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 132
+  },
+  {
+    "id": "bv-BV1mtDEYPEDg",
+    "title": "吃透AI Agent项目：手撸 Agent 框架 +Harness+ Agent开发实战+ Agent记忆系统 + MCP/A2A 协议实战！",
+    "url": "https://www.bilibili.com/video/BV1mtDEYPEDg",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "卢菁博士",
+    "episodes": 17
+  },
+  {
+    "id": "bv-BV1qkHrzHEh4",
+    "title": "【吴恩达】2025年公认最好的【MCP】教程！大模型入门到进阶，一套全解决！Model Context Protocol‌-附带课件代码",
+    "url": "https://www.bilibili.com/video/BV1qkHrzHEh4",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "tool-calling"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达深度学习",
+    "episodes": 11
+  },
+  {
+    "id": "bv-BV1UdXZByEYu",
+    "title": "2026最新MCP终极指南 - 从原理到实战开发Agent智能体，带你深入掌握MCP",
+    "url": "https://www.bilibili.com/video/BV1UdXZByEYu",
+    "type": "video",
+    "skill_tags": [
+      "agent",
+      "tool-calling"
+    ],
+    "quality_tier": "B",
+    "est_hours": 24.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达DeepLearing",
+    "episodes": 86
+  },
+  {
+    "id": "bv-BV1XFhPzoEBx",
+    "title": "Function Calling、MCP和A2A的核心原理与区别",
+    "url": "https://www.bilibili.com/video/BV1XFhPzoEBx",
+    "type": "video",
+    "skill_tags": [
+      "tool-calling",
+      "agent"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "技术蛋老师",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1nc31zzEa3",
+    "title": "【2026最新】吴恩达大模型大合集！爆肝整理！吴恩达联手各路大神，从Prompt到Agent实战，AI工程师必备大模型全套教程！【整整70集！】",
+    "url": "https://www.bilibili.com/video/BV1nc31zzEa3",
+    "type": "video",
+    "skill_tags": [
+      "prompt",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 12.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达大模型课程",
+    "episodes": 70
+  },
+  {
+    "id": "bv-BV1zv5561EtZ",
+    "title": "【吴恩达】2026年公认最好的【AI模型提示词】教程！大模型入门到进阶，一套全解决！AI Prompting for Everyone—附带课件",
+    "url": "https://www.bilibili.com/video/BV1zv5561EtZ",
+    "type": "video",
+    "skill_tags": [
+      "prompt",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达深度学习",
+    "episodes": 18
+  },
+  {
+    "id": "bv-BV1fGeAz6Eie",
+    "title": "【Transformer】最强动画讲解！目前B站最全最详细的Transformer教程，2025最新版！从理论到实战，通俗易懂解释原理，草履虫都学的会！",
+    "url": "https://www.bilibili.com/video/BV1fGeAz6Eie",
+    "type": "video",
+    "skill_tags": [
+      "transformer",
+      "llm"
+    ],
+    "quality_tier": "A",
+    "est_hours": 10.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "科研大佬发论文",
+    "episodes": 32
+  },
+  {
+    "id": "bv-BV1v7Ew65E2L",
+    "title": "2026零基础PyTorch全套教程解析，清华大佬带你保姆级从入门到项目落地实操！-AI基础/深度学习/计算机视觉/神经网络",
+    "url": "https://www.bilibili.com/video/BV1v7Ew65E2L",
+    "type": "video",
+    "skill_tags": [
+      "pytorch",
+      "dl"
+    ],
+    "quality_tier": "B",
+    "est_hours": 25.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "我是小土堆a",
+    "episodes": 134
+  },
+  {
+    "id": "bv-BV1cMSjYjEDK",
+    "title": "【全108集】AI大模型教程:pytorch教程  transformer原理 rag知识库搭建  agent智能体搭建 大模型零基础入门教程 llm大模型入门",
+    "url": "https://www.bilibili.com/video/BV1cMSjYjEDK",
+    "type": "video",
+    "skill_tags": [
+      "pytorch",
+      "llm",
+      "rag",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 11.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI大模型基地",
+    "episodes": 50
+  },
+  {
+    "id": "bv-BV11H4y1F7uH",
+    "title": "(官方中英!) 2026公认最好的【LangChain】教程！附课件代码 LangChain Chat with Your Data",
+    "url": "https://www.bilibili.com/video/BV11H4y1F7uH",
+    "type": "video",
+    "skill_tags": [
+      "langchain",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "吴恩达深度学习",
+    "episodes": 22
+  },
+  {
+    "id": "bv-BV1ps4y137jF",
+    "title": "对标阿里P8级多线程与高并发（200集）全套教程，马士兵30小时就把程序、进程、锁、JVM、分布式、JUC和高并发设计模式讲明白了！",
+    "url": "https://www.bilibili.com/video/BV1ps4y137jF",
+    "type": "video",
+    "skill_tags": [
+      "system-design"
+    ],
+    "quality_tier": "B",
+    "est_hours": 54.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "马士兵IT课堂",
+    "episodes": 199
+  },
+  {
+    "id": "bv-BV1vr4y1677k",
+    "title": "【尚硅谷】Kafka3.x教程（从入门到调优，深入全面）",
+    "url": "https://www.bilibili.com/video/BV1vr4y1677k",
+    "type": "video",
+    "skill_tags": [
+      "kafka",
+      "system-design"
+    ],
+    "quality_tier": "A",
+    "est_hours": 13.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 96
+  },
+  {
+    "id": "bv-BV1K5411N7j8",
+    "title": "Kubernetes_k8s视频教程_带你从基础入门到精通k8s集群",
+    "url": "https://www.bilibili.com/video/BV1K5411N7j8",
+    "type": "video",
+    "skill_tags": [
+      "k8s",
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "开发星栈",
+    "episodes": 34
+  },
+  {
+    "id": "bv-BV1Se411r7vY",
+    "title": "Kubernetes一小时轻松入门",
+    "url": "https://www.bilibili.com/video/BV1Se411r7vY",
+    "type": "video",
+    "skill_tags": [
+      "k8s",
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "GeekHour",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1ug411j71W",
+    "title": "千锋教育Docker快速入门教程，docker安装到项目部署，java必备通俗易懂全面掌握（Wilson主讲）",
+    "url": "https://www.bilibili.com/video/BV1ug411j71W",
+    "type": "video",
+    "skill_tags": [
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "千锋教育",
+    "episodes": 40
+  },
+  {
+    "id": "bv-BV11L411g7U1",
+    "title": "Docker 1小时快速上手教程，无废话纯干货",
+    "url": "https://www.bilibili.com/video/BV11L411g7U1",
+    "type": "video",
+    "skill_tags": [
+      "docker"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "广州云科",
+    "episodes": 8
+  },
+  {
+    "id": "bv-BV1Jj411D7oG",
+    "title": "【GeekHour】一小时Redis教程",
+    "url": "https://www.bilibili.com/video/BV1Jj411D7oG",
+    "type": "video",
+    "skill_tags": [
+      "redis"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "GeekHour",
+    "episodes": 19
+  },
+  {
+    "id": "bv-BV1oW411u75R",
+    "title": "尚硅谷超经典Redis教程,redis实战,从入门到精通",
+    "url": "https://www.bilibili.com/video/BV1oW411u75R",
+    "type": "video",
+    "skill_tags": [
+      "redis"
+    ],
+    "quality_tier": "A",
+    "est_hours": 9.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 28
+  },
+  {
+    "id": "bv-BV1AX4y147tA",
+    "title": "一小时MySQL教程",
+    "url": "https://www.bilibili.com/video/BV1AX4y147tA",
+    "type": "video",
+    "skill_tags": [
+      "mysql",
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "GeekHour",
+    "episodes": 16
+  },
+  {
+    "id": "bv-BV12b411K7Zu",
+    "title": "MySQL_基础+高级篇- 数据库 -sql -mysql教程_mysql视频_mysql入门_尚硅谷",
+    "url": "https://www.bilibili.com/video/BV12b411K7Zu",
+    "type": "video",
+    "skill_tags": [
+      "mysql",
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 68.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黎曼的猜想",
+    "episodes": 350
+  },
+  {
+    "id": "bv-BV1tL41177av",
+    "title": "零基础入门PostgreSQL教程，2021最新版【通俗易懂】",
+    "url": "https://www.bilibili.com/video/BV1tL41177av",
+    "type": "video",
+    "skill_tags": [
+      "postgres",
+      "sql"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "程序员阿翔",
+    "episodes": 21
+  },
+  {
+    "id": "bv-BV1cwPvePEyu",
+    "title": "《计算机网络》计网3小时期末速成课|含机网大题讲解|各版本教程都可用/谢稀仁/湖科大版都可用|复试|调剂|专升本可用|绩满满",
+    "url": "https://www.bilibili.com/video/BV1cwPvePEyu",
+    "type": "video",
+    "skill_tags": [
+      "network"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "小绩老师计算机",
+    "episodes": 7
+  },
+  {
+    "id": "bv-BV1JB1YzxEwi",
+    "title": "【考研408/11408·第4部/共4部】计算机网络 零基础动画精讲：体系结构、物理层、数据链路层、网络层、传输层、应用层",
+    "url": "https://www.bilibili.com/video/BV1JB1YzxEwi",
+    "type": "video",
+    "skill_tags": [
+      "network",
+      "cs-basics"
+    ],
+    "quality_tier": "B",
+    "est_hours": 6.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "程序员沉潜",
+    "episodes": 95
+  },
+  {
+    "id": "bv-BV1WY4y1H7d3",
+    "title": "3天搞定Linux，1天搞定Shell，极速入门，快速通透",
+    "url": "https://www.bilibili.com/video/BV1WY4y1H7d3",
+    "type": "video",
+    "skill_tags": [
+      "linux"
+    ],
+    "quality_tier": "A",
+    "est_hours": 20.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 89
+  },
+  {
+    "id": "bv-BV1HM411377j",
+    "title": "【GeekHour】一小时Git教程",
+    "url": "https://www.bilibili.com/video/BV1HM411377j",
+    "type": "video",
+    "skill_tags": [
+      "git"
+    ],
+    "quality_tier": "A",
+    "est_hours": 2.0,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "GeekHour",
+    "episodes": 19
+  },
+  {
+    "id": "bv-BV1KF411h7iz",
+    "title": "清华大佬用心讲完的数据结构与算法教程，LeetCode热门真题详解，附解题思路+代码讲解+刷题笔记（挑战7天刷爆LeetCode）",
+    "url": "https://www.bilibili.com/video/BV1KF411h7iz",
+    "type": "video",
+    "skill_tags": [
+      "algo"
+    ],
+    "quality_tier": "B",
+    "est_hours": 13.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "图灵学院视频号",
+    "episodes": 49
+  },
+  {
+    "id": "bv-BV1a6GnzfExw",
+    "title": "B站最全【Python高级编程教程】一次搞懂从入门精通教程，元类编程/深入类对象/迭代器/异步IO/魔术函数/asyncio并发编程",
+    "url": "https://www.bilibili.com/video/BV1a6GnzfExw",
+    "type": "video",
+    "skill_tags": [
+      "async",
+      "python"
+    ],
+    "quality_tier": "B",
+    "est_hours": 19.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "图书管理员X",
+    "episodes": 95
+  },
+  {
+    "id": "bv-BV1zV2QBtE39",
+    "title": "黑马程序员PythonWeb开发：FastAPI从入门到实战视频教程，涵盖路由、依赖注入、Pydantic、异步编程、ORM、项目拆分、模型训练、部署、接口测试",
+    "url": "https://www.bilibili.com/video/BV1zV2QBtE39",
+    "type": "video",
+    "skill_tags": [
+      "fastapi",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 14.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 68
+  },
+  {
+    "id": "bv-BV1iN411X72b",
+    "title": "【独家新技术】从0到1学习 FastAPI 框架的所有知识点",
+    "url": "https://www.bilibili.com/video/BV1iN411X72b",
+    "type": "video",
+    "skill_tags": [
+      "fastapi",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 5.9,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "慕课网官方账号",
+    "episodes": 44
+  },
+  {
+    "id": "bv-BV1nV4y1K7Ty",
+    "title": "建议收藏！码尚教育课程接口自动化测试实战教程、自动化测试框架封装、接口自动化框架（requests+Pytest+allure报告）",
+    "url": "https://www.bilibili.com/video/BV1nV4y1K7Ty",
+    "type": "video",
+    "skill_tags": [
+      "pytest",
+      "python"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.1,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "码尚接口自动化测试",
+    "episodes": 9
+  },
+  {
+    "id": "bv-BV14Z4y1u7pi",
+    "title": "黑马程序员前端TypeScript教程，TypeScript零基础入门到实战全套教程",
+    "url": "https://www.bilibili.com/video/BV14Z4y1u7pi",
+    "type": "video",
+    "skill_tags": [
+      "typescript"
+    ],
+    "quality_tier": "A",
+    "est_hours": 11.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 92
+  },
+  {
+    "id": "bv-BV1YS411w7Bf",
+    "title": "三小时快速上手TypeScript，TS速通教程",
+    "url": "https://www.bilibili.com/video/BV1YS411w7Bf",
+    "type": "video",
+    "skill_tags": [
+      "typescript"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 4
+  },
+  {
+    "id": "bv-BV1oW41157DY",
+    "title": "尚硅谷React实战教程全套完整版(轻松入门到精通)",
+    "url": "https://www.bilibili.com/video/BV1oW41157DY",
+    "type": "video",
+    "skill_tags": [
+      "react"
+    ],
+    "quality_tier": "B",
+    "est_hours": 14.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 45
+  },
+  {
+    "id": "bv-BV1rcCbB4EWS",
+    "title": "1 套封神！Tailwind CSS 全链路教程，实战到源码重塑 CSS 认知",
+    "url": "https://www.bilibili.com/video/BV1rcCbB4EWS",
+    "type": "video",
+    "skill_tags": [
+      "tailwind"
+    ],
+    "quality_tier": "B",
+    "est_hours": 1.8,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "tailwindcss",
+    "episodes": 10
+  },
+  {
+    "id": "bv-BV1bs411E7pD",
+    "title": "【尚硅谷】最经典Node.JS全套完整版教程(快速入门nodejs)",
+    "url": "https://www.bilibili.com/video/BV1bs411E7pD",
+    "type": "video",
+    "skill_tags": [
+      "node"
+    ],
+    "quality_tier": "A",
+    "est_hours": 6.7,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 20
+  },
+  {
+    "id": "bv-BV1Y6oVYGE4v",
+    "title": "【整整300集】这绝对是2026年B站最全最细的C++零基础全套教程，小白逼自己一周学完，编程技术猛涨！拿走不谢，全程通俗易懂，学不会我退出IT界！",
+    "url": "https://www.bilibili.com/video/BV1Y6oVYGE4v",
+    "type": "video",
+    "skill_tags": [
+      "cpp"
+    ],
+    "quality_tier": "A",
+    "est_hours": 14.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "哔哩计算机大学",
+    "episodes": 100
+  },
+  {
+    "id": "bv-BV1Xa4y1k7LU",
+    "title": "黑马程序员C语言零基础入门到精通全套视频教程，计算机二级C语言、专升本、考研、期末、嵌入式开发一套搞定",
+    "url": "https://www.bilibili.com/video/BV1Xa4y1k7LU",
+    "type": "video",
+    "skill_tags": [
+      "c"
+    ],
+    "quality_tier": "A",
+    "est_hours": 26.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "黑马程序员",
+    "episodes": 165
+  },
+  {
+    "id": "bv-BV1KM4m1U7f1",
+    "title": "stm32单片机教程，大佬带你学STM32，寄存器与HAL库开发一套通",
+    "url": "https://www.bilibili.com/video/BV1KM4m1U7f1",
+    "type": "video",
+    "skill_tags": [
+      "embedded",
+      "c"
+    ],
+    "quality_tier": "A",
+    "est_hours": 64.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 194
+  },
+  {
+    "id": "bv-BV1vUpje9Ej2",
+    "title": "freertos入门教程，FreeRTOS项目实战（零基础手把手教程）",
+    "url": "https://www.bilibili.com/video/BV1vUpje9Ej2",
+    "type": "video",
+    "skill_tags": [
+      "rtos",
+      "embedded"
+    ],
+    "quality_tier": "A",
+    "est_hours": 13.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "尚硅谷",
+    "episodes": 55
+  },
+  {
+    "id": "bv-BV1844y1g7ud",
+    "title": "韦东山freeRTOS快速入门视频教程",
+    "url": "https://www.bilibili.com/video/BV1844y1g7ud",
+    "type": "video",
+    "skill_tags": [
+      "rtos",
+      "embedded"
+    ],
+    "quality_tier": "A",
+    "est_hours": 3.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "韦东山",
+    "episodes": 15
+  },
+  {
+    "id": "bv-BV1d9qcBREwa",
+    "title": "面试谈薪，怎么谈才能不被压价（避坑指南）",
+    "url": "https://www.bilibili.com/video/BV1d9qcBREwa",
+    "type": "video",
+    "skill_tags": [
+      "salary",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "大厂洋姐职场教练",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1Y6RGYiEDe",
+    "title": "【面试精选】华为大佬带你一周刷完AI大模型面试八股文，比啃书效果好多了！",
+    "url": "https://www.bilibili.com/video/BV1Y6RGYiEDe",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "llm"
+    ],
+    "quality_tier": "B",
+    "est_hours": 9.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI官方课程-",
+    "episodes": 26
+  },
+  {
+    "id": "bv-BV12nAoeiEV6",
+    "title": "25年AI大模型面试必问八股文，（核心考点解析+高频真题库+企业级实战）附面试题文档，背完通过率98%！",
+    "url": "https://www.bilibili.com/video/BV12nAoeiEV6",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "llm"
+    ],
+    "quality_tier": "B",
+    "est_hours": 9.3,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "架构师徐庶",
+    "episodes": 24
+  },
+  {
+    "id": "bv-BV1Lhu3zPEyd",
+    "title": "2025年吃透AI大模型面试高频考点88问，挑战7天打卡面试上岸，带你面试少走99%弯路！（存下吧，附AI大模型面试宝典，直接拿下offer！！）",
+    "url": "https://www.bilibili.com/video/BV1Lhu3zPEyd",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "llm"
+    ],
+    "quality_tier": "B",
+    "est_hours": 10.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "AI智能体学习营",
+    "episodes": 61
+  },
+  {
+    "id": "bv-BV1QubN6kEbd",
+    "title": "【2026面试攻略】AI大模型面试（Harness、LangChain、LangGraph、MCP、Agent Skill、RAG、FDE），比背八股文有用多了",
+    "url": "https://www.bilibili.com/video/BV1QubN6kEbd",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "agent"
+    ],
+    "quality_tier": "B",
+    "est_hours": 14.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "码士集团-Java技术库",
+    "episodes": 120
+  },
+  {
+    "id": "bv-BV1ETvTzsEgP",
+    "title": "复盘我的第一个Agent项目（RAG+FunctionCall）| 面试前的系统梳理",
+    "url": "https://www.bilibili.com/video/BV1ETvTzsEgP",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "agent",
+      "rag"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "闪行星",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1hubZ6WEfU",
+    "title": "我的AI Agent面试复盘。纯是个人的分享和总结，未必准确，期待大家交流指正哈哈哈哈！",
+    "url": "https://www.bilibili.com/video/BV1hubZ6WEfU",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "agent"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "假如今天可以躺平",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1ncj96FENv",
+    "title": "从简历到面试：我是如何用300个Agent拿下Offer",
+    "url": "https://www.bilibili.com/video/BV1ncj96FENv",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "agent",
+      "resume"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "姚武酒",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1q2KVe6Edf",
+    "title": "2025年吃透Web前端面试题200问（项目场景题+八股文）比啃书效果好多了，不管你工作几年都看看，一周学完，少走99%弯路！【存下吧，附10W字面试宝典】",
+    "url": "https://www.bilibili.com/video/BV1q2KVe6Edf",
+    "type": "video",
+    "skill_tags": [
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 27.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "2026年前端面试",
+    "episodes": 200
+  },
+  {
+    "id": "bv-BV1ayCuBxEXZ",
+    "title": "字节大佬带你3天速刷（前端八股文）适用于99%中大厂前端面试。2025最新高频面试题丨存下吧能让你拿offer的！",
+    "url": "https://www.bilibili.com/video/BV1ayCuBxEXZ",
+    "type": "video",
+    "skill_tags": [
+      "interview"
+    ],
+    "quality_tier": "B",
+    "est_hours": 17.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "程序员方格",
+    "episodes": 96
+  },
+  {
+    "id": "bv-BV1MS4y1Y73m",
+    "title": "面试神技STAR法则，这样用才对！面试问:你最具成就感的事情是什么？",
+    "url": "https://www.bilibili.com/video/BV1MS4y1Y73m",
+    "type": "video",
+    "skill_tags": [
+      "star",
+      "behavioral"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "瑞妮职业规划",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1qY41177oU",
+    "title": "【如何写简历】围观招聘内幕，巧妙运用STAR法则打造一份优质简历！",
+    "url": "https://www.bilibili.com/video/BV1qY41177oU",
+    "type": "video",
+    "skill_tags": [
+      "resume",
+      "star"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "HR小陈不沉",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1qT411V7sZ",
+    "title": "前端项目怎么写？给大家整理了前端简历项目经历（仅适用于初级前端）大家可以结合着之前发的简历模版去修改，老规矩，要的举手",
+    "url": "https://www.bilibili.com/video/BV1qT411V7sZ",
+    "type": "video",
+    "skill_tags": [
+      "resume"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "我是桐哥哥",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV18rDSYdEjk",
+    "title": "嵌入式求职简历怎么写？项目经历怎么写？嵌入式开发/简历模板/简历包装/制作教程/应届生/STM32单片机/电子信息/嵌入式工程师/Linux应用驱动/江科大",
+    "url": "https://www.bilibili.com/video/BV18rDSYdEjk",
+    "type": "video",
+    "skill_tags": [
+      "resume",
+      "embedded"
+    ],
+    "quality_tier": "B",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "嵌入式自学DeepMeet",
+    "episodes": 2
+  },
+  {
+    "id": "bv-BV1jy4y1j7N6",
+    "title": "面试自我介绍：面试官让你自我介绍时，到底想听到什么？（含案例详解）【鹅姐|求职】",
+    "url": "https://www.bilibili.com/video/BV1jy4y1j7N6",
+    "type": "video",
+    "skill_tags": [
+      "behavioral",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "鹅姐职场",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1sE411j7iq",
+    "title": "面试官希望你怎么样做自我介绍？面试官示范给你看",
+    "url": "https://www.bilibili.com/video/BV1sE411j7iq",
+    "type": "video",
+    "skill_tags": [
+      "behavioral",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 0.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "李老师求职规划辅导",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV17n6PY7EYB",
+    "title": "嵌入式八股文面试题合集-嵌入式工程师笔试面试100题 校招社招必备 嵌入式开发/Linux/STM32单片机/C语言/C++/Qt/秋招春招/FreeRTOS",
+    "url": "https://www.bilibili.com/video/BV17n6PY7EYB",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "embedded"
+    ],
+    "quality_tier": "A",
+    "est_hours": 7.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "嵌入式自学DeepMeet",
+    "episodes": 119
+  },
+  {
+    "id": "bv-BV1DqFDeSE1g",
+    "title": "备战26校招 嵌入式面试八股文 嵌入式工程师面试笔试汇总 嵌入式开发/嵌入式软件硬件/通信总线/Linux/STM32/C语言/秋招春招/FreeRTOS",
+    "url": "https://www.bilibili.com/video/BV1DqFDeSE1g",
+    "type": "video",
+    "skill_tags": [
+      "interview",
+      "embedded"
+    ],
+    "quality_tier": "A",
+    "est_hours": 4.5,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "智汇嵌入式实验室",
+    "episodes": 82
+  },
+  {
+    "id": "bv-BV1fx411X7BD",
+    "title": "MySQL基础入门到精通视频教程-MySQL数据库实战（内含MySQL34道面试题）",
+    "url": "https://www.bilibili.com/video/BV1fx411X7BD",
+    "type": "video",
+    "skill_tags": [
+      "mysql",
+      "sql",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 16.6,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "动力节点",
+    "episodes": 95
+  },
+  {
+    "id": "bv-BV1nV411V7aQ",
+    "title": "谷歌前系统设计师现场设计抖音系统架构 Google system design interview Design TikTok",
+    "url": "https://www.bilibili.com/video/BV1nV411V7aQ",
+    "type": "video",
+    "skill_tags": [
+      "system-design",
+      "interview"
+    ],
+    "quality_tier": "A",
+    "est_hours": 1.2,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "HoneyMoonLife",
+    "episodes": 1
+  },
+  {
+    "id": "bv-BV1nhAeehEPS",
+    "title": "2025年吃透Docker+K8s，一周带你从入门到精通，少走99%弯路！【存下吧，这绝对是B站高阶程序员的docker+k8s教程】",
+    "url": "https://www.bilibili.com/video/BV1nhAeehEPS",
+    "type": "video",
+    "skill_tags": [
+      "docker",
+      "k8s"
+    ],
+    "quality_tier": "B",
+    "est_hours": 9.4,
+    "platform": "bilibili",
+    "lang": "zh",
+    "author": "程序媛喵喵",
+    "episodes": 29
   }
 ]

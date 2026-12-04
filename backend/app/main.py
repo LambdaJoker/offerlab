@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.backup import router as backup_router
+from app.api.custom_resources import router as custom_resources_router
 from app.api.exam import router as exam_router
 from app.api.debrief import router as debrief_router
 from app.api.generate import router as generate_router
@@ -44,6 +46,8 @@ app.include_router(llm_router)
 app.include_router(exam_router)
 app.include_router(grill_router)
 app.include_router(resources_router)
+app.include_router(custom_resources_router)
+app.include_router(backup_router)
 app.include_router(loop_router)
 app.include_router(radar_router)
 app.include_router(interview_router)
