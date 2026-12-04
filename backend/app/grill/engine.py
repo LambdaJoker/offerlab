@@ -68,10 +68,44 @@ def new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:12]}"
 
 
-async def briefing(db: AsyncSession, session: GrillSession, resume: ResumeSchema, jd_text: str | None) -> dict:
+def _lcs_score(a: str, b: str) -> int:
+    """最长公共子串：用于把复盘原题对到最相关的简历条目。"""
+    n, m = len(a), len(b)
+    if not n or not m:
+        return 0
+    prev = [0] * (m + 1)
+    best = 0
+    for i in range(1, n + 1):
+        cur = [0] * (m + 1)
+        ai = a[i - 1]
+        for j in range(1, m + 1):
+            if ai == b[j - 1]:
+                cur[j] = prev[j - 1] + 1
+                if cur[j] > best:
+                    best = cur[j]
+        prev = cur
+    return best
+
+
+def _focus_target(items: list[dict], focus: str) -> str | None:
+    best_id, best_score = None, 0
+    f = focus[:200]
+    for it in items:
+        s = _lcs_score(f, f"{it.get('context', '')} {it.get('text', '')}"[:200])
+        if s > best_score:
+            best_id, best_score = it["id"], s
+    return best_id if best_score >= 2 else None
+
+
+async def briefing(db: AsyncSession, session: GrillSession, resume: ResumeSchema, jd_text: str | None,
+                   focus: str | None = None) -> dict:
     items = resume.interrogatable_items()
     points = await generate_exam_points(items, jd_text)
     points_map = {row["target"]: row["points"] for row in points}
+    fq = (focus or "").strip()
+    ft = _focus_target(items, fq) if fq else None
+    if ft and fq:
+        points_map[ft] = [{"id": "focus-1", "q": fq, "weight": 2}] + points_map[ft]
     for it in items:
         db.add(ExamPoint(id=new_id("ep"), resume_item_id=it["id"], session_id=session.id,
                          points_json={"target": it["id"], "points": points_map[it["id"]]}))
@@ -83,6 +117,8 @@ async def briefing(db: AsyncSession, session: GrillSession, resume: ResumeSchema
         "current_target": None,
         "items": {it["id"]: {"defense": 100, "status": "active", "context": it["context"], "text": it["text"], "hit": []} for it in items},
         "points": points_map,
+        "focus_target": ft,
+        "focus": fq if ft else None,
     }
     session.state_json = state
     session.status = "opening"
@@ -136,7 +172,7 @@ async def _stream_question(db: AsyncSession, session: GrillSession, target: str)
 async def opening(db: AsyncSession, session: GrillSession) -> None:
     state = session.state_json
     projects = [i for i, v in state["items"].items() if i.startswith("pr-")]
-    target = projects[0] if projects else _choose_target(state)
+    target = state.get("focus_target") or (projects[0] if projects else _choose_target(state))
     session.status = "probing"
     await db.commit()
     await _stream_question(db, session, target)

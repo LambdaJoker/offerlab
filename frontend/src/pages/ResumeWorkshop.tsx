@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResumeDocument from "../components/resume/ResumeDocument";
 import ResumeModulesDialog from "../components/resume/ResumeModulesDialog";
+import { useFocusTrap } from "../components/useFocusTrap";
 import { downloadResume, useResumeStore } from "../store/resume";
 import { toast } from "../store/ui";
 import { renderResumePdf } from "../lib/pdf";
+import { diffResume } from "../lib/resumeDiff";
+import type { DiffGroup } from "../lib/resumeDiff";
 import {
   PAPERS, PAPER_LIMITS, CUSTOM_PAPER, fmtMm, loadPaper, paperFileTag, paperLabel, paperWidth, savePaper,
 } from "../lib/paper";
 import type { PaperChoice, PaperPreset } from "../lib/paper";
-import type { Resume } from "../lib/types";
+import type { Resume, ResumeVersion } from "../lib/types";
 
 function FieldErrors() {
   const errors = useResumeStore((s) => s.fieldErrors);
@@ -66,24 +69,89 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
 function VersionsDialog({ onClose }: { onClose: () => void }) {
   const versions = useResumeStore((s) => s.versions);
   const version = useResumeStore((s) => s.version);
+  const draft = useResumeStore((s) => s.draft);
   const rollback = useResumeStore((s) => s.rollback);
+  const fetchVersionResume = useResumeStore((s) => s.fetchVersionResume);
+  const [cmp, setCmp] = useState<{ v: ResumeVersion; groups: DiffGroup[] } | null>(null);
+  const [busyId, setBusyId] = useState("");
+
+  const compare = async (v: ResumeVersion) => {
+    if (!draft) return;
+    setBusyId(v.id);
+    try {
+      const oldResume = await fetchVersionResume(v.id);
+      setCmp({ v, groups: diffResume(oldResume, draft) });
+    } catch (e) {
+      toast(`读取版本失败：${(e as Error).message}`, { tone: "warn" });
+    } finally {
+      setBusyId("");
+    }
+  };
+
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm">
-      <div className="card rise w-full max-w-md p-5">
+      <div className={`card rise w-full p-5 ${cmp ? "max-w-2xl" : "max-w-md"}`}>
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold tracking-tight">版本快照</h3>
+          {cmp ? (
+            <button onClick={() => setCmp(null)} className="text-sm font-semibold text-muted transition hover:text-ink">← 版本列表</button>
+          ) : (
+            <h3 className="text-lg font-semibold tracking-tight">版本快照</h3>
+          )}
+          {cmp && <span className="text-sm font-semibold">v{cmp.v.version} → 当前草稿</span>}
           <button onClick={onClose} className="text-muted hover:text-ink">✕</button>
         </div>
-        <ul className="mt-3 max-h-80 space-y-1.5 overflow-auto">
-          {versions.map((v) => (
-            <li key={v.id} className="flex items-center justify-between rounded-xl border border-line/50 bg-bg px-3 py-2 text-sm">
-              <span className="font-mono">v{v.version}{v.version === version && <span className="ml-1 text-accent">（当前）</span>}</span>
-              <span className="text-[11px] text-muted">{new Date(v.created_at).toLocaleString("zh-CN")}</span>
-              <button onClick={async () => { await rollback(v.id); onClose(); }} disabled={v.version === version}
-                className="text-xs font-medium text-accent hover:underline disabled:opacity-40">回滚</button>
-            </li>
-          ))}
-        </ul>
+
+        {!cmp && (
+          <>
+            <p className="mt-1 text-[11px] text-muted">和历史版本对比改动，或回滚到旧版。</p>
+            <ul className="mt-3 max-h-80 space-y-1.5 overflow-auto">
+              {versions.map((v) => (
+                <li key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-line/50 bg-bg px-3 py-2 text-sm">
+                  <span className="shrink-0 font-mono">v{v.version}{v.version === version && <span className="ml-1 text-accent">（当前）</span>}</span>
+                  <span className="min-w-0 truncate text-[11px] text-muted">{new Date(v.created_at).toLocaleString("zh-CN")}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <button onClick={() => compare(v)} disabled={!!busyId}
+                      className="text-xs font-medium text-accent hover:underline disabled:opacity-40">
+                      {busyId === v.id ? "读取中…" : "对比"}
+                    </button>
+                    <button onClick={async () => { await rollback(v.id); onClose(); }} disabled={v.version === version}
+                      className="text-xs font-medium text-muted hover:text-ink hover:underline disabled:opacity-40">回滚</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {cmp && (
+          <div className="mt-2">
+            {cmp.groups.length === 0 ? (
+              <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+                这个版本和当前草稿没有差异。
+              </p>
+            ) : (
+              <div className="mt-2 max-h-[28rem] space-y-3 overflow-auto pr-1">
+                {cmp.groups.map((g) => (
+                  <div key={g.title}>
+                    <div className="text-[11px] font-semibold text-muted">{g.title}</div>
+                    <ul className="mt-1 space-y-1">
+                      {g.rows.map((r, i) => (
+                        <li key={i} className={`flex gap-1.5 rounded-lg px-2 py-1 text-[12px] ${r.kind === "add" ? "bg-held/5 text-held" : r.kind === "del" ? "bg-seal/5 text-seal" : "bg-warn/5 text-warn"}`}>
+                          <span className="shrink-0 font-mono">{r.kind === "add" ? "+" : r.kind === "del" ? "−" : "~"}</span>
+                          <span className="min-w-0 break-words">
+                            {r.text}
+                            {r.kind === "mod" && <span className="text-ink/80">：{r.from} → {r.to}</span>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="mt-3 text-[11px] text-muted">对比的是该版本与当前草稿；草稿未保存的改动也会计入。</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -129,12 +197,8 @@ function PaperDialog({
   const [id, setId] = useState(value.id);
   const [w, setW] = useState(fmtMm(value.wMm));
   const [h, setH] = useState(fmtMm(value.hMm));
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true, onClose);
 
   const wNum = Number(w);
   const hNum = Number(h);
@@ -157,8 +221,8 @@ function PaperDialog({
 
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="纸张尺寸" onClick={(e) => e.stopPropagation()}
-        className="card rise w-full max-w-md p-5">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="纸张尺寸" tabIndex={-1} onClick={(e) => e.stopPropagation()}
+        className="card rise w-full max-w-md p-5 outline-none">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-semibold tracking-tight">纸张尺寸</h3>
@@ -216,12 +280,8 @@ function PdfPreviewDialog({
   const [imgs, setImgs] = useState<string[]>([]);
   const [progress, setProgress] = useState("正在准备预览…");
   const [err, setErr] = useState("");
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true, onClose);
 
   useEffect(() => {
     let dead = false;
@@ -253,8 +313,8 @@ function PdfPreviewDialog({
 
   return (
     <div className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm sm:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="PDF 预览" onClick={(e) => e.stopPropagation()}
-        className="card rise flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden p-0">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="PDF 预览" tabIndex={-1} onClick={(e) => e.stopPropagation()}
+        className="card rise flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden p-0 outline-none">
         <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
           <div className="min-w-0">
             <h3 className="text-base font-semibold tracking-tight">PDF 预览</h3>
@@ -340,7 +400,7 @@ export default function ResumeWorkshop() {
   return (
     <div>
       <style media="print">{`@page { size: ${paper.wMm}mm ${paper.hMm}mm; }`}</style>
-      <div className="no-print sticky top-[5.625rem] z-30 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line/60 bg-surface/95 px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:top-[6.125rem]">
+      <div className="no-print sticky top-[5.625rem] z-30 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line/60 bg-surface/95 px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:top-[6.125rem] lg:top-14">
         <div className="seg">
           <button onClick={() => setView("doc")} className={`seg-item ${view === "doc" ? "active" : ""}`}>纸面</button>
           <button onClick={() => setView("json")} className={`seg-item ${view === "json" ? "active" : ""}`}>JSON</button>

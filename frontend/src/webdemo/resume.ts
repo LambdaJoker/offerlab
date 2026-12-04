@@ -7,7 +7,7 @@ const LEVELS = ["了解", "熟悉", "精通"];
 
 export function emptyResume(name: string, profileId: string): Row {
   return {
-    basics: { name, label: "", email: "", phone: "", gender: "", age: "", summary: "", photo: "" },
+    basics: { name, label: "", email: "", phone: "", gender: "", age: "", summary: "", photo: "", website: "", github: "" },
     education: [], skills: [], experience: [], projects: [], sections: [],
     "x-meta": { schemaVersion: "1.0", profileId, updatedAt: "", hidden: [] },
   };
@@ -16,7 +16,7 @@ export function emptyResume(name: string, profileId: string): Row {
 export function normalizeResume(input: Row): Row {
   const b = input.basics || {};
   const data: Row = {
-    basics: { name: b.name ?? "", label: b.label ?? "", email: b.email ?? "", phone: b.phone ?? "", gender: b.gender ?? "", age: b.age ?? "", summary: b.summary ?? "", photo: b.photo ?? "" },
+    basics: { name: b.name ?? "", label: b.label ?? "", email: b.email ?? "", phone: b.phone ?? "", gender: b.gender ?? "", age: b.age ?? "", summary: b.summary ?? "", photo: b.photo ?? "", website: b.website ?? "", github: b.github ?? "" },
     education: (input.education || []).map((e: Row) => ({
       id: e.id ?? "", school: e.school ?? "", degree: e.degree ?? "", major: e.major ?? "",
       start: e.start ?? "", end: e.end ?? "", gpa: e.gpa ?? "",
@@ -25,6 +25,7 @@ export function normalizeResume(input: Row): Row {
     skills: (input.skills || []).map((s: Row) => ({
       id: s.id ?? "", name: s.name ?? "", claimedLevel: s.claimedLevel ?? "了解",
       verifiedLevel: s.verifiedLevel ?? "", lastVerifiedAt: s.lastVerifiedAt ?? "",
+      detail: s.detail ?? "",
       "x-evidence": s["x-evidence"] ?? [],
     })),
     experience: (input.experience || []).map((e: Row) => ({
@@ -107,7 +108,7 @@ export function interrogatableItems(data: Row): { id: string; kind: string; cont
   for (const p of data.projects || []) {
     for (const b of p.bullets || []) out.push({ id: b.id, kind: "project", context: `${p.name}（${(p.stack || []).join("/")}）`, text: b.text });
   }
-  for (const s of data.skills || []) out.push({ id: s.id, kind: "skill", context: `技能自评：${s.claimedLevel}`, text: s.name });
+  for (const s of data.skills || []) out.push({ id: s.id, kind: "skill", context: `技能自评：${s.claimedLevel}`, text: s.detail || s.name });
   return out;
 }
 

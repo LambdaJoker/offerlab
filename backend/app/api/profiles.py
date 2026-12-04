@@ -167,6 +167,15 @@ async def list_versions(profile_id: str, session: AsyncSession = Depends(get_ses
     return [{"id": r.id, "version": r.version, "created_at": r.created_at.isoformat()} for r in rows]
 
 
+@router.get("/{profile_id}/resume/versions/{version_id}")
+async def get_version(profile_id: str, version_id: str, session: AsyncSession = Depends(get_session)):
+    await get_profile_or_404(session, profile_id)
+    target = await session.get(Resume, version_id)
+    if target is None or target.profile_id != profile_id:
+        raise HTTPException(404, f"版本不存在: {version_id}")
+    return {"id": target.id, "version": target.version, "created_at": target.created_at.isoformat(), "resume": target.json}
+
+
 @router.post("/{profile_id}/resume/rollback")
 async def rollback_resume(profile_id: str, body: RollbackRequest, session: AsyncSession = Depends(get_session)):
     await get_profile_or_404(session, profile_id)

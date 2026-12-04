@@ -3,11 +3,18 @@ import { useResumeStore } from "../../store/resume";
 import { toast } from "../../store/ui";
 import { LEVELS, newBullet, nextId } from "../../lib/types";
 import { fileToPhoto } from "../../lib/photo";
-import type { CustomItem, Resume, XMeta } from "../../lib/types";
+import type { CustomItem, Resume, SkillItem, XMeta } from "../../lib/types";
 
 const inp = "input";
 const lab = "label";
 const emptyMeta: XMeta = { schemaVersion: "1.0", profileId: "", updatedAt: "", hidden: [] };
+
+// 用户常只填 randomglow.top / github.com/xxx，补协议才能点开
+function withScheme(v: string): string {
+  const t = v.trim();
+  if (!t) return "";
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+}
 
 function bulletsFromText(item: CustomItem, text: string) {
   const lines = text.split("\n").map((t) => t.trim()).filter(Boolean);
@@ -85,6 +92,38 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
 
   const ageText = b.age ? (/岁$/.test(b.age) ? b.age : `${b.age} 岁`) : "—";
 
+  // 填了描述按「类别：描述」整行排版，没填的仍用标签
+  const detailedSkills = draft.skills.filter((s) => (s.detail ?? "").trim());
+  const tagSkills = draft.skills.filter((s) => !(s.detail ?? "").trim());
+
+  const skillBlock = (s: SkillItem, i: number) => (
+    <Block key={s.id} id={s.id} editing={editing === s.id} onEdit={setEditing} onDone={done}
+      editor={
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <input className={`${inp} flex-1`} value={s.name} placeholder="技能 / 类别" onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))} />
+            <select className="rounded-lg border border-line bg-bg px-2 py-1.5 text-sm outline-none focus:border-accent" value={s.claimedLevel} onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, claimedLevel: e.target.value } : x)) }))}>
+              {LEVELS.map((l) => <option key={l}>{l}</option>)}
+            </select>
+            <button onClick={() => set((r) => ({ ...r, skills: r.skills.filter((_, j) => j !== i) }))} className="text-xs text-seal">删</button>
+          </div>
+          <textarea rows={2} className={`${inp} w-full`} value={s.detail ?? ""} placeholder="可选描述，如「熟悉 Milvus、BM25 混合检索与 Reranker 精排」。填写后整行显示为「类别：描述」" onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, detail: e.target.value } : x)) }))} />
+        </div>
+      }>
+      {s.detail?.trim() ? (
+        <p className="text-[12.5px] leading-relaxed">
+          <span className="font-semibold">{s.name}</span>
+          <span className="text-muted">：</span>
+          <span className="text-ink/85">{s.detail}</span>
+        </p>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-line/50 bg-bg px-3 py-1">
+          <span className="font-medium">{s.name}</span>
+        </span>
+      )}
+    </Block>
+  );
+
   const pickPhoto = async (f?: File) => {
     if (!f) return;
     setPhotoBusy(true);
@@ -134,6 +173,12 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
             <label className="block"><span className={lab}>电话</span><input className={inp} value={b.phone} onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, phone: e.target.value } }))} /></label>
             <label className="block"><span className={lab}>性别</span><input className={inp} value={b.gender} placeholder="如 男 / 女" onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, gender: e.target.value } }))} /></label>
             <label className="block"><span className={lab}>年龄</span><input className={inp} value={b.age} placeholder="如 22" onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, age: e.target.value } }))} /></label>
+            <label className="block"><span className={lab}>个人网站（可选）</span><input className={inp} value={b.website ?? ""} placeholder="如 randomglow.top" onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, website: e.target.value } }))} /></label>
+            <label className="block"><span className={lab}>GitHub（可选）</span><input className={inp} value={b.github ?? ""} placeholder="如 github.com/xxx" onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, github: e.target.value } }))} /></label>
+            <label className="col-span-2 block">
+              <span className={lab}>个人简介（可选）</span>
+              <textarea rows={3} className={`${inp} w-full`} value={b.summary ?? ""} placeholder="一两句话介绍背景与求职方向，会显示在简历头部" onChange={(e) => set((r) => ({ ...r, basics: { ...r.basics, summary: e.target.value } }))} />
+            </label>
           </div>
         }>
         <div className="border-b border-line pb-5">
@@ -146,9 +191,32 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
                   {b.label || "待填写求职方向"}
                 </span>
               </div>
+              {(b.website || b.github) && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {b.website && (
+                    <a href={withScheme(b.website)} target="_blank" rel="noreferrer"
+                      className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted transition hover:text-accent">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="shrink-0">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+                      </svg>
+                      <span className="break-all font-mono">{b.website}</span>
+                    </a>
+                  )}
+                  {b.github && (
+                    <a href={withScheme(b.github)} target="_blank" rel="noreferrer"
+                      className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted transition hover:text-accent">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+                        <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+                      </svg>
+                      <span className="break-all font-mono">{b.github}</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
             <div className="flex w-full items-start justify-end gap-4 sm:w-auto">
-              <div className="w-full min-w-[200px] max-w-[280px] rounded-xl border border-line/50 bg-bg/60 px-4 py-3 sm:w-auto">
+              <div className="w-full min-w-[220px] max-w-[300px] rounded-xl border border-line/50 bg-bg/60 px-4 py-3 sm:w-auto">
                 <div className="flex items-baseline gap-2">
                   <span className="w-8 shrink-0 text-[10px] font-medium text-muted">邮箱</span>
                   <span className="break-all font-mono text-[12px] text-ink/85">{b.email || "—"}</span>
@@ -193,6 +261,9 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
               </div>
             </div>
           </div>
+          {b.summary && (
+            <p className="mt-4 border-l-2 border-accent/40 pl-3 text-[12px] leading-relaxed text-ink/75">{b.summary}</p>
+          )}
         </div>
       </Block>
 
@@ -240,24 +311,16 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
       {show("skills") && (
         <>
           <SectionHead n={nSkills} title="技能清单" count={draft.skills.length} />
-          <div className="flex flex-wrap gap-2" data-pdf-keep>
-            {draft.skills.map((s, i) => (
-              <Block key={s.id} id={s.id} editing={editing === s.id} onEdit={setEditing} onDone={done}
-                editor={
-                  <div className="flex items-center gap-1.5">
-                    <input className={inp} value={s.name} onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))} />
-                    <select className="rounded-lg border border-line bg-bg px-2 py-1.5 text-sm outline-none focus:border-accent" value={s.claimedLevel} onChange={(e) => set((r) => ({ ...r, skills: r.skills.map((x, j) => (j === i ? { ...x, claimedLevel: e.target.value } : x)) }))}>
-                      {LEVELS.map((l) => <option key={l}>{l}</option>)}
-                    </select>
-                    <button onClick={() => set((r) => ({ ...r, skills: r.skills.filter((_, j) => j !== i) }))} className="text-xs text-seal">删</button>
-                  </div>
-                }>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line/50 bg-bg px-3 py-1">
-                  <span className="font-medium">{s.name}</span>
-                </span>
-              </Block>
-            ))}
-            <button onClick={() => set((r) => ({ ...r, skills: [...r.skills, { id: nextId("sk", r.skills.map((x) => x.id)), name: "新技能", claimedLevel: "了解", verifiedLevel: "", lastVerifiedAt: "", "x-evidence": [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 技能</button>
+          {detailedSkills.length > 0 && (
+            <div className="space-y-1">
+              {detailedSkills.map((s) => (
+                <div key={s.id} data-pdf-keep>{skillBlock(s, draft.skills.indexOf(s))}</div>
+              ))}
+            </div>
+          )}
+          <div className={`flex flex-wrap gap-2 ${detailedSkills.length > 0 ? "mt-2" : ""}`} data-pdf-keep>
+            {tagSkills.map((s) => skillBlock(s, draft.skills.indexOf(s)))}
+            <button onClick={() => set((r) => ({ ...r, skills: [...r.skills, { id: nextId("sk", r.skills.map((x) => x.id)), name: "新技能", claimedLevel: "了解", verifiedLevel: "", lastVerifiedAt: "", detail: "", "x-evidence": [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 技能</button>
           </div>
         </>
       )}

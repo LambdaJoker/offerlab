@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useProfileStore } from "../store/profile";
 
@@ -12,7 +12,11 @@ export default function ProfileSwitcher({ pid, module }: { pid: string; module: 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => { if (!boxRef.current?.contains(e.target as Node)) setOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      boxRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
@@ -20,8 +24,31 @@ export default function ProfileSwitcher({ pid, module }: { pid: string; module: 
 
   const go = (id: string) => { setOpen(false); navigate(`/p/${id}/${module || "resume"}`); };
 
+  const onNavKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = () =>
+      Array.from(boxRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []).filter((el) => el.getClientRects().length > 0);
+    if (!open) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setOpen(true);
+        requestAnimationFrame(() => items()[0]?.focus());
+      }
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const list = items();
+    if (!list.length) return;
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const next = e.key === "Home" ? 0
+      : e.key === "End" ? list.length - 1
+      : e.key === "ArrowDown" ? (i < 0 ? 0 : (i + 1) % list.length)
+      : (i < 0 ? list.length - 1 : (i - 1 + list.length) % list.length);
+    list[next].focus();
+  };
+
   return (
-    <div className="relative shrink-0" ref={boxRef}>
+    <div className="relative shrink-0" ref={boxRef} onKeyDown={onNavKey}>
       <button onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
         className={`flex max-w-44 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition sm:max-w-56 ${open ? "border-accent bg-accent/5 text-accent" : "border-line/70 bg-surface text-ink hover:bg-bg"}`}>
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[9px] font-bold text-accent" aria-hidden>

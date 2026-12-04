@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useUiStore } from "../store/ui";
+import { useFocusTrap } from "./useFocusTrap";
 
 const TONE: Record<string, string> = {
   info: "text-info",
@@ -9,11 +10,12 @@ const TONE: Record<string, string> = {
 
 export default function Overlays() {
   const { toasts, confirm, dismiss, answer } = useUiStore();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, !!confirm, () => answer(false));
 
   useEffect(() => {
     if (!confirm) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); answer(false); }
       if (e.key === "Enter") { e.preventDefault(); answer(true); }
     };
     window.addEventListener("keydown", onKey);
@@ -22,7 +24,8 @@ export default function Overlays() {
 
   return (
     <>
-      <div className="no-print pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex flex-col items-center gap-2 px-4">
+      <div role="status" aria-live="polite" aria-atomic="false"
+        className="no-print pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
           <div key={t.id}
             className="toast-in pointer-events-auto flex max-w-[min(92vw,30rem)] items-center gap-3 rounded-2xl bg-ink/92 px-4 py-2.5 text-sm text-white shadow-lg backdrop-blur-xl">
@@ -45,8 +48,8 @@ export default function Overlays() {
       {confirm && (
         <div className="no-print fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div className="fade-in absolute inset-0 bg-ink/25 backdrop-blur-[2px]" onClick={() => answer(false)} />
-          <div role="dialog" aria-modal="true" aria-label={confirm.title}
-            className="sheet-in card relative w-full max-w-sm p-6">
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={confirm.title} tabIndex={-1}
+            className="sheet-in card relative w-full max-w-sm p-6 outline-none">
             <h3 className="text-[17px] font-semibold tracking-tight">{confirm.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">{confirm.body}</p>
             <div className="mt-5 flex gap-2">

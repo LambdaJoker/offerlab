@@ -1,17 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import GrillRoom from "./pages/GrillRoom";
-import GrowthPage from "./pages/GrowthPage";
-import InterviewPage from "./pages/InterviewPage";
-import PortfolioPage from "./pages/PortfolioPage";
-import RadarPage from "./pages/RadarPage";
-import TrackerPage from "./pages/TrackerPage";
-import RoadmapPage from "./pages/RoadmapPage";
-import ResumeWorkshop from "./pages/ResumeWorkshop";
-import SettingsPage from "./pages/SettingsPage";
-import DebriefPage from "./pages/DebriefPage";
-import GeneratePage from "./pages/GeneratePage";
-import AboutPage from "./pages/AboutPage";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import LoopStrip from "./components/LoopStrip";
 import Overlays from "./components/Overlays";
 import Logo from "./components/Logo";
@@ -24,6 +12,40 @@ import type { Overview } from "./lib/types";
 import { useProfileStore } from "./store/profile";
 import { useNavStore } from "./store/nav";
 import { ask, toast } from "./store/ui";
+
+const PAGE_LOADERS = {
+  resume: () => import("./pages/ResumeWorkshop"),
+  grill: () => import("./pages/GrillRoom"),
+  radar: () => import("./pages/RadarPage"),
+  tracker: () => import("./pages/TrackerPage"),
+  interview: () => import("./pages/InterviewPage"),
+  growth: () => import("./pages/GrowthPage"),
+  portfolio: () => import("./pages/PortfolioPage"),
+  debrief: () => import("./pages/DebriefPage"),
+  generate: () => import("./pages/GeneratePage"),
+  guide: () => import("./pages/GuidePage"),
+  settings: () => import("./pages/SettingsPage"),
+  about: () => import("./pages/AboutPage"),
+};
+
+// 悬停/聚焦时预取对应页面 chunk，避免第一次进入时的加载闪烁
+function prefetch(key: string) {
+  const load = (PAGE_LOADERS as Record<string, (() => Promise<unknown>) | undefined>)[key];
+  if (load) void load();
+}
+
+const ResumeWorkshop = lazy(PAGE_LOADERS.resume);
+const GrillRoom = lazy(PAGE_LOADERS.grill);
+const RadarPage = lazy(PAGE_LOADERS.radar);
+const TrackerPage = lazy(PAGE_LOADERS.tracker);
+const InterviewPage = lazy(PAGE_LOADERS.interview);
+const GrowthPage = lazy(PAGE_LOADERS.growth);
+const PortfolioPage = lazy(PAGE_LOADERS.portfolio);
+const DebriefPage = lazy(PAGE_LOADERS.debrief);
+const GeneratePage = lazy(PAGE_LOADERS.generate);
+const GuidePage = lazy(PAGE_LOADERS.guide);
+const SettingsPage = lazy(PAGE_LOADERS.settings);
+const AboutPage = lazy(PAGE_LOADERS.about);
 
 const MODULES = [
   { path: "resume", label: "简历", full: "简历工坊" },
@@ -41,12 +63,12 @@ function NavBar() {
   const { pathname } = useLocation();
   const pid = pathname.match(/^\/p\/([^/]+)/)?.[1];
   const module = pathname.match(/^\/p\/[^/]+\/([^/?]+)/)?.[1] || "resume";
-  const last = useNavStore((s) => s.last);
   const setLast = useNavStore((s) => s.setLast);
   useEffect(() => { if (pid) setLast(pid); }, [pid, setLast]);
-  const navPid = pid || last;
+  const navPid = pid;
   const pills = navPid ? MODULES.map((m) => (
     <NavLink key={m.path} to={`/p/${navPid}/${m.path}`} title={m.full} aria-label={m.full}
+      onMouseEnter={() => prefetch(m.path)} onFocus={() => prefetch(m.path)}
       className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>
       {m.label}
     </NavLink>
@@ -64,18 +86,34 @@ function NavBar() {
             在线演示
           </span>
         )}
+        {pills && (
+          <>
+            <span aria-hidden className="mx-1 hidden h-4 w-px shrink-0 bg-line/60 lg:block" />
+            <nav aria-label="模块导航"
+              className="no-scrollbar hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex">
+              {pills}
+            </nav>
+          </>
+        )}
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {navPid
             ? <ProfileSwitcher pid={navPid} module={module} />
             : <NavLink to="/hall" className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>档案馆</NavLink>}
-          <NavLink to="/settings" className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>设置</NavLink>
-          <NavLink to="/roadmap" className={({ isActive }) => `nav-pill hidden sm:inline-flex ${isActive ? "active" : ""}`}>Roadmap</NavLink>
+          <span aria-hidden className="hidden h-4 w-px shrink-0 bg-line/60 lg:block" />
+          <NavLink to="/settings" onMouseEnter={() => prefetch("settings")} onFocus={() => prefetch("settings")}
+            className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>设置</NavLink>
+          <NavLink to="/guide" onMouseEnter={() => prefetch("guide")} onFocus={() => prefetch("guide")}
+            className={({ isActive }) => `nav-pill inline-flex ${isActive ? "active" : ""}`}>指南</NavLink>
         </div>
       </div>
       {pills && (
-        <nav className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto border-t border-line/40 px-3 py-1 sm:px-6">
-          {pills}
-        </nav>
+        <div className="relative lg:hidden">
+          <nav className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto border-t border-line/40 px-3 py-1 sm:px-6">
+            {pills}
+          </nav>
+          <span aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-bg via-bg/80 to-transparent sm:hidden" />
+        </div>
       )}
     </header>
   );
@@ -272,7 +310,29 @@ function Entry() {
   );
 }
 
+function ProfileMissing() {
+  useEffect(() => { document.title = "档案不存在 · OfferLab"; }, []);
+  return (
+    <div className="mx-auto max-w-xl px-4 py-20 text-center sm:py-28">
+      <p className="text-5xl font-semibold tracking-tight text-accent/25" aria-hidden>404</p>
+      <h1 className="mt-4 text-xl font-semibold tracking-tight">档案不存在</h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted">这份档案可能已被删除，或链接里的编号不完整。回档案馆重新进入即可。</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <Link to="/hall" className="btn-primary">回档案馆</Link>
+        <Link to="/guide" className="btn-ghost">使用指南</Link>
+      </div>
+    </div>
+  );
+}
+
 function ProfileLayout() {
+  const { id } = useParams();
+  const profiles = useProfileStore((s) => s.profiles);
+  const loaded = useProfileStore((s) => s.loaded);
+  const fetchProfiles = useProfileStore((s) => s.fetchProfiles);
+  useEffect(() => { if (!loaded) fetchProfiles().catch(() => {}); }, [loaded, fetchProfiles]);
+  if (!loaded) return <PageFallback />;
+  if (!profiles.some((p) => p.id === id)) return <ProfileMissing />;
   return (
     <div className="page-pad mx-auto max-w-7xl px-3 sm:px-6">
       <Routes>
@@ -286,7 +346,54 @@ function ProfileLayout() {
         <Route path="portfolio" element={<PortfolioPage />} />
         <Route path="debrief" element={<DebriefPage />} />
         <Route path="generate" element={<GeneratePage />} />
+        <Route path="*" element={<Navigate to="resume" replace />} />
       </Routes>
+    </div>
+  );
+}
+
+const STATIC_TITLES: Record<string, string> = {
+  "/hall": "档案馆",
+  "/guide": "使用指南",
+  "/settings": "设置",
+  "/about": "原创声明",
+};
+
+function titleFor(pathname: string): string {
+  if (pathname === "/") return "";
+  if (pathname === "/roadmap") return "使用指南";
+  const mod = pathname.match(/^\/p\/[^/]+\/([^/?#]+)/)?.[1];
+  if (mod) return MODULES.find((m) => m.path === mod)?.full || "";
+  if (/^\/p\/[^/]+\/?$/.test(pathname)) return "简历工坊";
+  return STATIC_TITLES[pathname.replace(/\/+$/, "")] || "页面不存在";
+}
+
+function usePageTitle(pathname: string) {
+  useEffect(() => {
+    const label = titleFor(pathname);
+    document.title = label ? `${label} · OfferLab` : "OfferLab · AI 求职兵工厂";
+  }, [pathname]);
+}
+
+function PageFallback() {
+  return (
+    <div role="status" aria-live="polite" className="mx-auto flex max-w-3xl items-center justify-center gap-2 px-4 py-24 text-sm text-muted">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent/25 border-t-accent" aria-hidden />
+      加载中…
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="mx-auto max-w-xl px-4 py-20 text-center sm:py-28">
+      <p className="text-5xl font-semibold tracking-tight text-accent/25" aria-hidden>404</p>
+      <h1 className="mt-4 text-xl font-semibold tracking-tight">这个页面不存在</h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted">链接可能过期或拼写有误。回档案馆继续，或先看看使用指南。</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <Link to="/hall" className="btn-primary">去档案馆</Link>
+        <Link to="/guide" className="btn-ghost">使用指南</Link>
+      </div>
     </div>
   );
 }
@@ -294,22 +401,28 @@ function ProfileLayout() {
 export default function App() {
   const fetchProfiles = useProfileStore((s) => s.fetchProfiles);
   const { pathname } = useLocation();
-  const last = useNavStore((s) => s.last);
   const inProfile = pathname.startsWith("/p/");
-  const showTabs = inProfile || !!last;
+  usePageTitle(pathname);
   useEffect(() => { fetchProfiles(); }, [fetchProfiles]);
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white">
+        跳到主要内容
+      </a>
       <NavBar />
-      <main className={showTabs ? "pt-[5.625rem] sm:pt-[6.125rem]" : "pt-[5.625rem] sm:pt-14"}>
-        <Routes>
-          <Route path="/" element={<Entry />} />
-          <Route path="/hall" element={<Hall />} />
-          <Route path="/roadmap" element={<RoadmapPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/p/:id/*" element={<ProfileLayout />} />
-        </Routes>
+      <main id="main" tabIndex={-1} className={`flex-1 outline-none ${inProfile ? "pt-[5.625rem] sm:pt-[6.125rem] lg:pt-14" : "pt-[5.625rem] sm:pt-14"}`}>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/" element={<Entry />} />
+            <Route path="/hall" element={<Hall />} />
+            <Route path="/guide" element={<GuidePage />} />
+            <Route path="/roadmap" element={<Navigate to="/guide" replace />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/p/:id/*" element={<ProfileLayout />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <SiteFooter />
       <Overlays />

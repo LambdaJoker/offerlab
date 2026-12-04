@@ -1,48 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import FunnelCard from "../components/tracker/FunnelCard";
+import TrackDrawer from "../components/tracker/TrackDrawer";
+import { buildBriefHtml } from "../lib/brief";
 import { api } from "../lib/api";
+import {
+  RESULTS, ROUND_COLS, RSTATUS, SORTS,
+  computeFunnel, computeReminders, computeStats, computeWeekly, countOverdue,
+  d10, dayLabel, emptyTrack, md, resmeta, rmeta,
+  type DebriefItem, type Round, type Track, type View,
+} from "../lib/tracker";
 import { toast } from "../store/ui";
-
-interface Round { name: string; date: string; status: string; note: string }
-interface Track {
-  id: string; company: string; role: string; channel: string; applied_at: string;
-  rounds: Round[]; result: string; note: string; updated_at: string;
-}
-interface View { name: string; q: string; result: string; sort: string; order: string }
-
-const ROUND_COLS = ["笔试", "一面", "二面", "三面", "HR面"];
-const ROUND_PRESETS = [...ROUND_COLS, "加面", "交叉面", "总监面"];
-const RESULTS = [
-  { id: "ongoing", label: "进行中", cls: "bg-accent/10 text-accent" },
-  { id: "offer", label: "Offer", cls: "bg-held/10 text-held" },
-  { id: "rejected", label: "挂了", cls: "bg-seal/10 text-seal" },
-  { id: "withdrawn", label: "已放弃", cls: "bg-ink/5 text-muted" },
-];
-const RSTATUS = [
-  { id: "scheduled", label: "已约", dot: "bg-info", cls: "text-info" },
-  { id: "pending", label: "等反馈", dot: "bg-warn", cls: "text-warn" },
-  { id: "passed", label: "通过", dot: "bg-held", cls: "text-held" },
-  { id: "failed", label: "挂了", dot: "bg-seal", cls: "text-seal" },
-];
-const SORTS = [
-  { id: "applied_at", label: "投递时间" },
-  { id: "updated_at", label: "最近更新" },
-  { id: "rounds", label: "轮数" },
-  { id: "company", label: "公司" },
-];
-const CHANNELS = ["官网投递", "Boss 直聘", "实习僧", "牛客内推", "拉勾", "猎聘", "内推", "其他"];
-
-const rmeta = (s: string) => RSTATUS.find((x) => x.id === s) || RSTATUS[0];
-const resmeta = (s: string) => RESULTS.find((x) => x.id === s) || RESULTS[0];
-const d10 = (iso: string) => (iso || "").slice(0, 10);
-const md = (d: string) => (d || "").slice(5, 10);
-const emptyTrack = (): Track => ({
-  id: "", company: "", role: "", channel: "官网投递", applied_at: new Date().toISOString().slice(0, 10),
-  rounds: [], result: "ongoing", note: "", updated_at: "",
-});
 
 export default function TrackerPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -88,16 +60,27 @@ export default function TrackerPage() {
     return [...ROUND_COLS, ...[...extra].sort()];
   }, [rows]);
 
-  const stats = useMemo(() => ({
-    total: rows.length,
-    ongoing: rows.filter((r) => r.result === "ongoing").length,
-    offer: rows.filter((r) => r.result === "offer").length,
-    rejected: rows.filter((r) => r.result === "rejected").length,
-    withdrawn: rows.filter((r) => r.result === "withdrawn").length,
-    rounds: rows.reduce((n, r) => n + r.rounds.length, 0),
-  }), [rows]);
+  const stats = useMemo(() => computeStats(rows), [rows]);
+  const reminders = useMemo(() => computeReminders(rows), [rows]);
+  const overdueCount = useMemo(() => countOverdue(rows), [rows]);
+  const funnel = useMemo(() => computeFunnel(rows), [rows]);
+  const weekly = useMemo(() => computeWeekly(rows), [rows]);
 
   const roundOf = (t: Track, name: string) => t.rounds.find((r) => r.name === name);
+
+  const openRound = (t: Track, i: number) => {
+    setDraft({ ...t, applied_at: d10(t.applied_at) });
+    setFocusRound(i);
+  };
+
+  const openBrief = async (t: Track, r: Round) => {
+    let debriefs: DebriefItem[] = [];
+    try { debriefs = await api.get<DebriefItem[]>(`/profiles/${id}/debrief`); } catch { /* 复盘取不到也不挡速览卡 */ }
+    const w = window.open("", "_blank");
+    if (!w) { showToast("浏览器拦截了新窗口，允许弹窗后再点一次"); return; }
+    w.document.write(buildBriefHtml(t, r, debriefs));
+    w.document.close();
+  };
 
   const saveDraft = async () => {
     if (!draft || !draft.company.trim()) { showToast("公司名不能为空"); return; }
@@ -188,15 +171,6 @@ export default function TrackerPage() {
   const toggleSel = (tid: string) => setSel((s) => { const n = new Set(s); n.has(tid) ? n.delete(tid) : n.add(tid); return n; });
   const allChecked = filtered.length > 0 && filtered.every((r) => sel.has(r.id));
 
-  const setRound = (i: number, patch: Partial<Round>) =>
-    setDraft((d) => d && { ...d, rounds: d.rounds.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
-  const addRound = () => setDraft((d) => {
-    if (!d) return d;
-    const used = new Set(d.rounds.map((r) => r.name));
-    const name = ROUND_PRESETS.find((p) => !used.has(p)) || `第${d.rounds.length + 1}轮`;
-    return { ...d, rounds: [...d.rounds, { name, date: new Date().toISOString().slice(0, 10), status: "scheduled", note: "" }] };
-  });
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -209,6 +183,24 @@ export default function TrackerPage() {
           <button onClick={() => { setDraft(emptyTrack()); setFocusRound(-1); }} className="btn-primary text-xs">+ 新增记录</button>
         </div>
       </div>
+
+      {(reminders.length > 0 || overdueCount > 0) && (
+        <div className="card rise flex flex-wrap items-center gap-2 border-info/30 bg-info/5 px-4 py-3">
+          <span className="shrink-0 text-xs font-semibold text-info">面试提醒</span>
+          {reminders.slice(0, 3).map((x) => (
+            <button key={`${x.t.id}-${x.r.name}`} onClick={() => openRound(x.t, x.i)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:ring-1 hover:ring-info/50">
+              <span className="h-1.5 w-1.5 rounded-full bg-info" />
+              {dayLabel(x.days)} · {x.t.company} · {x.r.name}
+            </button>
+          ))}
+          {reminders.length > 3 && <span className="text-[11px] text-muted">还有 {reminders.length - 3} 轮</span>}
+          {overdueCount > 0 && <span className="text-[11px] text-warn">另有 {overdueCount} 轮已过日期，记得更新结果</span>}
+          <span className="ml-auto hidden text-[11px] text-muted sm:inline">按轮次日期自动计算</span>
+        </div>
+      )}
+
+      {rows.length > 0 && <FunnelCard funnel={funnel} weekly={weekly} />}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {[
@@ -229,8 +221,8 @@ export default function TrackerPage() {
 
       <div className="card flex flex-wrap items-center gap-2 p-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索公司 / 岗位 / 渠道 / 备注…"
-          className="input max-w-64 flex-1" />
-        <div className="seg">
+          className="input w-full sm:max-w-64 sm:flex-1" />
+        <div className="seg no-scrollbar max-w-full overflow-x-auto">
           {SORTS.map((s) => (
             <button key={s.id} onClick={() => setSort(s.id)} className={`seg-item ${sort === s.id ? "active" : ""}`}>{s.label}</button>
           ))}
@@ -264,6 +256,7 @@ export default function TrackerPage() {
       )}
 
       <div className="card overflow-hidden">
+        <div className="border-b border-line/40 px-3 py-1.5 text-[11px] text-muted sm:hidden">左右滑动表格，查看全部轮次与备注</div>
         <div className="max-h-[62vh] overflow-auto">
           <table className="w-full min-w-[1080px] border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 bg-surface/95 backdrop-blur">
@@ -293,7 +286,7 @@ export default function TrackerPage() {
                     <div className="text-muted">{t.role || "—"}</div>
                   </td>
                   <td className="px-3 py-2.5 text-muted">{t.channel || "—"}</td>
-                  <td className="px-3 py-2.5 font-mono text-muted">{d10(t.applied_at)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-muted">{d10(t.applied_at)}</td>
                   {cols.map((c) => {
                     const r = roundOf(t, c);
                     const i = t.rounds.findIndex((x) => x.name === c);
@@ -336,74 +329,22 @@ export default function TrackerPage() {
       </div>
 
       {draft && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm" onClick={() => setDraft(null)} />
-          <aside className="rise relative flex h-full w-full max-w-[440px] flex-col overflow-y-auto border-l border-line/50 bg-surface shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/50 bg-surface/95 px-5 py-3 backdrop-blur">
-              <h3 className="text-sm font-semibold">{draft.id ? `编辑 · ${draft.company}` : "新增面试记录"}</h3>
-              <button onClick={() => setDraft(null)} className="rounded-full px-2 py-1 text-muted transition hover:bg-bg">×</button>
-            </div>
-            <div className="space-y-3 px-5 py-4">
-              <label className="block"><span className="label">公司 *</span>
-                <input className="input mt-1" value={draft.company} onChange={(e) => setDraft({ ...draft, company: e.target.value })} placeholder="如：月之暗面" /></label>
-              <label className="block"><span className="label">岗位</span>
-                <input className="input mt-1" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="如：AI 应用开发实习生" /></label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block"><span className="label">渠道</span>
-                  <select className="input mt-1" value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: e.target.value })}>
-                    {[...new Set([...CHANNELS, draft.channel])].filter(Boolean).map((c) => <option key={c}>{c}</option>)}
-                  </select></label>
-                <label className="block"><span className="label">投递日期</span>
-                  <input type="date" className="input mt-1" value={d10(draft.applied_at)} onChange={(e) => setDraft({ ...draft, applied_at: e.target.value })} /></label>
-              </div>
-              <div><span className="label">结果</span>
-                <div className="seg mt-1 w-full">
-                  {RESULTS.map((r) => (
-                    <button key={r.id} onClick={() => setDraft({ ...draft, result: r.id })}
-                      className={`seg-item flex-1 ${draft.result === r.id ? "active" : ""}`}>{r.label}</button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="label">面试轮次（{draft.rounds.length}）</span>
-                  <button onClick={addRound} className="btn-soft text-[11px]">+ 添加轮次</button>
-                </div>
-                <div className="mt-2 space-y-2">
-                  {draft.rounds.map((r, i) => (
-                    <div key={i} className={`rounded-xl border p-2.5 ${focusRound === i ? "border-accent ring-2 ring-accent/20" : "border-line/50 bg-bg/50"}`}>
-                      <div className="flex items-center gap-1.5">
-                        <select className="input flex-1 px-2 py-1 text-xs" value={r.name} onChange={(e) => setRound(i, { name: e.target.value })}>
-                          {[...new Set([...ROUND_PRESETS, r.name])].map((p) => <option key={p}>{p}</option>)}
-                        </select>
-                        <input type="date" className="input w-36 px-2 py-1 text-xs" value={r.date} onChange={(e) => setRound(i, { date: e.target.value })} />
-                        <button onClick={() => setDraft({ ...draft, rounds: draft.rounds.filter((_, j) => j !== i) })}
-                          className="rounded-full px-1.5 text-seal hover:bg-seal/10">×</button>
-                      </div>
-                      <div className="seg mt-1.5 w-full">
-                        {RSTATUS.map((s) => (
-                          <button key={s.id} onClick={() => setRound(i, { status: s.id })}
-                            className={`seg-item flex-1 px-1 text-[11px] ${r.status === s.id ? "active" : ""}`}>{s.label}</button>
-                        ))}
-                      </div>
-                      <input className="input mt-1.5 px-2 py-1 text-xs" value={r.note} placeholder="本轮备注：问了什么 / 表现如何"
-                        onChange={(e) => setRound(i, { note: e.target.value })} />
-                    </div>
-                  ))}
-                  {draft.rounds.length === 0 && <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-[11px] text-muted">还没约面？先记投递，之后逐轮补。</p>}
-                </div>
-              </div>
-              <label className="block"><span className="label">备注</span>
-                <textarea rows={3} className="input mt-1 resize-none" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-                  placeholder="整体感受 / 待复盘问题 / offer 细节…" /></label>
-            </div>
-            <div className="sticky bottom-0 mt-auto flex items-center gap-2 border-t border-line/50 bg-surface/95 px-5 py-3 backdrop-blur">
-              <button onClick={saveDraft} disabled={saving || !draft.company.trim()} className="btn-primary flex-1 text-xs">{saving ? "保存中…" : "保存"}</button>
-              {draft.id && <button onClick={() => removeTracks([draft.id])} className="btn-danger text-xs">删除</button>}
-              <button onClick={() => setDraft(null)} className="btn-ghost text-xs">取消</button>
-            </div>
-          </aside>
-        </div>
+        <TrackDrawer
+          draft={draft}
+          saving={saving}
+          focusRound={focusRound}
+          onChange={setDraft}
+          onClose={() => setDraft(null)}
+          onSave={saveDraft}
+          onRemove={(tid) => removeTracks([tid])}
+          onBrief={openBrief}
+          onDebrief={(company, note) => {
+            const params = new URLSearchParams();
+            if (note) params.set("q", note);
+            if (company) params.set("company", company);
+            navigate(`/p/${id}/debrief${params.toString() ? `?${params}` : ""}`);
+          }}
+        />
       )}
     </div>
   );

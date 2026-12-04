@@ -53,15 +53,15 @@ export default function GeneratePage() {
         <p className="mt-1 text-sm text-muted">基于共享档案简历 + 目标 JD 一键生成，STAR 结构 + 量化口径。成果只来自简历，不编造。</p>
       </header>
 
-      <div className="card mt-5 flex flex-wrap items-end gap-4 p-5">
+      <div className="card mt-5 flex flex-wrap items-center gap-4 p-5">
         <div className="seg">
           {KINDS.map(([v, l]) => (
             <button key={v} onClick={() => setKind(v)} className={`seg-item ${kind === v ? "active" : ""}`}>{l}</button>
           ))}
         </div>
-        <label className="flex flex-col gap-1.5">
-          <span className="label">目标 JD（可选）</span>
-          <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input w-56">
+        <label className="flex items-center gap-2">
+          <span className="label">目标 JD</span>
+          <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input w-56" aria-label="目标 JD（可选）">
             <option value="">不指定（通用）</option>
             {jds.map((j) => <option key={j.id} value={j.id}>{j.structured?.title || j.structured?.company || j.id}</option>)}
           </select>
@@ -98,7 +98,7 @@ export default function GeneratePage() {
         )}
       </div>
 
-      {text && (
+      {text ? (
         <div className="card rise mt-4 p-5">
           <div className="flex items-center justify-between border-b border-line/50 pb-3">
             <span className="text-sm font-semibold">{KINDS.find(([v]) => v === kind)?.[1]}</span>
@@ -109,8 +109,18 @@ export default function GeneratePage() {
           </div>
           <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-relaxed">{text}</pre>
         </div>
+      ) : (
+        <div className="card mt-4 flex flex-col items-center border-dashed px-6 py-10 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg">
+            <svg viewBox="0 0 24 24" className="h-5 w-5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6.5L19 8.5Z" />
+              <path d="M13 3v5.5h6M9 13h6M9 17h4" />
+            </svg>
+          </span>
+          <p className="mt-3 text-sm font-medium">生成的文案会出现在这里</p>
+          <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted">选择类型与 JD 后点「一键生成」，STAR 结构 + 简历里的量化口径，生成后可复制或再生成一版。</p>
+        </div>
       )}
-      {!text && !busy && <p className="mt-6 text-sm text-muted">选择类型与 JD，点「一键生成」。生成后可复制直接使用，或再生成一版。</p>}
     </div>
   );
 }

@@ -18,6 +18,7 @@ class StartRequest(BaseModel):
     profile_id: str
     difficulty: str = "tech"
     jd_id: str | None = None
+    focus: str | None = None
 
 
 class AnswerRequest(BaseModel):
@@ -46,7 +47,7 @@ async def start_session(body: StartRequest, db: AsyncSession = Depends(get_sessi
     db.add(session)
     await db.commit()
 
-    await engine.briefing(db, session, resume, jd_text)
+    await engine.briefing(db, session, resume, jd_text, body.focus)
     await engine.opening(db, session)
     return {"session_id": session.id, "status": session.status}
 

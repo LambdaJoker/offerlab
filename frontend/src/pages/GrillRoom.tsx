@@ -45,6 +45,8 @@ export default function GrillRoom() {
   const profile = useProfileStore((s) => s.profiles.find((p) => p.id === id));
   const [stage, setStage] = useState<Stage>("config");
   const [difficulty, setDifficulty] = useState("pressure");
+  const [focusQ, setFocusQ] = useState(() => params.get("focus") || "");
+  const focusCompany = params.get("company") || "";
   const [messages, setMessages] = useState<Msg[]>([]);
   const [answer, setAnswer] = useState("");
   const [osFeed, setOsFeed] = useState<OsItem[]>([]);
@@ -89,7 +91,9 @@ export default function GrillRoom() {
       const def: Record<string, Def> = {};
       preview.items.forEach((it) => { def[it.target] = { value: 100, status: "active", text: it.text || it.target }; });
       setDefense(def);
-      const res = await api.post<{ session_id: string }>("/grill/sessions", { profile_id: id, difficulty });
+      const res = await api.post<{ session_id: string }>("/grill/sessions", {
+        profile_id: id, difficulty, ...(focusQ.trim() ? { focus: focusQ.trim() } : {}),
+      });
       sidRef.current = res.session_id;
       setMessages([]); setOsFeed([]); setSuspicion(0); setReport(null); setApplied({});
       setStage("play");
@@ -237,32 +241,62 @@ export default function GrillRoom() {
         </div>
 
         {stage === "config" && (
-          <div className="flex flex-1 items-center justify-center overflow-auto p-4 sm:p-6">
-            <div className="rise w-full max-w-lg text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-seal/10">
-                <svg viewBox="0 0 24 24" className="h-6 w-6 text-seal" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                  <circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
-                </svg>
+          <div className="flex flex-1 items-center justify-center overflow-auto p-4 sm:p-8">
+            <div className="rise grid w-full max-w-3xl gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-10">
+              <div className="text-center lg:text-left">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-seal/10 lg:mx-0">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6 text-seal" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+                  </svg>
+                </div>
+                <h2 className="mt-4 text-2xl font-semibold tracking-tight">你的简历，AI 来审。</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">选择难度开始。AI 面试官逐条拷问简历，答不上来的就是真实面试会被打穿的洞。</p>
+                {focusQ && (
+                  <div className="mx-auto mt-3 flex max-w-sm items-start gap-2 rounded-xl border border-info/30 bg-info/5 px-3 py-2 text-left lg:mx-0">
+                    <span className="mt-0.5 shrink-0 text-[10px] font-semibold text-info">定向考点</span>
+                    <span className="min-w-0 flex-1 text-[12px] leading-snug">
+                      {focusQ}
+                      {focusCompany && <span className="text-muted"> · 来自 {focusCompany} 的复盘</span>}
+                    </span>
+                    <button onClick={() => setFocusQ("")} className="shrink-0 px-1 text-muted transition hover:text-seal" title="本次不拷打这题">×</button>
+                  </div>
+                )}
+                <div className="mt-4 grid grid-cols-3 gap-1.5 lg:hidden">
+                  {DIFFS.map((d) => (
+                    <button key={d.id} onClick={() => setDifficulty(d.id)}
+                      className={`seg-item justify-center border ${difficulty === d.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/60 bg-surface"}`}>
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={start} disabled={busy} className="btn-primary mt-5 w-full bg-seal py-2.5 hover:bg-seal/90 lg:w-auto lg:px-8">
+                  {busy ? "备课中（生成考点）…" : `开始拷打（${DIFFS.find((d) => d.id === difficulty)?.label}）`}
+                </button>
+                <button onClick={loadLastReport} className="btn-ghost mt-2 w-full text-xs lg:hidden">加载最近报告</button>
               </div>
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight">你的简历，AI 来审。</h2>
-              <p className="mt-2 text-sm text-muted">选择难度开始。AI 面试官逐条拷问简历，答不上来的就是真实面试会被打穿的洞。</p>
-              <div className="mt-4 grid grid-cols-3 gap-1.5 lg:hidden">
-                {DIFFS.map((d) => (
-                  <button key={d.id} onClick={() => setDifficulty(d.id)}
-                    className={`seg-item justify-center border ${difficulty === d.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/60 bg-surface"}`}>
-                    {d.label}
-                  </button>
-                ))}
+
+              <div className="card p-4 text-left sm:p-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">拷打机制</span>
+                  <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted">Mechanics</span>
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {[
+                    ["逐条拷打", "技能与项目条目逐个过，防线实时掉血"],
+                    ["内心 OS", "面试官怀疑度与心理活动全程可见"],
+                    ["结案补课", "击穿项一键回写简历 + 精选补课清单"],
+                  ].map(([t, d]) => (
+                    <li key={t} className="flex items-start gap-2">
+                      <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-seal/60" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium">{t}</div>
+                        <div className="mt-0.5 text-[11px] leading-relaxed text-muted">{d}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 border-t border-line/50 pt-2.5 text-[11px] leading-relaxed text-muted">不限轮次：答得扎实才放行，答得虚会顺着弱点一直追问；中途可随时收工看结案报告。</p>
               </div>
-              <div className="mt-5 hidden grid-cols-3 gap-2 text-left lg:grid">
-                <div className="rounded-xl border border-line/50 bg-bg p-3"><div className="text-[11px] font-semibold">逐条拷打</div><div className="mt-1 text-[10px] leading-relaxed text-muted">技能与项目条目逐个过，防线实时掉血</div></div>
-                <div className="rounded-xl border border-line/50 bg-bg p-3"><div className="text-[11px] font-semibold">内心 OS</div><div className="mt-1 text-[10px] leading-relaxed text-muted">面试官怀疑度与心理活动全程可见</div></div>
-                <div className="rounded-xl border border-line/50 bg-bg p-3"><div className="text-[11px] font-semibold">结案补课</div><div className="mt-1 text-[10px] leading-relaxed text-muted">击穿项一键回写简历 + 精选补课清单</div></div>
-              </div>
-              <button onClick={start} disabled={busy} className="btn-primary mt-5 w-full bg-seal py-2.5 hover:bg-seal/90">
-                {busy ? "备课中（生成考点）…" : `开始拷打（${DIFFS.find((d) => d.id === difficulty)?.label}）`}
-              </button>
-              <button onClick={loadLastReport} className="btn-ghost mt-2 w-full text-xs lg:hidden">加载最近报告</button>
             </div>
           </div>
         )}

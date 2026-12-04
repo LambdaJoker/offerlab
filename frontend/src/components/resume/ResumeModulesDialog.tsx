@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useRef } from "react";
+import { useFocusTrap } from "../useFocusTrap";
 import { ask } from "../../store/ui";
 import { useResumeStore } from "../../store/resume";
 import { BUILTIN_SECTIONS, SECTION_PRESETS, nextId } from "../../lib/types";
@@ -9,12 +10,8 @@ const emptyMeta: XMeta = { schemaVersion: "1.0", profileId: "", updatedAt: "", h
 export default function ResumeModulesDialog({ onClose }: { onClose: () => void }) {
   const draft = useResumeStore((s) => s.draft);
   const setDraft = useResumeStore((s) => s.setDraft);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, !!draft, onClose);
 
   if (!draft) return null;
   const meta = draft["x-meta"] ?? emptyMeta;
@@ -56,8 +53,8 @@ export default function ResumeModulesDialog({ onClose }: { onClose: () => void }
 
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="简历模块管理" onClick={(e) => e.stopPropagation()}
-        className="card rise flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden p-0">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="简历模块管理" tabIndex={-1} onClick={(e) => e.stopPropagation()}
+        className="card rise flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden p-0 outline-none">
         <div className="flex items-center justify-between border-b border-line/60 px-5 py-3.5">
           <div>
             <h3 className="text-base font-semibold tracking-tight">简历模块</h3>

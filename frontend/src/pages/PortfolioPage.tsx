@@ -85,7 +85,7 @@ export default function PortfolioPage() {
 
       <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line/50 pt-6">
         <h3 className="text-lg font-semibold tracking-tight">完整项目库</h3>
-        <span className="text-sm text-muted">{all.length || "…"} 个预设项目</span>
+        <span className="text-sm text-muted">{all.length > 0 ? `${all.length} 个预设项目 · 按难度与技能筛选` : "更多难度与方向的练习项目，按技能筛选"}</span>
         <button onClick={() => setShowAll((v) => !v)} className="btn-soft ml-auto text-xs">{showAll ? "收起" : "浏览全部 →"}</button>
       </div>
 

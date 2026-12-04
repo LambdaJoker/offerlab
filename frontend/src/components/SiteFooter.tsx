@@ -175,6 +175,7 @@ export default function SiteFooter() {
         <span>个人原创作品 · 演示数据均为虚构示例</span>
         <div className="ml-auto flex items-center gap-4">
           <VisitReport />
+          <Link to="/guide" className="transition hover:text-ink hover:underline">使用指南</Link>
           <Link to="/about" className="transition hover:text-ink hover:underline">原创声明</Link>
           <Link to="/hall" className="transition hover:text-ink hover:underline">档案馆</Link>
           <span>© 2026</span>

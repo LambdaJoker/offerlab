@@ -11,21 +11,30 @@ export interface Profile {
 interface ProfileState {
   profiles: Profile[];
   loading: boolean;
+  loaded: boolean;
   fetchProfiles: () => Promise<void>;
   createProfile: (name: string, targetRole: string) => Promise<Profile>;
   deleteProfile: (id: string) => Promise<void>;
 }
 
+let inflight: Promise<void> | null = null;
+
 export const useProfileStore = create<ProfileState>((set, get) => ({
   profiles: [],
   loading: false,
+  loaded: false,
   fetchProfiles: async () => {
-    set({ loading: true });
-    try {
-      set({ profiles: await api.get<Profile[]>("/profiles") });
-    } finally {
-      set({ loading: false });
-    }
+    if (inflight) return inflight;
+    inflight = (async () => {
+      set({ loading: true });
+      try {
+        set({ profiles: await api.get<Profile[]>("/profiles") });
+      } finally {
+        set({ loading: false, loaded: true });
+        inflight = null;
+      }
+    })();
+    return inflight;
   },
   createProfile: async (name, targetRole) => {
     const p = await api.post<Profile>("/profiles", { name, target_role: targetRole });

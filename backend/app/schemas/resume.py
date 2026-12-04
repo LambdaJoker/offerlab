@@ -24,6 +24,8 @@ class Basics(BaseModel):
     age: str = ""
     summary: str = ""
     photo: str = ""
+    website: str = ""
+    github: str = ""
 
 
 class EducationItem(BaseModel):
@@ -46,6 +48,7 @@ class SkillItem(BaseModel):
     claimedLevel: str = "了解"
     verifiedLevel: str = ""
     lastVerifiedAt: str = ""
+    detail: str = ""
     x_evidence: list[str] = Field(default_factory=list, alias="x-evidence")
 
 
@@ -139,7 +142,7 @@ class Resume(BaseModel):
             for b in p.bullets:
                 out.append({"id": b.id, "kind": "project", "context": f"{p.name}（{'/'.join(p.stack)}）", "text": b.text})
         for s in self.skills:
-            out.append({"id": s.id, "kind": "skill", "context": f"技能自评：{s.claimedLevel}", "text": s.name})
+            out.append({"id": s.id, "kind": "skill", "context": f"技能自评：{s.claimedLevel}", "text": s.detail or s.name})
         return out
 
 

@@ -149,10 +149,10 @@ export default function GrowthPage() {
         <div className="card p-4"><div className="text-2xl font-semibold text-accent">{verified}</div><div className="mt-0.5 text-xs text-muted">已实测</div></div>
         <div className="card p-4"><div className="text-2xl font-semibold text-seal">{over}</div><div className="mt-0.5 text-xs text-muted">存在高估</div></div>
         <div className="card p-4"><div className="text-2xl font-semibold text-warn">{openHours}h</div><div className="mt-0.5 text-xs text-muted">待补课 {openGaps.length} 项</div></div>
-        <div className="card p-4"><div className="text-2xl font-semibold text-bili">{biliZh}</div><div className="mt-0.5 text-xs text-muted">B站中文精品课</div></div>
+        <div className="card col-span-2 p-4 sm:col-span-1"><div className="text-2xl font-semibold text-bili">{biliZh}</div><div className="mt-0.5 text-xs text-muted">B站中文精品课</div></div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
         <div className="card p-5">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold tracking-tight">能力图谱 · 自评 vs 实测</h3>

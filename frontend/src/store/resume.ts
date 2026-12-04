@@ -17,6 +17,7 @@ interface ResumeState {
   importText: (text: string) => Promise<boolean>;
   rollback: (versionId: string) => Promise<void>;
   loadVersions: () => Promise<void>;
+  fetchVersionResume: (versionId: string) => Promise<Resume>;
   clearErrors: () => void;
 }
 
@@ -82,6 +83,13 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       set({ fieldErrors: [{ loc: ["json"], msg: "不是合法的 JSON 文本" }] });
       return false;
     }
+    const looksLikeResume =
+      !!parsed && typeof parsed === "object" && !Array.isArray(parsed) &&
+      typeof (parsed as Record<string, unknown>).basics === "object" && (parsed as Record<string, unknown>).basics !== null;
+    if (!looksLikeResume) {
+      set({ fieldErrors: [{ loc: ["json"], msg: "不是 OfferLab 简历 JSON：缺少 basics 字段。其他简历工具导出的格式无法直接导入，请使用本工具「导出」得到的文件" }] });
+      return false;
+    }
     try {
       const res = await api.post<{ version: number; resume: Resume }>(`/profiles/${profileId}/resume/import`, parsed);
       set({
@@ -111,6 +119,11 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
   loadVersions: async () => {
     const versions = await api.get<ResumeVersion[]>(`/profiles/${get().profileId}/resume/versions`);
     set({ versions });
+  },
+
+  fetchVersionResume: async (versionId) => {
+    const res = await api.get<{ resume: Resume }>(`/profiles/${get().profileId}/resume/versions/${versionId}`);
+    return res.resume;
   },
 
   clearErrors: () => set({ fieldErrors: [] }),

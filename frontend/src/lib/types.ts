@@ -17,6 +17,8 @@ export interface Basics {
   age: string;
   summary: string;
   photo: string;
+  website: string;
+  github: string;
 }
 export interface EducationItem {
   id: string;
@@ -35,6 +37,7 @@ export interface SkillItem {
   claimedLevel: string;
   verifiedLevel: string;
   lastVerifiedAt: string;
+  detail?: string;
   "x-evidence": string[];
 }
 export interface ExperienceItem {

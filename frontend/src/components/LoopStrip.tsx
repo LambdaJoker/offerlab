@@ -54,11 +54,11 @@ export default function LoopStrip({ profiles, activeModule, onJump }: {
         <h2 className="text-sm font-semibold tracking-tight">求职闭环</h2>
         <span className="hidden text-[11px] text-muted sm:inline">全部档案实时进度 · 点任一环节直达</span>
       </div>
-      <div className="no-scrollbar flex items-stretch gap-1 overflow-x-auto">
+      <div className="grid grid-cols-2 gap-1 sm:flex sm:items-stretch sm:overflow-visible">
         {nodes.map((n, i) => (
-          <div key={n.id} className="flex shrink-0 items-center gap-1 lg:min-w-0 lg:flex-1">
+          <div key={n.id} className={`flex min-w-0 items-center gap-1 sm:shrink-0 sm:flex-1 lg:min-w-0 ${i === nodes.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
             <Node {...n} active={activeModule === n.module && (n.id !== "retest" || recovered > 0)} onClick={() => onJump(n.module)} />
-            {i < nodes.length - 1 && <span className="shrink-0 text-[11px] text-line" aria-hidden>›</span>}
+            {i < nodes.length - 1 && <span className="hidden shrink-0 text-[11px] text-line sm:inline" aria-hidden>›</span>}
           </div>
         ))}
       </div>

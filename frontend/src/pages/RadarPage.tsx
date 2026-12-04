@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isWebDemo } from "../lib/mode";
+import type { Resume } from "../lib/types";
 
 interface Structured { title: string; company: string; required_skills: string[]; bonus_skills: string[]; salary: string; location: string; deadline: string }
 interface Jd { id: string; structured: Structured }
@@ -44,6 +45,7 @@ export default function RadarPage() {
   const [drag, setDrag] = useState<string>("");
 
   const [pool, setPool] = useState<PoolJob[]>([]);
+  const [poolLoading, setPoolLoading] = useState(true);
   const [sources, setSources] = useState<SourceMeta[]>([]);
   const [blocked, setBlocked] = useState<BlockedMeta[]>([]);
   const [hint, setHint] = useState<BlockedMeta | null>(null);
@@ -58,17 +60,26 @@ export default function RadarPage() {
   const [poolRegion, setPoolRegion] = useState("");
   const [poolQ, setPoolQ] = useState("");
   const [adopting, setAdopting] = useState("");
+  const [resume, setResume] = useState<Resume | null>(null);
   const pasteRef = useRef<HTMLTextAreaElement>(null);
 
   const loadJds = async () => { setJds(await api.get<Jd[]>(`/profiles/${id}/jds`)); };
   const loadApps = async () => { setApps(await api.get<App[]>(`/profiles/${id}/applications`)); };
   const loadPool = async () => {
-    const r = await api.get<{ sources: SourceMeta[]; blocked: BlockedMeta[]; total: number; jobs: PoolJob[]; snapshot_at?: string }>("/jd-pool");
-    setSources(r.sources); setBlocked(r.blocked || []); setPool(r.jobs); setPoolTotal(r.total);
-    setSnapshotAt(r.snapshot_at || "");
-    setPicked((p) => (p.size ? p : new Set(r.sources.filter((s) => s.region === "cn").map((s) => s.id))));
+    setPoolLoading(true);
+    try {
+      const r = await api.get<{ sources: SourceMeta[]; blocked: BlockedMeta[]; total: number; jobs: PoolJob[]; snapshot_at?: string }>("/jd-pool");
+      setSources(r.sources); setBlocked(r.blocked || []); setPool(r.jobs); setPoolTotal(r.total);
+      setSnapshotAt(r.snapshot_at || "");
+      setPicked((p) => (p.size ? p : new Set(r.sources.filter((s) => s.region === "cn").map((s) => s.id))));
+    } finally {
+      setPoolLoading(false);
+    }
   };
   useEffect(() => { loadJds(); loadApps(); loadPool(); }, [id]);
+  useEffect(() => {
+    api.get<Resume>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null));
+  }, [id]);
 
   const extract = async () => {
     if (!raw.trim()) return;
@@ -119,6 +130,22 @@ export default function RadarPage() {
   };
 
   const selJd = jds.find((j) => j.id === sel);
+  const coverage = useMemo(() => {
+    if (!selJd || !resume) return null;
+    const hay = [
+      resume.basics.label, resume.basics.summary,
+      ...(resume.skills ?? []).map((s) => `${s.name} ${s.detail || ""}`),
+      ...(resume.education ?? []).flatMap((e) => [e.major, ...(e.courses ?? [])]),
+      ...(resume.experience ?? []).flatMap((e) => [e.summary, ...(e.bullets ?? []).map((b) => b.text)]),
+      ...(resume.projects ?? []).flatMap((p) => [...(p.stack ?? []), ...(p.bullets ?? []).map((b) => b.text)]),
+      ...(resume.sections ?? []).flatMap((s) => (s.items ?? []).flatMap((i) => [i.heading, i.sub, ...(i.bullets ?? []).map((b) => b.text)])),
+    ].join("\n").toLowerCase();
+    const keys = [...new Set([...selJd.structured.required_skills, ...selJd.structured.bonus_skills])].filter(Boolean);
+    const hit = keys.filter((k) => hay.includes(k.toLowerCase()));
+    const miss = keys.filter((k) => !hay.includes(k.toLowerCase()));
+    return { hit, miss };
+  }, [selJd, resume]);
+
   const poolShown = useMemo(() => {
     let out = pool;
     if (poolRegion) out = out.filter((j) => j.region === poolRegion);
@@ -236,9 +263,10 @@ export default function RadarPage() {
               <option key={s.id} value={s.id}>{s.label}</option>
             ))}
           </select>
-          <input value={poolQ} onChange={(e) => setPoolQ(e.target.value)} placeholder="过滤岗位 / 公司 / 标签…" className="input max-w-56 flex-1" />
+          <input value={poolQ} onChange={(e) => setPoolQ(e.target.value)} placeholder="过滤岗位 / 公司 / 标签…" className="input w-full sm:max-w-56 sm:flex-1" />
           <span className="ml-auto text-xs text-muted">{poolShown.length} 条</span>
         </div>
+        <div className="border-b border-line/40 px-4 py-1.5 text-[11px] text-muted sm:hidden">左右滑动表格，查看薪资、标签与发布日</div>
         <div className="max-h-[46vh] overflow-auto">
           <table className="w-full min-w-[900px] border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 bg-surface/95 backdrop-blur">
@@ -257,7 +285,7 @@ export default function RadarPage() {
               {poolShown.map((j) => (
                 <tr key={j.id} className="border-b border-line/40 transition last:border-0 hover:bg-bg/70">
                   <td className="px-4 py-2.5">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${SOURCE_TINT[j.source] || "bg-bg text-muted"}`}>{j.source_label}</span>
+                    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${SOURCE_TINT[j.source] || "bg-bg text-muted"}`}>{j.source_label}</span>
                   </td>
                   <td className="px-4 py-2.5 font-medium">{j.company || "—"}</td>
                   <td className="max-w-72 px-4 py-2.5">
@@ -269,8 +297,8 @@ export default function RadarPage() {
                     <span className="flex flex-wrap gap-1">{j.tags.slice(0, 4).map((t) => <span key={t} className="tag">{t}</span>)}</span>
                   </td>
                   <td className="px-4 py-2.5 font-mono text-muted">{(j.posted_at || "").slice(0, 10) || "—"}</td>
-                  <td className="px-4 py-2.5">
-                    <button onClick={() => adopt(j.id)} disabled={adopting === j.id} className="btn-soft text-[11px]">
+                  <td className="whitespace-nowrap px-4 py-2.5">
+                    <button onClick={() => adopt(j.id)} disabled={adopting === j.id} className="btn-soft whitespace-nowrap text-[11px]">
                       {adopting === j.id ? "采纳中…" : "采纳"}
                     </button>
                   </td>
@@ -278,7 +306,7 @@ export default function RadarPage() {
               ))}
               {poolShown.length === 0 && (
                 <tr><td colSpan={8} className="px-6 py-12 text-center text-sm text-muted">
-                  {pool.length === 0 ? "池是空的。点「开始抓取」从国内大厂官网与海外公开源拉一批真实 JD。" : "没有匹配的岗位，换个过滤词。"}
+                  {poolLoading ? "正在载入 JD 快照…" : pool.length === 0 ? "池是空的。点「开始抓取」从国内大厂官网与海外公开源拉一批真实 JD。" : "没有匹配的岗位，换个过滤词。"}
                 </td></tr>
               )}
             </tbody>
@@ -326,6 +354,25 @@ export default function RadarPage() {
               </div>
               <div className="mt-3 text-xs"><span className="text-muted">要求：</span>{selJd.structured.required_skills.join(" / ")}</div>
               {selJd.structured.bonus_skills.length > 0 && <div className="mt-1 text-xs"><span className="text-muted">加分：</span>{selJd.structured.bonus_skills.join(" / ")}</div>}
+              {coverage && (coverage.hit.length + coverage.miss.length > 0) && (
+                <div className="mt-3 rounded-xl border border-line/50 bg-bg/60 p-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-medium">简历关键词体检</span>
+                    <span className="text-muted">覆盖 {coverage.hit.length}/{coverage.hit.length + coverage.miss.length} · 本地字面比对</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {coverage.hit.map((k) => (
+                      <span key={k} className="rounded-full bg-held/10 px-2 py-0.5 text-[10px] font-medium text-held">✓ {k}</span>
+                    ))}
+                    {coverage.miss.map((k) => (
+                      <span key={k} className="rounded-full bg-seal/10 px-2 py-0.5 text-[10px] font-medium text-seal">缺 {k}</span>
+                    ))}
+                  </div>
+                  {coverage.miss.length > 0 && (
+                    <p className="mt-1.5 text-[10px] text-muted">未提及不代表不会：确有其事再写进简历，别硬塞——拷打会穿。</p>
+                  )}
+                </div>
+              )}
               {match && (
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-line/50 bg-bg p-4 text-center">
@@ -344,22 +391,37 @@ export default function RadarPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {STAGES.map((s) => (
-              <div key={s.id} onDragOver={(e) => e.preventDefault()}
-                onDrop={() => { if (drag) move(drag, s.id); setDrag(""); }}
-                className="min-h-[160px] rounded-2xl border border-line/50 bg-bg/60 p-2">
-                <div className="mb-2 border-b border-line/50 pb-1.5 text-center text-xs font-semibold text-muted">{s.label}</div>
-                <div className="space-y-2">
-                  {apps.filter((a) => a.stage === s.id).map((a) => (
-                    <div key={a.id} draggable onDragStart={() => setDrag(a.id)}
-                      className="card cursor-grab p-2.5 text-xs active:cursor-grabbing">
-                      {a.title || a.jd_id}
+          <div>
+            <div className="mb-2 flex items-baseline justify-between px-0.5">
+              <span className="text-sm font-semibold tracking-tight">投递看板</span>
+              <span className="text-[11px] text-muted">拖拽卡片切换阶段</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {STAGES.map((s, i) => {
+                const cards = apps.filter((a) => a.stage === s.id);
+                return (
+                  <div key={s.id} onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => { if (drag) move(drag, s.id); setDrag(""); }}
+                    className={`min-h-[160px] rounded-2xl border border-line/50 bg-bg/60 p-2 ${i === STAGES.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                    <div className="mb-2 flex items-center justify-center gap-1.5 border-b border-line/50 pb-1.5 text-xs font-semibold text-muted">
+                      {s.label}
+                      <span className="rounded-full bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal">{cards.length}</span>
                     </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+                    <div className="space-y-2">
+                      {cards.map((a) => (
+                        <div key={a.id} draggable onDragStart={() => setDrag(a.id)}
+                          className="card cursor-grab p-2.5 text-xs active:cursor-grabbing">
+                          {a.title || a.jd_id}
+                        </div>
+                      ))}
+                      {cards.length === 0 && (
+                        <div className="rounded-xl border border-dashed border-line/60 px-2 py-4 text-center text-[10px] text-muted/70">暂无</div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

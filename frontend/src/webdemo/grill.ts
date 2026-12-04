@@ -51,10 +51,43 @@ function writeBack(session: Row, report: Row): void {
   saveResumeVersion(session.profile_id, data);
 }
 
-export function briefing(session: Row, items: Item[]): void {
+// 最长公共子串：把复盘原题和最相关的简历条目对上，决定定向考点的落点
+function lcsScore(a: string, b: string): number {
+  const n = a.length, m = b.length;
+  if (!n || !m) return 0;
+  let prev = new Array<number>(m + 1).fill(0);
+  let best = 0;
+  for (let i = 1; i <= n; i++) {
+    const cur = new Array<number>(m + 1).fill(0);
+    for (let j = 1; j <= m; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        cur[j] = prev[j - 1] + 1;
+        if (cur[j] > best) best = cur[j];
+      }
+    }
+    prev = cur;
+  }
+  return best;
+}
+
+function focusTarget(items: Item[], focus: string): string | null {
+  const f = focus.slice(0, 200);
+  let best: string | null = null;
+  let bestScore = 0;
+  for (const it of items) {
+    const s = lcsScore(f, `${it.context} ${it.text}`.slice(0, 200));
+    if (s > bestScore) { bestScore = s; best = it.id; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+
+export function briefing(session: Row, items: Item[], focus?: string): void {
   const points = generateExamPoints(items);
   const pointsMap: Record<string, any> = {};
   for (const row of points) pointsMap[row.target] = row.points;
+  const fq = (focus || "").trim();
+  const ft = fq ? focusTarget(items, fq) : null;
+  if (ft && fq) pointsMap[ft] = [{ id: "focus-1", q: fq, weight: 2 }, ...pointsMap[ft]];
   for (const it of items) {
     insert("exam_points", { id: newId("ep"), resume_item_id: it.id, session_id: session.id, points_json: { target: it.id, points: pointsMap[it.id] } });
   }
@@ -62,6 +95,8 @@ export function briefing(session: Row, items: Item[]): void {
     difficulty: session.difficulty, suspicion: 0, turn: 0, budget: BUDGET, current_target: null,
     items: Object.fromEntries(items.map((it) => [it.id, { defense: 100, status: "active", context: it.context, text: it.text, hit: [] }])),
     points: pointsMap,
+    focus_target: ft,
+    focus: ft ? fq : null,
   };
   session.status = "opening";
   commit();
@@ -101,7 +136,7 @@ async function streamQuestion(session: Row, target: string): Promise<string> {
 export async function opening(session: Row): Promise<void> {
   const state = session.state_json;
   const projects = Object.keys(state.items).filter((i) => i.startsWith("pr-"));
-  const target = projects[0] || chooseTarget(state);
+  const target = state.focus_target || projects[0] || chooseTarget(state);
   session.status = "probing";
   commit();
   await streamQuestion(session, target!);

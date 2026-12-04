@@ -128,53 +128,56 @@ export default function InterviewPage() {
       </div>
 
       {stage === "config" && (
-        <div className="flex flex-1 items-center justify-center overflow-auto p-6">
-          <div className="rise w-full max-w-lg">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10">
-              <svg viewBox="0 0 24 24" className="h-6 w-6 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
-            </div>
-            <h2 className="mt-4 text-center text-2xl font-semibold tracking-tight">完整面试流程演练</h2>
-            <p className="mt-2 text-center text-sm text-muted">自我介绍 → 项目深挖 → 技术基础 → 场景题 → 反问。每环节不限轮次：答得扎实才放行，答得虚就顺着弱点一直追问；真没思路了可以主动跳过。</p>
-
-            <div className="card mt-5 p-4">
-              <div className="flex items-center justify-between">
-                <span className="label">面试岗位 · 自动识别自简历</span>
-                <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">{ROLE_META[derived.tag].label}</span>
+        <div className="flex flex-1 items-center justify-center overflow-auto p-4 sm:p-8">
+          <div className="rise grid w-full max-w-4xl gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-10">
+            <div className="text-center lg:text-left">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 lg:mx-0">
+                <svg viewBox="0 0 24 24" className="h-6 w-6 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                </svg>
               </div>
-              <div className="mt-2 text-lg font-semibold tracking-tight">{roleLabel}</div>
-              {derived.evidence.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {derived.evidence.map((e) => <span key={e} className="tag">{e}</span>)}
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight">完整面试流程演练</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">自我介绍 → 项目深挖 → 技术基础 → 场景题 → 反问。每环节不限轮次：答得扎实才放行，答得虚就顺着弱点一直追问；真没思路了可以主动跳过。</p>
+              <button onClick={start} disabled={busy} className="btn-primary mt-5 w-full py-2.5 lg:w-auto lg:px-8">{busy ? "准备中…" : "开始模拟面试"}</button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="card p-4">
+                <div className="flex items-center justify-between">
+                  <span className="label">面试岗位 · 自动识别自简历</span>
+                  <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">{ROLE_META[derived.tag].label}</span>
                 </div>
-              ) : (
-                <p className="mt-2 text-xs text-muted">简历技能较少，默认按 AI 应用方向抽题。先在简历工坊补充技能与项目栈。</p>
-              )}
-              <p className="mt-3 border-t border-line/50 pt-2 text-[11px] text-muted">识别依据：求职方向 + 技能清单 + 项目技术栈。无需手动选择岗位。</p>
-            </div>
-
-            <div className="card mt-3 p-4">
-              <div className="flex items-center justify-between">
-                <span className="label">五环节 · 题库覆盖</span>
-                <span className="text-[11px] text-muted">{bank ? `${bank.total} 题 · 按 JD 标签加权抽题` : "题库加载中…"}</span>
-              </div>
-              <div className="mt-2 grid grid-cols-5 gap-1.5">
-                {STAGES.map((s, i) => (
-                  <div key={s.id} className="rounded-xl bg-bg px-1 py-2 text-center">
-                    <div className="font-mono text-[10px] text-muted">{i + 1}</div>
-                    <div className="mt-0.5 text-[11px] font-medium leading-tight">{s.label}</div>
-                    <div className="mt-1 font-mono text-[11px] text-accent">{bank ? `${bank.by_stage[s.id] || 0} 题` : "…"}</div>
+                <div className="mt-2 text-lg font-semibold tracking-tight">{roleLabel}</div>
+                {derived.evidence.length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {derived.evidence.map((e) => <span key={e} className="tag">{e}</span>)}
                   </div>
-                ))}
+                ) : (
+                  <p className="mt-2 text-xs text-muted">简历技能较少，默认按 AI 应用方向抽题。先在简历工坊补充技能与项目栈。</p>
+                )}
+                <p className="mt-3 border-t border-line/50 pt-2 text-[11px] text-muted">识别依据：求职方向 + 技能清单 + 项目技术栈。无需手动选择岗位。</p>
               </div>
-              {bank && bank.tags.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">{bank.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
-              )}
-              <p className="mt-2 border-t border-line/50 pt-2 text-[11px] text-muted">环节内不限轮追问：达标或主动跳过才进入下一环节；结案评分回写能力图谱。</p>
-            </div>
 
-            <button onClick={start} disabled={busy} className="btn-primary mt-4 w-full py-2.5">{busy ? "准备中…" : "开始模拟面试"}</button>
+              <div className="card p-4">
+                <div className="flex items-center justify-between">
+                  <span className="label">五环节 · 题库覆盖</span>
+                  <span className="text-[11px] text-muted">{bank ? `${bank.total} 题 · 按 JD 标签加权抽题` : "题库加载中…"}</span>
+                </div>
+                <div className="mt-2 grid grid-cols-5 gap-1.5">
+                  {STAGES.map((s, i) => (
+                    <div key={s.id} className="rounded-xl bg-bg px-1 py-2 text-center">
+                      <div className="font-mono text-[10px] text-muted">{i + 1}</div>
+                      <div className="mt-0.5 text-[11px] font-medium leading-tight">{s.label}</div>
+                      <div className="mt-1 font-mono text-[11px] text-accent">{bank ? `${bank.by_stage[s.id] || 0} 题` : "…"}</div>
+                    </div>
+                  ))}
+                </div>
+                {bank && bank.tags.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">{bank.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+                )}
+                <p className="mt-2 border-t border-line/50 pt-2 text-[11px] text-muted">环节内不限轮追问：达标或主动跳过才进入下一环节；结案评分回写能力图谱。</p>
+              </div>
+            </div>
           </div>
         </div>
       )}

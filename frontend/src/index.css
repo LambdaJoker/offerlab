@@ -5,7 +5,7 @@
   --color-surface: var(--site-surface, #ffffff);
   --color-line: var(--site-border, #d2d2d7);
   --color-ink: var(--site-fg, #1d1d1f);
-  --color-muted: var(--site-muted, #86868b);
+  --color-muted: var(--site-muted, #6e6e73);
   --color-accent: var(--site-accent, #0071e3);
   --color-seal: #ff3b30;
   --color-held: #34c759;
@@ -169,6 +169,22 @@
   }
   .no-scrollbar {
     scrollbar-width: none;
+  }
+
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] .details-when-closed {
+    display: none;
+  }
+  details > summary .details-caret {
+    transition: transform 180ms ease;
+  }
+  details[open] > summary .details-caret {
+    transform: rotate(45deg);
   }
 
   .rise {
