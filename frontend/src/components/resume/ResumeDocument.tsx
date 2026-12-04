@@ -4,6 +4,10 @@ import { toast } from "../../store/ui";
 import { LEVELS, newBullet, nextId } from "../../lib/types";
 import { fileToPhoto } from "../../lib/photo";
 import type { CustomItem, Resume, SkillItem, XMeta } from "../../lib/types";
+import type { TemplateId } from "../../lib/resumeTemplate";
+
+const serifFont = 'Georgia, "Songti SC", "SimSun", "Noto Serif SC", serif';
+const warm = "#8a5f3a";
 
 const inp = "input";
 const lab = "label";
@@ -51,7 +55,35 @@ function Block({
   );
 }
 
-function SectionHead({ n, title, count }: { n: string; title: string; count?: number }) {
+function SectionHead({ t, n, title, count }: { t: TemplateId; n: string; title: string; count?: number }) {
+  if (t === "ats") {
+    return <h3 className="mt-6 mb-2 border-b-2 border-ink/80 pb-1 text-[13px] font-bold tracking-wide">{title}</h3>;
+  }
+  if (t === "business") {
+    return (
+      <h3 className="mt-6 mb-2.5 flex items-baseline gap-2 border-l-[3px] border-accent pl-2 text-[13.5px] font-semibold tracking-tight">
+        {title}
+        {count != null && <span className="ml-auto text-[10px] font-normal text-muted">{count} 项</span>}
+      </h3>
+    );
+  }
+  if (t === "academic") {
+    return (
+      <h3 className="mt-6 mb-2 border-b border-ink/25 pb-1 text-[13px] font-semibold tracking-[0.12em]" style={{ fontFamily: serifFont }}>
+        {title}
+      </h3>
+    );
+  }
+  if (t === "editorial") {
+    return (
+      <h3 className="mt-7 mb-2.5 flex items-baseline gap-2.5">
+        <span className="font-mono text-[10px] tracking-wider" style={{ color: warm }}>{n}</span>
+        <span className="text-[13px] font-semibold tracking-wide text-ink" style={{ fontFamily: serifFont }}>{title}</span>
+        <span className="h-px flex-1 bg-ink/15" />
+        {count != null && <span className="text-[10px] text-muted">{count}</span>}
+      </h3>
+    );
+  }
   return (
     <h3 className="mt-7 mb-3 flex items-baseline gap-2 border-b border-line/60 pb-1.5 text-sm font-semibold tracking-tight">
       <span className="font-mono text-[10px] font-normal text-muted">{n}</span>
@@ -61,7 +93,7 @@ function SectionHead({ n, title, count }: { n: string; title: string; count?: nu
   );
 }
 
-export default function ResumeDocument({ width = 794 }: { width?: number }) {
+export default function ResumeDocument({ width = 794, template = "classic" }: { width?: number; template?: TemplateId }) {
   const draft = useResumeStore((s) => s.draft);
   const setDraft = useResumeStore((s) => s.setDraft);
   const [editing, setEditing] = useState<string | null>(null);
@@ -91,6 +123,9 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
   const customNums = customSections.map(() => num());
 
   const ageText = b.age ? (/岁$/.test(b.age) ? b.age : `${b.age} 岁`) : "—";
+  const bulletCls = template === "ats" ? "text-ink/70" : template === "editorial" ? "" : "text-accent";
+  const bulletStyle = template === "editorial" ? { color: warm } : undefined;
+  const bulletGlyph = template === "ats" ? "•" : template === "editorial" ? "—" : "▸";
 
   // 填了描述按「类别：描述」整行排版，没填的仍用标签
   const detailedSkills = draft.skills.filter((s) => (s.detail ?? "").trim());
@@ -116,6 +151,10 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
           <span className="text-muted">：</span>
           <span className="text-ink/85">{s.detail}</span>
         </p>
+      ) : template === "ats" ? (
+        <span className="text-[12.5px] leading-relaxed">
+          {s.name}{tagSkills.indexOf(s) < tagSkills.length - 1 ? "、" : ""}
+        </span>
       ) : (
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line/50 bg-bg px-3 py-1">
           <span className="font-medium">{s.name}</span>
@@ -137,8 +176,58 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
     }
   };
 
-  const updateItem = (sid: string, iid: string, patch: Partial<CustomItem>) =>
-    set((r) => ({
+  const linksRow = (extra = "") =>
+    b.website || b.github ? (
+      <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${extra}`}>
+        {b.website && (
+          <a href={withScheme(b.website)} target="_blank" rel="noreferrer"
+            className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted transition hover:text-accent">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="shrink-0">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+            </svg>
+            <span className="break-all font-mono">{b.website}</span>
+          </a>
+        )}
+        {b.github && (
+          <a href={withScheme(b.github)} target="_blank" rel="noreferrer"
+            className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted transition hover:text-accent">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+              <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+            </svg>
+            <span className="break-all font-mono">{b.github}</span>
+          </a>
+        )}
+      </div>
+    ) : null;
+
+  const photoSlot = (shape: "portrait" | "square" = "portrait") => (
+    <div className={`group/photo relative shrink-0 ${shape === "square" ? "h-[110px] w-[92px]" : "h-[118px] w-[84px]"}`} onClick={(e) => e.stopPropagation()}>
+      <input ref={fileRef} type="file" accept="image/*" className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pickPhoto(f); }} />
+      {photo ? (
+        <>
+          <img src={photo} alt="一寸照片" className={`h-full w-full border border-line/60 bg-bg object-cover ${shape === "square" ? "rounded-sm" : "rounded-lg"}`} />
+          <div className="no-print absolute inset-x-1 bottom-1 flex justify-center gap-1 rounded-full bg-surface/95 px-1 py-0.5 text-[9px] font-medium opacity-100 shadow-sm ring-1 ring-line/60 transition sm:opacity-0 sm:group-hover/photo:opacity-100">
+            <button onClick={() => fileRef.current?.click()} className="rounded px-1.5 py-0.5 text-accent hover:bg-accent/10">更换</button>
+            <button onClick={() => set((r) => ({ ...r, basics: { ...r.basics, photo: "" } }))} className="rounded px-1.5 py-0.5 text-seal hover:bg-seal/10">删除</button>
+          </div>
+        </>
+      ) : (
+        <button type="button" onClick={() => fileRef.current?.click()} disabled={photoBusy}
+          className="no-print flex h-full w-full flex-col items-center justify-center rounded-lg border border-dashed border-line bg-bg/50 text-muted transition hover:border-accent hover:text-accent disabled:opacity-60">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="3.2" />
+            <path d="M5.5 19c1.4-3.3 3.7-5 6.5-5s5.1 1.7 6.5 5" strokeLinecap="round" />
+          </svg>
+          <span className="mt-1 text-[10px]">{photoBusy ? "处理中…" : "上传照片"}</span>
+          <span className="text-[9px] text-muted/70">一寸 · 5:7</span>
+        </button>
+      )}
+    </div>
+  );
+
+  const updateItem = (sid: string, iid: string, patch: Partial<CustomItem>) =>    set((r) => ({
       ...r,
       sections: (r.sections ?? []).map((s) =>
         s.id === sid ? { ...s, items: s.items.map((it) => (it.id === iid ? { ...it, ...patch } : it)) } : s,
@@ -181,96 +270,123 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
             </label>
           </div>
         }>
-        <div className="border-b border-line pb-5">
-          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-            <div className="min-w-0">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted">求职档案 · Dossier</div>
-              <h2 className="mt-2 text-[32px] font-semibold leading-[1.12] tracking-tight sm:text-[34px]">{b.name || "（未命名）"}</h2>
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center rounded-full bg-accent/10 px-3 py-1 text-[13px] font-medium text-accent">
-                  {b.label || "待填写求职方向"}
-                </span>
-              </div>
-              {(b.website || b.github) && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {b.website && (
-                    <a href={withScheme(b.website)} target="_blank" rel="noreferrer"
-                      className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted transition hover:text-accent">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className="shrink-0">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
-                      </svg>
-                      <span className="break-all font-mono">{b.website}</span>
-                    </a>
-                  )}
-                  {b.github && (
-                    <a href={withScheme(b.github)} target="_blank" rel="noreferrer"
-                      className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted transition hover:text-accent">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
-                        <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
-                      </svg>
-                      <span className="break-all font-mono">{b.github}</span>
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="flex w-full items-start justify-end gap-4 sm:w-auto">
-              <div className="w-full min-w-[220px] max-w-[300px] rounded-xl border border-line/50 bg-bg/60 px-4 py-3 sm:w-auto">
-                <div className="flex items-baseline gap-2">
-                  <span className="w-8 shrink-0 text-[10px] font-medium text-muted">邮箱</span>
-                  <span className="break-all font-mono text-[12px] text-ink/85">{b.email || "—"}</span>
-                </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="w-8 shrink-0 text-[10px] font-medium text-muted">电话</span>
-                  <span className="font-mono text-[12px] text-ink/85">{b.phone || "—"}</span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line/50 pt-2">
-                  <div className="flex items-baseline gap-2">
-                    <span className="w-8 shrink-0 text-[10px] font-medium text-muted">性别</span>
-                    <span className="text-[12.5px] text-ink/85">{b.gender || "—"}</span>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="w-8 shrink-0 text-[10px] font-medium text-muted">年龄</span>
-                    <span className="text-[12.5px] text-ink/85">{ageText}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="group/photo relative h-[118px] w-[84px] shrink-0" onClick={(e) => e.stopPropagation()}>
-                <input ref={fileRef} type="file" accept="image/*" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pickPhoto(f); }} />
-                {photo ? (
-                  <>
-                    <img src={photo} alt="一寸照片" className="h-full w-full rounded-lg border border-line/60 bg-bg object-cover" />
-                    <div className="no-print absolute inset-x-1 bottom-1 flex justify-center gap-1 rounded-full bg-surface/95 px-1 py-0.5 text-[9px] font-medium opacity-100 shadow-sm ring-1 ring-line/60 transition sm:opacity-0 sm:group-hover/photo:opacity-100">
-                      <button onClick={() => fileRef.current?.click()} className="rounded px-1.5 py-0.5 text-accent hover:bg-accent/10">更换</button>
-                      <button onClick={() => set((r) => ({ ...r, basics: { ...r.basics, photo: "" } }))} className="rounded px-1.5 py-0.5 text-seal hover:bg-seal/10">删除</button>
-                    </div>
-                  </>
-                ) : (
-                  <button type="button" onClick={() => fileRef.current?.click()} disabled={photoBusy}
-                    className="no-print flex h-full w-full flex-col items-center justify-center rounded-lg border border-dashed border-line bg-bg/50 text-muted transition hover:border-accent hover:text-accent disabled:opacity-60">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                      <circle cx="12" cy="8.5" r="3.2" />
-                      <path d="M5.5 19c1.4-3.3 3.7-5 6.5-5s5.1 1.7 6.5 5" strokeLinecap="round" />
-                    </svg>
-                    <span className="mt-1 text-[10px]">{photoBusy ? "处理中…" : "上传照片"}</span>
-                    <span className="text-[9px] text-muted/70">一寸 · 5:7</span>
-                  </button>
-                )}
-              </div>
-            </div>
+        {template === "ats" ? (
+          <div className="border-b-2 border-ink/80 pb-4">
+            <h2 className="text-[30px] font-bold leading-tight tracking-tight">{b.name || "（未命名）"}</h2>
+            <p className="mt-1 text-[13px] font-medium text-ink/75">{b.label || "待填写求职方向"}</p>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-ink/70">
+              {[b.email, b.phone, b.gender && `性别：${b.gender}`, b.age && `年龄：${ageText}`].filter(Boolean).join("　|　")}
+            </p>
+            {linksRow("mt-1")}
+            {b.summary && <p className="mt-3 text-[12px] leading-relaxed text-ink/80">{b.summary}</p>}
           </div>
-          {b.summary && (
-            <p className="mt-4 border-l-2 border-accent/40 pl-3 text-[12px] leading-relaxed text-ink/75">{b.summary}</p>
-          )}
-        </div>
+        ) : template === "business" ? (
+          <div className="border-b border-line pb-5">
+            <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold tracking-[0.22em] text-muted">
+              <span className="h-[3px] w-8 bg-accent" aria-hidden />
+              RESUME · 求职简历
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+              <div className="min-w-0">
+                <h2 className="text-[31px] font-semibold leading-tight tracking-tight">{b.name || "（未命名）"}</h2>
+                <div className="mt-1.5 flex items-center gap-2 text-[13px] text-ink/80">
+                  <span className="h-px w-5 bg-accent" aria-hidden />
+                  {b.label || "待填写求职方向"}
+                </div>
+                {linksRow("mt-2")}
+              </div>
+              <div className="flex items-start gap-4">
+                <div className="space-y-1 border-l-2 border-line/60 pl-3 text-[11.5px] leading-relaxed text-ink/80">
+                  <div><span className="mr-1 text-muted">邮箱</span>{b.email || "—"}</div>
+                  <div><span className="mr-1 text-muted">电话</span>{b.phone || "—"}</div>
+                  <div><span className="mr-1 text-muted">性别</span>{b.gender || "—"}</div>
+                  <div><span className="mr-1 text-muted">年龄</span>{ageText}</div>
+                </div>
+                {photoSlot()}
+              </div>
+            </div>
+            {b.summary && (
+              <p className="mt-4 border-l-2 border-accent/40 pl-3 text-[12px] leading-relaxed text-ink/75">{b.summary}</p>
+            )}
+          </div>
+        ) : template === "academic" ? (
+          <div className="border-b-[3px] border-double border-ink/40 pb-5 text-center">
+            <h2 className="text-[30px] leading-tight tracking-[0.18em]" style={{ fontFamily: serifFont }}>{b.name || "（未命名）"}</h2>
+            <p className="mt-1.5 text-[12.5px] tracking-[0.06em] text-ink/75">{b.label || "待填写求职方向"}</p>
+            <p className="mt-2 text-[11px] text-muted">
+              {[b.email, b.phone, b.gender && `性别 ${b.gender}`, b.age && `年龄 ${ageText}`].filter(Boolean).join("　·　")}
+            </p>
+            {linksRow("mt-1.5 justify-center")}
+            {b.summary && (
+              <p className="mx-auto mt-3 max-w-[88%] text-[12px] leading-relaxed text-ink/75">{b.summary}</p>
+            )}
+          </div>
+        ) : template === "editorial" ? (
+          <div className="border-b border-ink/15 pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+              <div className="min-w-0">
+                <div className="h-[3px] w-7" style={{ background: warm }} aria-hidden />
+                <h2 className="mt-2 text-[36px] leading-none tracking-[0.02em]" style={{ fontFamily: serifFont }}>{b.name || "（未命名）"}</h2>
+                <div className="mt-2 text-[12.5px] tracking-[0.16em]" style={{ color: warm }}>{b.label || "待填写求职方向"}</div>
+                <p className="mt-2 text-[11px] text-muted">
+                  {[b.email, b.phone, b.gender && `性别 ${b.gender}`, b.age && `年龄 ${ageText}`].filter(Boolean).join("　·　")}
+                </p>
+                {linksRow("mt-1")}
+              </div>
+              {photoSlot("square")}
+            </div>
+            {b.summary && (
+              <p className="mt-4 pl-3 text-[12px] leading-relaxed text-ink/75" style={{ borderLeft: `2px solid ${warm}66` }}>{b.summary}</p>
+            )}
+          </div>
+        ) : (
+          <div className="border-b border-line pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted">求职档案 · Dossier</div>
+                <h2 className="mt-2 text-[32px] font-semibold leading-[1.12] tracking-tight sm:text-[34px]">{b.name || "（未命名）"}</h2>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center rounded-full bg-accent/10 px-3 py-1 text-[13px] font-medium text-accent">
+                    {b.label || "待填写求职方向"}
+                  </span>
+                </div>
+                {linksRow("mt-2")}
+              </div>
+              <div className="flex w-full items-start justify-end gap-4 sm:w-auto">
+                <div className="w-full min-w-[220px] max-w-[300px] rounded-xl border border-line/50 bg-bg/60 px-4 py-3 sm:w-auto">
+                  <div className="flex items-baseline gap-2">
+                    <span className="w-8 shrink-0 text-[10px] font-medium text-muted">邮箱</span>
+                    <span className="break-all font-mono text-[12px] text-ink/85">{b.email || "—"}</span>
+                  </div>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span className="w-8 shrink-0 text-[10px] font-medium text-muted">电话</span>
+                    <span className="font-mono text-[12px] text-ink/85">{b.phone || "—"}</span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line/50 pt-2">
+                    <div className="flex items-baseline gap-2">
+                      <span className="w-8 shrink-0 text-[10px] font-medium text-muted">性别</span>
+                      <span className="text-[12.5px] text-ink/85">{b.gender || "—"}</span>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="w-8 shrink-0 text-[10px] font-medium text-muted">年龄</span>
+                      <span className="text-[12.5px] text-ink/85">{ageText}</span>
+                    </div>
+                  </div>
+                </div>
+                {photoSlot()}
+              </div>
+            </div>
+            {b.summary && (
+              <p className="mt-4 border-l-2 border-accent/40 pl-3 text-[12px] leading-relaxed text-ink/75">{b.summary}</p>
+            )}
+          </div>
+        )}
       </Block>
 
       {/* 教育 */}
       {show("education") && (
         <>
-          <SectionHead n={nEdu} title="教育经历" count={draft.education.length} />
+          <SectionHead t={template} n={nEdu} title="教育经历" count={draft.education.length} />
           {draft.education.map((e, i) => (
             <div key={e.id} data-pdf-keep>
             <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
@@ -310,7 +426,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
       {/* 技能 */}
       {show("skills") && (
         <>
-          <SectionHead n={nSkills} title="技能清单" count={draft.skills.length} />
+          <SectionHead t={template} n={nSkills} title="技能清单" count={draft.skills.length} />
           {detailedSkills.length > 0 && (
             <div className="space-y-1">
               {detailedSkills.map((s) => (
@@ -318,7 +434,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
               ))}
             </div>
           )}
-          <div className={`flex flex-wrap gap-2 ${detailedSkills.length > 0 ? "mt-2" : ""}`} data-pdf-keep>
+          <div className={`flex flex-wrap ${template === "ats" ? "gap-x-0 gap-y-1" : "gap-2"} ${detailedSkills.length > 0 ? "mt-2" : ""}`} data-pdf-keep>
             {tagSkills.map((s) => skillBlock(s, draft.skills.indexOf(s)))}
             <button onClick={() => set((r) => ({ ...r, skills: [...r.skills, { id: nextId("sk", r.skills.map((x) => x.id)), name: "新技能", claimedLevel: "了解", verifiedLevel: "", lastVerifiedAt: "", detail: "", "x-evidence": [] }] }))} className="no-print rounded-full border border-dashed border-line px-3 py-1 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">+ 技能</button>
           </div>
@@ -328,7 +444,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
       {/* 项目 */}
       {show("projects") && (
         <>
-          <SectionHead n={nProjects} title="项目经历" count={draft.projects.length} />
+          <SectionHead t={template} n={nProjects} title="项目经历" count={draft.projects.length} />
           {draft.projects.map((p, i) => (
             <div key={p.id} className="print-entry mb-3">
               <Block id={p.id} editing={editing === p.id} onEdit={setEditing} onDone={done}
@@ -360,7 +476,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
                           <button onClick={() => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.filter((_, m) => m !== j) } : x)) }))} className="text-xs text-seal">删</button>
                         </div>
                       }>
-                      <span className="flex gap-2"><span className="text-accent">▸</span><span>{bl.text}</span></span>
+                      <span className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></span>
                     </Block>
                   </li>
                 ))}
@@ -375,7 +491,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
       {/* 工作经历 */}
       {show("experience") && (
         <>
-          <SectionHead n={nExp} title="工作经历" count={draft.experience.length} />
+          <SectionHead t={template} n={nExp} title="工作经历" count={draft.experience.length} />
           {draft.experience.map((e, i) => (
             <div key={e.id} className="print-entry mb-3">
               <Block id={e.id} editing={editing === e.id} onEdit={setEditing} onDone={done}
@@ -405,7 +521,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
                           <button onClick={() => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.filter((_, m) => m !== j) } : x)) }))} className="text-xs text-seal">删</button>
                         </div>
                       }>
-                      <span className="flex gap-2"><span className="text-accent">▸</span><span>{bl.text}</span></span>
+                      <span className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></span>
                     </Block>
                   </li>
                 ))}
@@ -420,7 +536,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
       {/* 自定义模块 */}
       {customSections.map((s, si) => (
         <div key={s.id}>
-          <SectionHead n={customNums[si]} title={s.title || "未命名模块"} count={s.items.length} />
+          <SectionHead t={template} n={customNums[si]} title={s.title || "未命名模块"} count={s.items.length} />
           {s.items.length === 0 && (
             <p className="no-print mb-2 text-[11px] text-muted">还没有条目：点下方「+ 条目」添加，或回「模块」里重命名 / 删除本模块。</p>
           )}
@@ -450,7 +566,7 @@ export default function ResumeDocument({ width = 794 }: { width?: number }) {
                   {bullets.length > 0 && (
                     <ul className="mt-1 space-y-1 pl-1">
                       {bullets.map((bl) => (
-                        <li key={bl.id} className="flex gap-2"><span className="text-accent">▸</span><span>{bl.text}</span></li>
+                        <li key={bl.id} className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></li>
                       ))}
                     </ul>
                   )}

@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResumeDocument from "../components/resume/ResumeDocument";
 import ResumeModulesDialog from "../components/resume/ResumeModulesDialog";
+import TemplateDialog from "../components/resume/TemplateDialog";
 import { useFocusTrap } from "../components/useFocusTrap";
 import { downloadResume, useResumeStore } from "../store/resume";
 import { toast } from "../store/ui";
 import { renderResumePdf } from "../lib/pdf";
 import { diffResume } from "../lib/resumeDiff";
 import type { DiffGroup } from "../lib/resumeDiff";
+import { TEMPLATES, loadTemplate, saveTemplate } from "../lib/resumeTemplate";
+import type { TemplateId } from "../lib/resumeTemplate";
 import {
   PAPERS, PAPER_LIMITS, CUSTOM_PAPER, fmtMm, loadPaper, paperFileTag, paperLabel, paperWidth, savePaper,
 } from "../lib/paper";
@@ -360,6 +363,8 @@ export default function ResumeWorkshop() {
   const [showVersions, setShowVersions] = useState(false);
   const [showPaper, setShowPaper] = useState(false);
   const [showModules, setShowModules] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [template, setTemplate] = useState<TemplateId>(() => loadTemplate(id ?? ""));
   const [paper, setPaper] = useState<PaperChoice>(loadPaper);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdf, setPdf] = useState<{ url: string; pages: number; name: string } | null>(null);
@@ -370,7 +375,14 @@ export default function ResumeWorkshop() {
   }, []);
 
   useEffect(() => { if (id) load(id); }, [id, load]);
+  useEffect(() => { if (id) setTemplate(loadTemplate(id)); }, [id]);
   if (!draft) return <div className="p-8 text-muted">调卷中…</div>;
+  const applyTemplate = (t: TemplateId) => {
+    setTemplate(t);
+    if (id) saveTemplate(id, t);
+    setShowTemplates(false);
+    toast(`已切换模板：${TEMPLATES.find((x) => x.id === t)?.name ?? t}`);
+  };
   const isEmpty = !draft.basics.summary && draft.skills.length === 0 && draft.projects.length === 0 && draft.experience.length === 0 && draft.education.length === 0 && (draft.sections?.length ?? 0) === 0;
 
   const closePdf = () => {
@@ -416,6 +428,9 @@ export default function ResumeWorkshop() {
           <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowPaper(true)} title="选择或自定义纸张尺寸">
             纸张 {paperLabel(paper).split(" · ")[0]}
           </button>
+          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowTemplates(true)} title="切换简历模板">
+            模板 {TEMPLATES.find((t) => t.id === template)?.short}
+          </button>
           <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
             title={view === "json" ? "切回纸面后可预览 PDF" : undefined}>
             {pdfBusy ? "生成中…" : "预览 PDF"}
@@ -445,7 +460,7 @@ export default function ResumeWorkshop() {
               纸面还是空的：点击任意区块即可就地编辑，或点上方「导入」粘贴已有简历 JSON；填完记得保存，再去拷打室接受检验。
             </div>
           )}
-          <ResumeDocument width={paperWidth(paper)} />
+          <ResumeDocument width={paperWidth(paper)} template={template} />
           <div className="no-print mx-auto mt-3" style={{ maxWidth: paperWidth(paper) }}>
             <button onClick={() => setShowModules(true)}
               className="w-full rounded-2xl border border-dashed border-line bg-surface/60 px-4 py-2.5 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent/5">
@@ -459,6 +474,7 @@ export default function ResumeWorkshop() {
       {showVersions && <VersionsDialog onClose={() => setShowVersions(false)} />}
       {showPaper && <PaperDialog value={paper} onApply={(p) => { setPaper(p); setShowPaper(false); }} onClose={() => setShowPaper(false)} />}
       {showModules && <ResumeModulesDialog onClose={() => setShowModules(false)} />}
+      {showTemplates && <TemplateDialog current={template} onApply={applyTemplate} onClose={() => setShowTemplates(false)} />}
       {pdf && <PdfPreviewDialog url={pdf.url} name={pdf.name} pages={pdf.pages} paperLabel={paperLabel(paper)} onClose={closePdf} />}
     </div>
   );
