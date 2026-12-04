@@ -83,7 +83,7 @@ OfferLab 反过来做——先用 AI 面试官**逐条拷打**简历，把答不
 
 ### 零幻觉资源
 
-补课资源只从精选库出，优先 B 站中文精品视频课（**73 门，BV 号逐个经 `api.bilibili.com` 校验**，
+补课资源只从精选库出，优先 B 站中文精品视频课（**146 门，BV 号逐个经 `api.bilibili.com` 校验**，
 标题 / UP 主 / 集数 / 学时取自接口真实返回），其次英文经典课程与官方文档，最后才给搜索关键词。
 **库外缺口只给关键词，绝不编造链接。**
 
@@ -98,7 +98,7 @@ OfferLab 反过来做——先用 AI 面试官**逐条拷打**简历，把答不
 | 面试台账 | 按时间记录公司、轮次、状态与 Offer，支持筛选、排序、批量操作与撤销 |
 | 模拟面试 | 五阶段（自我介绍 / 项目深挖 / 技术基础 / 场景题 / 反问），按 JD 标签加权抽题，逐轮评分 |
 | 作品集顾问 | 按 JD 缺口推荐补强项目（难度 / 工期 / 覆盖技能 / 验收标准 / 真实教程） |
-| 成长档案 | 能力图谱双条（自评 vs 实测）+ 补课清单进度 + 73 门课程自主选课 |
+| 成长档案 | 能力图谱双条（自评 vs 实测）+ 补课清单进度 + 146 门课程自主选课 |
 | 面试复盘 | 录入真实面试被问倒的题 → 缺口模型 → 精选库定向补课 |
 | 文案生成 | 基于档案 + JD 生成自我介绍 / 求职信，STAR + 量化，素材只来自简历 |
 
@@ -198,7 +198,7 @@ DASHSCOPE_API_KEY=你的百炼Key
 │  │  ├─ interview/                 五阶段面试引擎
 │  │  ├─ api/                       REST + SSE 路由
 │  │  ├─ schemas/                   Pydantic v2 模型
-│  │  └─ data/                      resources.json（198 条）/ question_bank.json / portfolio_projects.json
+│  │  └─ data/                      resources.json（271 条）/ question_bank.json / portfolio_projects.json
 │  ├─ scripts/seed_demo.py          预置演示档案
 │  ├─ scripts/seed_loop_demo.py     真实跑完「拷打 → 降级 → 补课 → 复测」闭环并留档
 │  ├─ tools/ingest_bilibili.py      B 站课程入库（逐个校验 BV 号，失败即丢弃）
@@ -207,7 +207,7 @@ DASHSCOPE_API_KEY=你的百炼Key
    ├─ public/webdemo/seed.json      在线演示版种子数据（由本地 SQLite 全表导出）
    └─ src/
       ├─ components/                ProfileCard / LoopStrip / ProfileSwitcher / Overlays
-      ├─ pages/                     九个模块页面 + 档案馆 / 路线图 / 设置 / 原创声明
+      ├─ pages/                     首页（电影级动效） + 九个模块页面 + 档案馆 / 使用指南 / 设置 / 原创声明
       ├─ webdemo/                   浏览器内引擎（状态机、mock、存储与种子注入）
       └─ store/                     全局状态、统一 toast 与 promise 式确认
 ```
@@ -288,7 +288,7 @@ npm run build        # tsc 严格模式 + 生产构建
 ## 路线图
 
 - [x] 三 Agent 拷打闭环（击穿 → 补课 → 回写 → 复测）
-- [x] 零幻觉精选资源库（198 条，73 门 B 站课程逐个校验）
+- [x] 零幻觉精选资源库（271 条，146 门 B 站课程逐个校验）
 - [x] 在线演示版（浏览器内完整引擎）
 - [ ] 多模态简历解析（PDF / 图片自动结构化）
 - [ ] 投递追踪自动化（邮件 / 招聘平台状态同步）
