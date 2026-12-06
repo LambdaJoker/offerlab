@@ -50,7 +50,7 @@ const SECTIONS: { title: string; paras: string[] }[] = [
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-10 sm:px-6">
+    <div className="page-pad mx-auto max-w-3xl px-4 pb-16 sm:px-6">
       <section className="rise">
         <Logo size={64} className="drop-shadow-sm" />
         <p className="label mt-5">原创声明 · Original Work Statement</p>
@@ -78,7 +78,7 @@ export default function AboutPage() {
         ))}
       </div>
 
-      <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/50 bg-surface/70 px-5 py-4 text-xs text-muted">
+      <section className="card mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-muted">
         <span>© 2026 OfferLab · 作者保留所有权利 · 最后更新 2026-12</span>
         <Link to="/hall" className="font-medium text-accent hover:underline">回到档案馆 ›</Link>
       </section>

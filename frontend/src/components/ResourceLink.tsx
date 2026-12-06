@@ -55,7 +55,9 @@ export default function ResourceLink({ r, showMeta = true }: { r: Resource; show
           className="min-w-0 flex-1 text-xs leading-snug text-accent hover:underline">
           <span className="line-clamp-2">{r.title}</span>
         </a>
-        <span className="shrink-0 rounded bg-held/10 px-1 font-mono text-[10px] text-held">{r.quality_tier}</span>
+        {r.quality_tier !== "custom" && (
+          <span className="shrink-0 rounded bg-held/10 px-1 font-mono text-[10px] text-held">{r.quality_tier}</span>
+        )}
       </div>
       {showMeta && meta && <div className="mt-0.5 pl-0.5 text-[10px] text-muted">{meta}</div>}
     </div>

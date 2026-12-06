@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { isWebDemo } from "../lib/mode";
 import EmptyState from "../components/EmptyState";
 import type { Resume } from "../lib/types";
+import { toast } from "../store/ui";
 
 interface Structured { title: string; company: string; required_skills: string[]; bonus_skills: string[]; salary: string; location: string; deadline: string }
 interface Jd { id: string; structured: Structured }
@@ -61,11 +62,18 @@ export default function RadarPage() {
   const [poolRegion, setPoolRegion] = useState("");
   const [poolQ, setPoolQ] = useState("");
   const [adopting, setAdopting] = useState("");
+  const [addingBoard, setAddingBoard] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
   const pasteRef = useRef<HTMLTextAreaElement>(null);
 
-  const loadJds = async () => { setJds(await api.get<Jd[]>(`/profiles/${id}/jds`)); };
-  const loadApps = async () => { setApps(await api.get<App[]>(`/profiles/${id}/applications`)); };
+  const loadJds = async () => {
+    try { setJds(await api.get<Jd[]>(`/profiles/${id}/jds`)); }
+    catch (e) { toast(`JD 列表读取失败：${(e as Error).message}`, { tone: "warn" }); }
+  };
+  const loadApps = async () => {
+    try { setApps(await api.get<App[]>(`/profiles/${id}/applications`)); }
+    catch { setApps([]); }
+  };
   const loadPool = async () => {
     setPoolLoading(true);
     try {
@@ -73,11 +81,21 @@ export default function RadarPage() {
       setSources(r.sources); setBlocked(r.blocked || []); setPool(r.jobs); setPoolTotal(r.total);
       setSnapshotAt(r.snapshot_at || "");
       setPicked((p) => (p.size ? p : new Set(r.sources.filter((s) => s.region === "cn").map((s) => s.id))));
+    } catch (e) {
+      toast(`抓取池读取失败：${(e as Error).message}`, { tone: "warn" });
     } finally {
       setPoolLoading(false);
     }
   };
-  useEffect(() => { loadJds(); loadApps(); loadPool(); }, [id]);
+  useEffect(() => {
+    setSel("");
+    setMatch(null);
+    setRaw("");
+    loadJds();
+    loadApps();
+    loadPool();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   useEffect(() => {
     api.get<Resume>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null));
   }, [id]);
@@ -88,6 +106,9 @@ export default function RadarPage() {
     try {
       const r = await api.post<{ jd_id: string }>("/jds/extract", { profile_id: id, raw_text: raw });
       setRaw(""); await loadJds(); setSel(r.jd_id);
+      toast("已解析结构化 JD", { tone: "ok" });
+    } catch (e) {
+      toast(`提取失败：${(e as Error).message}`, { tone: "warn" });
     } finally { setBusy(false); }
   };
 
@@ -117,17 +138,47 @@ export default function RadarPage() {
 
   useEffect(() => {
     if (!sel) { setMatch(null); return; }
-    api.get<Match>(`/profiles/${id}/match/${sel}`).then(setMatch);
+    api.get<Match>(`/profiles/${id}/match/${sel}`).then(setMatch)
+      .catch((e) => { setMatch(null); toast(`匹配分计算失败：${(e as Error).message}`, { tone: "warn" }); });
   }, [sel, id]);
 
   const addToBoard = async () => {
-    if (!sel) return;
-    await api.post(`/profiles/${id}/applications`, { jd_id: sel, stage: "want" });
-    loadApps();
+    if (!sel || addingBoard) return;
+    if (apps.some((a) => a.jd_id === sel)) {
+      toast("该岗位已在下方投递看板里", { tone: "info" });
+      return;
+    }
+    setAddingBoard(true);
+    try {
+      await api.post(`/profiles/${id}/applications`, { jd_id: sel, stage: "want" });
+      await loadApps();
+      toast("已加入下方「想投」看板", { tone: "ok" });
+    } catch (e) {
+      toast(`加入看板失败：${(e as Error).message}`, { tone: "warn" });
+    } finally {
+      setAddingBoard(false);
+    }
   };
   const move = async (aid: string, stage: string) => {
-    await api.patch(`/profiles/${id}/applications/${aid}`, { stage });
+    const prev = apps;
     setApps((a) => a.map((x) => (x.id === aid ? { ...x, stage } : x)));
+    try {
+      await api.patch(`/profiles/${id}/applications/${aid}`, { stage });
+    } catch (e) {
+      setApps(prev);
+      toast(`更新阶段失败：${(e as Error).message}`, { tone: "warn" });
+    }
+  };
+  const deleteApp = async (aid: string) => {
+    const prev = apps;
+    setApps((a) => a.filter((x) => x.id !== aid));
+    try {
+      await api.del(`/profiles/${id}/applications/${aid}`);
+      toast("已从看板移除", { tone: "warn" });
+    } catch (e) {
+      setApps(prev);
+      toast(`移除失败：${(e as Error).message}`, { tone: "warn" });
+    }
   };
 
   const selJd = jds.find((j) => j.id === sel);
@@ -166,6 +217,10 @@ export default function RadarPage() {
 
   return (
     <div className="space-y-5">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">实习雷达</h1>
+        <p className="mt-1 text-sm text-muted">全网公开岗快照与手动粘贴 JD 并用，对比「你以为的 vs 拷打实测」双匹配分，再收入投递看板。</p>
+      </header>
       <div className="card rise p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -270,7 +325,7 @@ export default function RadarPage() {
         <div className="border-b border-line/40 px-4 py-1.5 text-[11px] text-muted sm:hidden">左右滑动表格，查看薪资、标签与发布日</div>
         <div className="max-h-[46vh] overflow-auto">
           <table className="w-full min-w-[900px] border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-surface/95 backdrop-blur">
+            <thead className="glass-sticky sticky top-0 z-10">
               <tr className="border-b border-line/60 text-[11px] text-muted">
                 <th className="px-4 py-2.5 font-medium">来源</th>
                 <th className="px-4 py-2.5 font-medium">公司</th>
@@ -348,11 +403,18 @@ export default function RadarPage() {
         </div>
 
         <div className="space-y-5">
+          {!selJd && jds.length > 0 && (
+            <div className="card p-5 text-xs text-muted">
+              点击左侧「已解析 JD」中的任意岗位，即可生成简历关键词体检与「自评 vs 实测」双匹配分。
+            </div>
+          )}
           {selJd && (
             <div className="card rise p-5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-lg font-semibold tracking-tight">{selJd.structured.title}</h3>
-                <button onClick={addToBoard} className="btn-soft shrink-0 text-xs">+ 加入看板</button>
+                <button onClick={addToBoard} disabled={addingBoard} className="btn-soft shrink-0 text-xs">
+                  {apps.some((a) => a.jd_id === sel) ? "✓ 已在看板" : addingBoard ? "加入中…" : "+ 加入看板"}
+                </button>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-2 text-[11px] text-muted">
                 {selJd.structured.company && <span className="tag">{selJd.structured.company}</span>}
@@ -402,24 +464,36 @@ export default function RadarPage() {
           <div>
             <div className="mb-2 flex items-baseline justify-between px-0.5">
               <span className="text-sm font-semibold tracking-tight">投递看板</span>
-              <span className="text-[11px] text-muted">拖拽卡片切换阶段</span>
+              <span className="text-[11px] text-muted">拖拽卡片、或点击阶段选择器切换状态</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {STAGES.map((s, i) => {
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+              {STAGES.map((s) => {
                 const cards = apps.filter((a) => a.stage === s.id);
                 return (
                   <div key={s.id} onDragOver={(e) => e.preventDefault()}
                     onDrop={() => { if (drag) move(drag, s.id); setDrag(""); }}
-                    className={`min-h-[160px] rounded-2xl border border-line/50 bg-bg/60 p-2 ${i === STAGES.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+                    className="card min-h-[160px] p-2.5">
                     <div className="mb-2 flex items-center justify-center gap-1.5 border-b border-line/50 pb-1.5 text-xs font-semibold text-muted">
                       {s.label}
-                      <span className="rounded-full bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal">{cards.length}</span>
+                      <span className="rounded-full bg-white/80 px-1.5 py-0.5 font-mono text-[10px] font-normal">{cards.length}</span>
                     </div>
                     <div className="space-y-2">
                       {cards.map((a) => (
                         <div key={a.id} draggable onDragStart={() => setDrag(a.id)}
-                          className="card cursor-grab p-2.5 text-xs active:cursor-grabbing">
-                          {a.title || a.jd_id}
+                          className="subcard cursor-grab space-y-1.5 p-2.5 text-xs active:cursor-grabbing">
+                          <div className="flex items-start justify-between gap-1.5">
+                            <span className="font-medium leading-snug">{a.title || a.jd_id}</span>
+                            <button type="button" onClick={() => deleteApp(a.id)} aria-label="从看板移除"
+                              className="shrink-0 rounded px-1 text-[10px] text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
+                          </div>
+                          <select
+                            aria-label={`切换 ${a.title || "岗位"} 投递阶段`}
+                            value={a.stage}
+                            onChange={(e) => move(a.id, e.target.value)}
+                            className="input h-7 px-2 py-0.5 text-[11px]"
+                          >
+                            {STAGES.map((st) => <option key={st.id} value={st.id}>{st.label}</option>)}
+                          </select>
                         </div>
                       ))}
                       {cards.length === 0 && (

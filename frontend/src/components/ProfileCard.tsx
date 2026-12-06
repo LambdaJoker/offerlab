@@ -62,8 +62,8 @@ export default function ProfileCard({ p, index, onDelete }: { p: OverviewProfile
       </div>
 
       <div className="mt-auto pt-5">
-        <div className="flex items-center gap-3 rounded-xl border border-accent/10 bg-accent/[0.05] p-3 transition group-hover:border-accent/20 group-hover:bg-accent/[0.08]">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[13px] text-white shadow-[0_4px_10px_-4px_rgba(0,113,227,0.6)]" aria-hidden>→</span>
+        <div className="flex items-center gap-3 rounded-xl border border-accent/15 bg-accent/[0.04] p-3 transition group-hover:border-accent/30 group-hover:bg-accent/[0.08]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[13px] font-semibold text-white" aria-hidden>→</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold text-accent">下一步 · {p.next.label}</span>
             <span className="block truncate text-[11px] text-muted">{p.next.why}</span>
@@ -77,7 +77,7 @@ export default function ProfileCard({ p, index, onDelete }: { p: OverviewProfile
           {g.latest_id && (
             <button onClick={() => go("grill", `?session=${g.latest_id}`)} className="rounded-full px-2 py-1 text-accent transition hover:bg-accent/10">结案报告</button>
           )}
-          <button onClick={onDelete} className="rounded-full px-2 py-1 text-seal transition hover:bg-seal/10 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">销毁</button>
+          <button onClick={onDelete} className="rounded-full px-2 py-1 text-seal transition hover:bg-seal/10 focus-visible:opacity-100 sm:opacity-45 sm:group-hover:opacity-100">销毁</button>
         </span>
       </footer>
     </article>

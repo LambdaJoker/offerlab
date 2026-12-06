@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { openStream } from "../lib/stream";
 import { ask, toast } from "../store/ui";
@@ -49,14 +49,20 @@ export default function InterviewPage() {
   const [os, setOs] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
+  const [streaming, setStreaming] = useState(false);
+  const [waitingAi, setWaitingAi] = useState(false);
   const [sessions, setSessions] = useState<{ id: string; status: string; created_at: string }[]>([]);
   const sidRef = useRef("");
   const esRef = useRef<EventSource | null>(null);
   const liveIdx = useRef(-1);
+  const endedRef = useRef(false);
+  const streamIdleTimer = useRef<number | undefined>(undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null)); }, [id]);
-  useEffect(() => () => esRef.current?.close(), []);
+  useEffect(() => () => {
+    esRef.current?.close();
+    if (streamIdleTimer.current) clearTimeout(streamIdleTimer.current);
+  }, []);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   const derived = detectRole(resume);
@@ -72,7 +78,26 @@ export default function InterviewPage() {
       .then(setSessions)
       .catch(() => setSessions([]));
 
-  useEffect(() => { loadSessions(); }, [id]);
+  useEffect(() => {
+    endedRef.current = true;
+    esRef.current?.close();
+    esRef.current = null;
+    if (streamIdleTimer.current) clearTimeout(streamIdleTimer.current);
+    setStage("config");
+    setMessages([]);
+    setScores({});
+    setOs("");
+    setCur("intro");
+    setRound(1);
+    setRoundScore(null);
+    setReport(null);
+    setExpanded({});
+    setStreaming(false);
+    setWaitingAi(false);
+    api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null));
+    loadSessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const openReport = async (sid: string) => {
     try {
@@ -91,15 +116,47 @@ export default function InterviewPage() {
       const r = await api.post<{ session_id: string }>("/interview/sessions", { profile_id: id, role_tag: derived.tag });
       sidRef.current = r.session_id;
       setMessages([]); setScores({}); setOs(""); setCur("intro"); setRound(1); setRoundScore(null);
+      setStreaming(false); setWaitingAi(true); endedRef.current = false;
       setStage("play");
       loadSessions();
       const es = openStream(`/api/interview/sessions/${r.session_id}/stream`);
       esRef.current = es;
-      es.addEventListener("phase", (e) => { const d = JSON.parse((e as MessageEvent).data); if (d.phase && d.phase !== "closing") { setCur(d.phase); setRound(d.round || 1); } setMessages((m) => { liveIdx.current = m.length; return [...m, { role: "interviewer", text: "" }]; }); });
-      es.addEventListener("token", (e) => { const { text } = JSON.parse((e as MessageEvent).data); setMessages((m) => m.map((x, i) => (i === liveIdx.current ? { ...x, text: x.text + text } : x))); });
+      es.addEventListener("phase", (e) => {
+        const d = JSON.parse((e as MessageEvent).data);
+        setWaitingAi(false);
+        setStreaming(true);
+        if (d.phase && d.phase !== "closing") { setCur(d.phase); setRound(d.round || 1); }
+        setMessages((m) => { liveIdx.current = m.length; return [...m, { role: "interviewer", text: "" }]; });
+      });
+      es.addEventListener("token", (e) => {
+        const { text } = JSON.parse((e as MessageEvent).data);
+        setStreaming(true);
+        if (streamIdleTimer.current) clearTimeout(streamIdleTimer.current);
+        streamIdleTimer.current = window.setTimeout(() => setStreaming(false), 550);
+        setMessages((m) => m.map((x, i) => (i === liveIdx.current ? { ...x, text: x.text + text } : x)));
+      });
       es.addEventListener("inner_os", (e) => { setOs(JSON.parse((e as MessageEvent).data).text); });
       es.addEventListener("verdict", (e) => { const d = JSON.parse((e as MessageEvent).data); if (d.status === "round") { setRoundScore(d.defense); } else { setScores((s) => ({ ...s, [d.target]: d.defense })); setRoundScore(null); } });
-      es.addEventListener("session_end", async () => { es.close(); setReport(await api.get<Report>(`/interview/sessions/${sidRef.current}/report`)); setStage("report"); loadSessions(); });
+      es.addEventListener("session_end", async () => {
+        endedRef.current = true;
+        setStreaming(false);
+        setWaitingAi(false);
+        es.close();
+        try {
+          setReport(await api.get<Report>(`/interview/sessions/${sidRef.current}/report`));
+          setStage("report");
+          loadSessions();
+        } catch (err) {
+          toast(`报告读取失败：${(err as Error).message}`, { tone: "warn" });
+          setStage("config");
+        }
+      });
+      es.onerror = () => {
+        es.close();
+        setStreaming(false);
+        setWaitingAi(false);
+        if (esRef.current === es && !endedRef.current) toast("模拟面试连接中断，已完成的场次可在历史记录查看", { tone: "warn" });
+      };
     } catch (err) {
       toast(`开局失败：${(err as Error).message}`, { tone: "warn" });
       setStage("config");
@@ -127,9 +184,12 @@ export default function InterviewPage() {
     const t = answer.trim(); setAnswer("");
     setMessages((m) => [...m, { role: "user", text: t }]);
     setBusy(true);
+    setStreaming(false);
+    setWaitingAi(true);
     try {
       await api.post(`/interview/sessions/${sidRef.current}/answer`, { answer: t });
     } catch (err) {
+      setWaitingAi(false);
       toast(`提交失败：${(err as Error).message}`, { tone: "warn" });
     } finally { setBusy(false); }
   };
@@ -138,32 +198,37 @@ export default function InterviewPage() {
     if (busy) return;
     setMessages((m) => [...m, { role: "user", text: "（没思路了，跳过这个环节）" }]);
     setBusy(true);
+    setStreaming(false);
+    setWaitingAi(true);
     try {
       await api.post(`/interview/sessions/${sidRef.current}/skip`);
     } catch (err) {
+      setWaitingAi(false);
       toast(`跳过失败：${(err as Error).message}`, { tone: "warn" });
     } finally { setBusy(false); }
   };
 
   return (
-    <div className="card flex h-[calc(100dvh-7.625rem)] flex-col overflow-hidden sm:h-[calc(100vh-7rem)]">
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line/50 px-5 py-3">
-        {STAGES.map((s, i) => {
-          const active = cur === s.id && stage === "play";
-          return (
-            <div key={s.id} className="flex shrink-0 items-center gap-1.5">
-              <div className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${active ? "bg-accent text-white" : scores[s.id] != null ? "bg-held/10 text-held" : "bg-bg text-muted"}`}>
-                {i + 1} {s.label}
-                {active ? ` · 第${round}轮${roundScore != null ? ` · 上轮${roundScore}` : ""}` : scores[s.id] != null ? ` · ${scores[s.id]}` : ""}
+    <div className="card flex h-[calc(100dvh-7.5rem)] flex-col overflow-hidden lg:h-[calc(100dvh-5.5rem)]">
+      <div className="flex items-center gap-1.5 border-b border-line/50 bg-white/45 px-4 py-3 sm:px-5">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+          {STAGES.map((s, i) => {
+            const active = cur === s.id && stage === "play";
+            return (
+              <div key={s.id} className="flex shrink-0 items-center gap-1.5">
+                <div className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${active ? "bg-accent text-white" : scores[s.id] != null ? "bg-held/10 text-held" : "bg-bg text-muted"}`}>
+                  {i + 1} {s.label}
+                  {active ? ` · 第${round}轮${roundScore != null ? ` · 上轮${roundScore}` : ""}` : scores[s.id] != null ? ` · ${scores[s.id]}` : ""}
+                </div>
+                {i < STAGES.length - 1 && <span className="text-muted/50">›</span>}
               </div>
-              {i < STAGES.length - 1 && <span className="text-muted/50">›</span>}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
         {stage === "play" ? (
-          <button onClick={abandon} className="ml-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal">放弃本局</button>
+          <button onClick={abandon} className="ml-2 shrink-0 rounded-full px-2.5 py-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal">放弃本局</button>
         ) : (
-          <span className="ml-auto hidden shrink-0 text-[11px] text-muted sm:inline">模拟面试</span>
+          <h1 className="ml-2 shrink-0 text-[12px] font-semibold text-muted">模拟面试</h1>
         )}
       </div>
 
@@ -182,7 +247,7 @@ export default function InterviewPage() {
             </div>
 
             <div className="space-y-3">
-              <div className="card p-4">
+              <div className="subcard p-4">
                 <div className="flex items-center justify-between">
                   <span className="label">面试岗位 · 自动识别自简历</span>
                   <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">{ROLE_META[derived.tag].label}</span>
@@ -198,14 +263,14 @@ export default function InterviewPage() {
                 <p className="mt-3 border-t border-line/50 pt-2 text-[11px] text-muted">识别依据：求职方向 + 技能清单 + 项目技术栈。无需手动选择岗位。</p>
               </div>
 
-              <div className="card p-4">
+              <div className="subcard p-4">
                 <div className="flex items-center justify-between">
                   <span className="label">五环节 · 题库覆盖</span>
-                  <span className="text-[11px] text-muted">{bank ? `${bank.total} 题 · 按 JD 标签加权抽题` : "题库加载中…"}</span>
+                  <span className="text-[11px] text-muted">{bank ? `${bank.total} 题 · 按方向题库抽题` : "题库加载中…"}</span>
                 </div>
                 <div className="mt-2 grid grid-cols-5 gap-1.5">
                   {STAGES.map((s, i) => (
-                    <div key={s.id} className="rounded-xl bg-bg px-1 py-2 text-center">
+                    <div key={s.id} className="rounded-xl bg-bg/90 px-1 py-2 text-center">
                       <div className="font-mono text-[10px] text-muted">{i + 1}</div>
                       <div className="mt-0.5 text-[11px] font-medium leading-tight">{s.label}</div>
                       <div className="mt-1 font-mono text-[11px] text-accent">{bank ? `${bank.by_stage[s.id] || 0} 题` : "…"}</div>
@@ -215,11 +280,11 @@ export default function InterviewPage() {
                 {bank && bank.tags.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">{bank.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
                 )}
-                <p className="mt-2 border-t border-line/50 pt-2 text-[11px] text-muted">环节内不限轮追问：达标或主动跳过才进入下一环节；结案评分回写能力图谱。</p>
+                <p className="mt-2 border-t border-line/50 pt-2 text-[11px] text-muted">环节内动态追问：达标或主动跳过进入下一环节；低于 60 分的薄弱环节会自动写入成长档案补课清单。</p>
               </div>
 
               {sessions.length > 0 && (
-                <div className="card p-4">
+                <div className="subcard p-4">
                   <div className="flex items-center justify-between">
                     <span className="label">最近的模拟面试</span>
                     <span className="text-[11px] text-muted">最近 {sessions.length} 场</span>
@@ -256,7 +321,7 @@ export default function InterviewPage() {
             )}
             <div className="mt-4 space-y-3">
               {report.stages.map((s) => (
-                <div key={s.id} className="card p-4">
+                <div key={s.id} className="subcard p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold">{s.label}</span>
                     <span className={`text-sm font-semibold ${(s.score ?? 0) >= 60 ? "text-held" : "text-seal"}`}>{s.score}</span>
@@ -290,7 +355,10 @@ export default function InterviewPage() {
                 </div>
               ))}
             </div>
-            <button onClick={() => { setStage("config"); setReport(null); }} className="btn-soft mt-4">再来一局</button>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <button onClick={() => { setStage("config"); setReport(null); }} className="btn-soft">再来一局</button>
+              <Link to={`/p/${id}/growth`} className="btn-ghost text-xs">去成长档案补课 ›</Link>
+            </div>
           </div>
         </div>
       )}
@@ -298,26 +366,39 @@ export default function InterviewPage() {
       {stage === "play" && (
         <>
           <div className="flex-1 space-y-4 overflow-auto px-6 py-5">
-            {os && <div className="rounded-xl border-l-2 border-accent bg-accent/5 px-3 py-1.5 text-xs text-muted">面试官内心：「{os}」</div>}
+            {os && (
+              <div className="flex items-center gap-2 rounded-xl border border-accent/20 bg-accent/5 px-3 py-2 text-xs text-muted">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+                <span>面试官内心：「{os}」</span>
+              </div>
+            )}
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : ""}`}>
-                <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-accent text-white" : "bg-bg text-ink"}`}>
+                <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed sm:max-w-[80%] ${m.role === "user" ? "bg-accent text-white" : "bg-white/85 text-ink"}`}>
                   {m.role === "interviewer" && <div className="mb-1 text-[10px] font-medium text-seal">面试官</div>}
                   {m.text}
-                  {m.role === "interviewer" && i === messages.length - 1 && <span className="animate-pulse">▌</span>}
+                  {streaming && m.role === "interviewer" && i === messages.length - 1 && <span className="ml-0.5 inline-block animate-pulse">▌</span>}
                 </div>
               </div>
             ))}
+            {waitingAi && !streaming && (
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-accent/70" />
+                面试官正在评估回答并准备下一问…
+              </div>
+            )}
             <div ref={bottomRef} />
           </div>
-          <div className="border-t border-line/50 p-3">
-            <div className="flex items-end gap-2 rounded-2xl border border-line/60 bg-bg p-2 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+          <div className="border-t border-line/50 bg-white/45 p-2.5 sm:p-3">
+            <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-line/60 bg-white/85 p-2 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 sm:flex-nowrap">
               <textarea rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
                 placeholder="作答…（Enter 提交）用 STAR 结构 + 量化证据拿高分。"
-                className="max-h-40 flex-1 resize-none bg-transparent px-2 text-sm outline-none" />
-              <button onClick={skip} disabled={busy} className="shrink-0 rounded-xl px-2.5 py-1.5 text-xs text-muted transition hover:bg-bg hover:text-ink disabled:opacity-40">没思路了 ›</button>
-              <button onClick={submit} disabled={busy || !answer.trim()} className="btn-primary">发送</button>
+                className="min-w-[200px] max-h-40 flex-1 resize-none bg-transparent px-2 text-sm outline-none" />
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                <button onClick={skip} disabled={busy} className="shrink-0 rounded-xl px-2.5 py-1.5 text-xs text-muted transition hover:bg-bg hover:text-ink disabled:opacity-40">没思路了 ›</button>
+                <button onClick={submit} disabled={busy || !answer.trim()} className="btn-primary">发送</button>
+              </div>
             </div>
           </div>
         </>

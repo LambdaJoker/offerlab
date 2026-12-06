@@ -29,7 +29,8 @@ export default function LlmModeBadge() {
       }
       className="shrink-0 rounded-full border border-grape/30 bg-grape/10 px-2 py-0.5 text-[10px] font-medium text-grape"
     >
-      演示数据
+      <span className="sm:hidden">演示</span>
+      <span className="hidden sm:inline">演示数据</span>
     </span>
   );
 }

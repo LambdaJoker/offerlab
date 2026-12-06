@@ -50,7 +50,7 @@ export default function ProfileSwitcher({ pid, module }: { pid: string; module: 
   return (
     <div className="relative shrink-0" ref={boxRef} onKeyDown={onNavKey}>
       <button onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
-        className={`flex max-w-44 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition sm:max-w-56 ${open ? "border-accent bg-accent/5 text-accent" : "border-line/70 bg-surface text-ink hover:bg-bg"}`}>
+        className={`flex max-w-[7.25rem] items-center gap-1.5 rounded-full border px-2 py-1 text-[12px] transition sm:max-w-52 sm:px-2.5 sm:py-1.5 sm:text-[13px] ${open ? "border-accent bg-accent/5 text-accent" : "border-line/70 bg-surface text-ink hover:bg-bg"}`}>
         <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[9px] font-bold text-accent" aria-hidden>
           {(current?.name || "档").slice(0, 1)}
         </span>

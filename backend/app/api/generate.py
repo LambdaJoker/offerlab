@@ -61,13 +61,16 @@ async def generate(pid: str, body: GenerateRequest, db: AsyncSession = Depends(g
     jd = None
     if body.jd_id:
         j = await db.get(JdTarget, body.jd_id)
-        if j and j.structured_json:
+        if j and j.profile_id == pid and j.structured_json:
             jd = j.structured_json
     jd_desc = ""
     if jd:
         jd_desc = f"\n目标JD：{jd.get('title', '')} @ {jd.get('company', '')}，要求技能：{', '.join(jd.get('required_skills', []))}"
+    exp_bullets = [b["text"] for e in resume.get("experience", []) for b in e.get("bullets", [])]
+    proj_bullets = [b["text"] for p in resume.get("projects", []) for b in p.get('bullets', [])]
     prompt = (f"候选人简历：\n{resume.get('basics', {})}\n技能：{[s['name'] for s in resume.get('skills', [])]}"
-              f"\n项目/经历成果：{[b['text'] for p in resume.get('projects', []) for b in p.get('bullets', [])]}"
+              f"\n工作/实习成果：{exp_bullets}"
+              f"\n项目成果：{proj_bullets}"
               f"{jd_desc}\n\n请撰写：{KINDS[body.kind]}")
     text = ""
     async for token in stream_chat(

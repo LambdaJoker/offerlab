@@ -1,6 +1,6 @@
 import { generateExamPoints } from "../exam";
 import { gapContext, resourceDto, searchResources, sortByRank, tagsForGap } from "../gaps";
-import { emptyResume, interrogatableItems, latestResume, normalizeResume, saveResumeVersion, validateResume } from "../resume";
+import { emptyResume, hydrateResumeSkills, interrogatableItems, latestResume, normalizeResume, saveResumeVersion, validateResume } from "../resume";
 import { all, commit, get, insert, newId, nowIso, remove, type Row } from "../store";
 import { err, isErr, ok, profileOr404, type Handler, type Res } from "./shared";
 
@@ -38,7 +38,8 @@ function nextAction(s: Row): Row {
 
 function overview(): Res {
   const resources = all("resources");
-  const resById = new Map(resources.map((r) => [r.id, r]));
+  const customResources = all("custom_resources");
+  const resById = new Map([...resources, ...customResources].map((r) => [r.id, r]));
   const bili = resources.filter((r) => r.platform === "bilibili" && r.type === "video" && r.lang === "zh");
   const rows: Row[] = [];
   for (const p of [...all("profiles")].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
@@ -53,6 +54,7 @@ function overview(): Res {
 
     const gaps = all("gap_items").filter((g) => g.profile_id === p.id);
     const seen = new Set<string>();
+    const seenRes = new Set<string>();
     const openGaps: Row[] = [];
     let hours = 0, courses = 0;
     for (const g of gaps) {
@@ -60,6 +62,8 @@ function overview(): Res {
       seen.add(g.skill_id);
       openGaps.push(g);
       for (const rid of g.resource_ids) {
+        if (seenRes.has(rid)) continue;
+        seenRes.add(rid);
         const r = resById.get(rid);
         if (r) { hours += r.est_hours; courses += 1; }
       }
@@ -209,7 +213,7 @@ export const profileRoutes: [string, string, Handler][] = [
     const r = profileOr404(p.pid);
     if (isErr(r)) return r;
     const row = latestResume(p.pid);
-    return row ? ok(row.json) : err(404, "该档案还没有简历");
+    return row ? ok(hydrateResumeSkills(p.pid, row.json)) : err(404, "该档案还没有简历");
   }],
   ["PUT", "/api/profiles/:pid/resume", ({ p, body }) => {
     const r = profileOr404(p.pid);
@@ -281,11 +285,11 @@ export const profileRoutes: [string, string, Handler][] = [
     }
     const existing = all("gap_items").find((g) => g.profile_id === p.pid && g.skill_id === skillId && !g.source_session_id && g.status === "open");
     if (existing) {
-      existing.resource_ids = [...new Set([...existing.resource_ids, ...ids])].slice(0, 6);
+      existing.resource_ids = [...new Set([...existing.resource_ids, ...ids])].slice(0, 24);
       commit();
       return ok({ id: existing.id, skill_id: skillId, resource_ids: existing.resource_ids, merged: true });
     }
-    const g = insert("gap_items", { id: newId("gap"), profile_id: p.pid, skill_id: skillId, source_session_id: null, status: "open", resource_ids: ids.slice(0, 6) });
+    const g = insert("gap_items", { id: newId("gap"), profile_id: p.pid, skill_id: skillId, source_session_id: null, status: "open", resource_ids: ids.slice(0, 24) });
     return ok({ id: g.id, skill_id: skillId, resource_ids: g.resource_ids, merged: false }, 201);
   }],
   ["PATCH", "/api/profiles/:pid/gaps/:gid", ({ p, body }) => {
@@ -357,7 +361,7 @@ export const profileRoutes: [string, string, Handler][] = [
     let jd: Row | null = null;
     if (body.jd_id) {
       const j = get("jd_targets", body.jd_id);
-      if (j && j.structured_json) jd = j.structured_json;
+      if (j && j.profile_id === p.pid && j.structured_json) jd = j.structured_json;
     }
     const kind = body.kind || "self_intro";
     return ok({ kind, label: KINDS[kind], text: mockGenerate(kind, row.json, jd).trim(), jd_id: body.jd_id ?? null });

@@ -9,17 +9,17 @@ const ICONS: Record<string, ReactNode> = {
   tracker: <><path d="M3 11l18-7-7 18-2.5-7.5z" /><path d="M11.5 14.5L21 4" /></>,
 };
 
-function Node({ id, label, value, unit, sub, active, onClick }: {
-  id: string; label: string; value: number; unit: string; sub: string; active: boolean; onClick: () => void;
+function Node({ id, label, value, unit, sub, active, wide, onClick }: {
+  id: string; label: string; value: number; unit: string; sub: string; active: boolean; wide?: boolean; onClick: () => void;
 }) {
   return (
     <button onClick={onClick} title={sub}
-      className={`group/node flex min-w-[7.5rem] flex-1 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
+      className={`group/node flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition sm:px-2 lg:px-3 ${
         active
-          ? "border-accent/40 bg-accent/[0.06] shadow-[inset_0_0_0_0.5px_rgba(0,113,227,0.12)]"
-          : "border-transparent hover:border-line/70 hover:bg-bg/80"
+          ? "border-accent/45 bg-accent/[0.06]"
+          : "border-transparent hover:border-line hover:bg-surface-2/80"
       }`}>
-      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${active ? "bg-accent/10 text-accent" : "bg-bg text-muted"}`}>
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${active ? "bg-accent/12 text-accent" : "bg-surface-2 text-muted"}`}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
           className="h-3.5 w-3.5" aria-hidden>
           {ICONS[id]}
@@ -31,7 +31,10 @@ function Node({ id, label, value, unit, sub, active, onClick }: {
           {value}<span className="ml-0.5 text-[10px] font-normal text-muted">{unit}</span>
         </span>
       </span>
-      {active && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />}
+      {wide && (
+        <span className="ml-auto truncate text-[11px] font-medium text-muted sm:hidden">{sub} ›</span>
+      )}
+      {active && <span className={`h-1.5 w-1.5 shrink-0 rounded-full bg-accent ${wide ? "hidden sm:inline-block sm:ml-auto" : "ml-auto"}`} aria-hidden />}
     </button>
   );
 }
@@ -59,14 +62,14 @@ export default function LoopStrip({ profiles, activeModule, onJump }: {
       <div className="flex items-baseline justify-between px-1 pb-2 pt-0.5">
         <h2 className="flex items-center gap-2 text-[13px] font-semibold tracking-tight">
           求职闭环
-          <span className="rounded-full bg-bg px-1.5 py-0.5 text-[10px] font-medium text-muted">闭环 5 步</span>
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-ink/70">5 步闭环</span>
         </h2>
         <span className="hidden text-[11px] text-muted sm:inline">全部档案实时进度 · 点任一环节直达</span>
       </div>
-      <div className="grid grid-cols-2 gap-1 sm:flex sm:items-stretch sm:overflow-visible">
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-stretch sm:gap-1 sm:overflow-visible">
         {nodes.map((n, i) => (
-          <div key={n.id} className={`flex min-w-0 items-center gap-1 sm:shrink-0 sm:flex-1 lg:min-w-0 ${i === nodes.length - 1 ? "col-span-2 sm:col-span-1 [&>button]:justify-center sm:[&>button]:justify-start" : ""}`}>
-            <Node {...n} active={activeModule === n.module && (n.id !== "retest" || recovered > 0)} onClick={() => onJump(n.module)} />
+          <div key={n.id} className={`flex min-w-0 items-center gap-1 sm:flex-1 ${i === nodes.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
+            <Node {...n} wide={i === nodes.length - 1} active={activeModule === n.module && (n.id !== "retest" || recovered > 0)} onClick={() => onJump(n.module)} />
             {i < nodes.length - 1 && <span className="hidden shrink-0 text-[11px] text-line sm:inline" aria-hidden>›</span>}
           </div>
         ))}

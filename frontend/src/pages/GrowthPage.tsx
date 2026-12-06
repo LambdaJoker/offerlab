@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResourceLink, { LangBadge, PlatformBadge, type Resource } from "../components/ResourceLink";
 import EmptyState from "../components/EmptyState";
@@ -61,8 +61,11 @@ export default function GrowthPage() {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
 
   const [lib, setLib] = useState<Resource[]>([]);
+  const [libBase, setLibBase] = useState<Resource[]>([]);
   const [libTotal, setLibTotal] = useState(0);
   const [libLoading, setLibLoading] = useState(false);
+  const libReqRef = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const [custom, setCustom] = useState<Resource[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Resource | null>(null);
@@ -87,25 +90,38 @@ export default function GrowthPage() {
   const [libCap, setLibCap] = useState(LIB_RENDER_STEP);
   const [adding, setAdding] = useState("");
 
-  const loadGaps = async () => { setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`)); };
+  const loadGaps = async () => {
+    try {
+      setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`));
+    } catch (err) {
+      toast(`加载补课清单失败：${(err as Error).message}`, { tone: "warn" });
+    }
+  };
   const loadLib = async (query: string) => {
+    const seq = ++libReqRef.current;
     setLibLoading(true);
     const qs = query ? `&q=${encodeURIComponent(query)}` : "";
     try {
       const first = await api.get<LibPage>(`/resources?limit=${LIB_PAGE}&offset=0${qs}`);
-      setLib(first.items);
+      if (seq !== libReqRef.current) return;
+      let acc = first.items;
+      setLib(acc);
       setLibTotal(first.total);
+      if (!query) setLibBase(acc);
       let offset = first.items.length;
       while (offset < first.total) {
         const next = await api.get<LibPage>(`/resources?limit=${LIB_PAGE}&offset=${offset}${qs}`);
+        if (seq !== libReqRef.current) return;
         if (!next.items.length) break;
-        setLib((prev) => [...prev, ...next.items]);
+        acc = [...acc, ...next.items];
+        setLib(acc);
+        if (!query) setLibBase(acc);
         offset += next.items.length;
       }
     } catch {
       /* 保留已加载的部分，筛选仍可用 */
     } finally {
-      setLibLoading(false);
+      if (seq === libReqRef.current) setLibLoading(false);
     }
   };
   // 关键词搜索走后端（覆盖全库），其余筛选在已加载数据上即时完成
@@ -113,11 +129,14 @@ export default function GrowthPage() {
     const timer = window.setTimeout(() => { loadLib(libQ.trim()); }, libQ.trim() ? 320 : 0);
     return () => window.clearTimeout(timer);
   }, [libQ, id]);
+  useEffect(() => {
+    setLibCap(LIB_RENDER_STEP);
+  }, [libPlatform, libLang, libGroup, libSort, hideAdded, libQ]);
   const loadCustom = async () => {
     try { setCustom(await api.get<Resource[]>("/custom-resources")); } catch { setCustom([]); }
   };
   useEffect(() => {
-    api.get<Resume>(`/profiles/${id}/resume`).then((r) => setSkills(r.skills || []));
+    api.get<Resume>(`/profiles/${id}/resume`).then((r) => setSkills(r.skills || [])).catch(() => setSkills([]));
     loadGaps();
     loadCustom();
   }, [id]);
@@ -127,7 +146,7 @@ export default function GrowthPage() {
 
   const submitCustom = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.url.trim()) { toast("课程名和链接必填", { tone: "warn" }); return; }
+    if (form.title.trim().length < 2 || !form.url.trim()) { toast("课程名至少 2 个字且链接必填", { tone: "warn" }); return; }
     setSaving(true);
     try {
       // 判重统一交给后端：链接会先归一化（去跟踪参数 / 分 P / 尾斜杠），且不受课程库分页加载进度影响
@@ -203,7 +222,10 @@ export default function GrowthPage() {
     }
   };
 
+  const scrollForm = () => window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
+
   const startEdit = (r: Resource) => {
+    setShowBatch(false);
     setEditing(r);
     setForm({
       title: r.title,
@@ -214,6 +236,7 @@ export default function GrowthPage() {
       note: r.note || "",
     });
     setShowForm(true);
+    scrollForm();
   };
 
   const submitBatch = async () => {
@@ -248,9 +271,11 @@ export default function GrowthPage() {
 
   // 批量导入里因为「识别不出课程名」被跳过的条目：把链接带进新增表单，用户补个课程名就能存
   const fillFormFromSkipped = (url: string) => {
+    setShowBatch(false);
     setEditing(null);
     setForm({ title: "", url, hours: "2", tags: "", author: "", note: "" });
     setShowForm(true);
+    scrollForm();
   };
 
   const removeCustom = async (r: Resource) => {
@@ -316,9 +341,13 @@ export default function GrowthPage() {
       toast("已移出补课清单", {
         tone: "warn",
         undo: async () => {
-          await api.post(`/profiles/${id}/gaps`, payload);
-          await loadGaps();
-          toast("已撤销移出", { tone: "ok" });
+          try {
+            await api.post(`/profiles/${id}/gaps`, payload);
+            await loadGaps();
+            toast("已撤销移出", { tone: "ok" });
+          } catch (err) {
+            toast(`撤销失败：${(err as Error).message}`, { tone: "warn" });
+          }
         },
       });
     } catch {
@@ -331,15 +360,31 @@ export default function GrowthPage() {
   const verified = skills.filter((s) => s.verifiedLevel).length;
   const over = skills.filter((s) => (delta(s) ?? 0) > 0).length;
   const openGaps = gaps.filter((g) => g.status !== "done");
-  const openHours = Math.round(openGaps.reduce((n, g) => n + g.est_hours, 0) * 10) / 10;
+  const openHours = useMemo(() => {
+    const seen = new Set<string>();
+    let total = 0;
+    for (const g of openGaps) {
+      if (!g.resources.length) {
+        total += g.est_hours || 0;
+        continue;
+      }
+      for (const r of g.resources) {
+        if (seen.has(r.id)) continue;
+        seen.add(r.id);
+        total += r.est_hours || 0;
+      }
+    }
+    return Math.round(total * 10) / 10;
+  }, [openGaps]);
   const shownGaps = gaps.filter((g) => filter === "all" || (filter === "open" ? g.status !== "done" : g.status === "done"));
   const allLib = useMemo(() => [...custom, ...lib], [custom, lib]);
-  const biliZh = lib.filter((r) => r.platform === "bilibili" && r.type === "video" && r.lang === "zh").length;
+  const statLib = libBase.length ? libBase : lib;
+  const biliZh = statLib.filter((r) => r.platform === "bilibili" && r.type === "video" && r.lang === "zh").length;
   const addedCount = allLib.filter((r) => inPlan.has(r.id)).length;
 
   const groups = useMemo(() => GROUPS.map((g) => ({
-    ...g, n: lib.filter((r) => r.platform === "bilibili" && r.type === "video" && r.skill_tags?.some((t) => g.tags.includes(t))).length,
-  })).filter((g) => g.n > 0), [lib]);
+    ...g, n: statLib.filter((r) => r.platform === "bilibili" && r.type === "video" && r.skill_tags?.some((t) => g.tags.includes(t))).length,
+  })).filter((g) => g.n > 0), [statLib]);
 
   const shownLib = useMemo(() => {
     let out = allLib;
@@ -371,7 +416,7 @@ export default function GrowthPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">成长档案</h2>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">成长档案</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">
           记录每项技能「你以为的 vs 拷打实测的」差值，并把差值变成可执行的补课清单。课程以 B站中文精品课为主（英文经典保留），落差越大越优先补——补完再拷打，差值归零即为真实掌握。
         </p>
@@ -381,7 +426,10 @@ export default function GrowthPage() {
         <div className="card p-4"><div className="text-2xl font-semibold">{skills.length}</div><div className="mt-0.5 text-xs text-muted">技能总数</div></div>
         <div className="card p-4"><div className="text-2xl font-semibold text-accent">{verified}</div><div className="mt-0.5 text-xs text-muted">已实测</div></div>
         <div className="card p-4"><div className="text-2xl font-semibold text-seal">{over}</div><div className="mt-0.5 text-xs text-muted">存在高估</div></div>
-        <div className="card p-4"><div className="text-2xl font-semibold text-warn">{openHours}h</div><div className="mt-0.5 text-xs text-muted">待补课 {openGaps.length} 项</div></div>
+        <div className="card p-4" title="多条缺口命中同一门课时按去重后净学时统计">
+          <div className="text-2xl font-semibold text-warn">{openHours}h</div>
+          <div className="mt-0.5 text-xs text-muted">待补课 {openGaps.length} 项（去重）</div>
+        </div>
         <div className="card col-span-2 p-4 sm:col-span-1"><div className="text-2xl font-semibold text-bili">{biliZh}</div><div className="mt-0.5 text-xs text-muted">B站中文精品课</div></div>
       </div>
 
@@ -441,9 +489,9 @@ export default function GrowthPage() {
           </div>
           <div className="mt-4 space-y-2.5">
             {shownGaps.map((g) => (
-              <div key={g.id} className={`rounded-xl border border-line/50 bg-bg p-3 ${g.status === "done" ? "opacity-60" : ""}`}>
+              <div key={g.id} className={`subcard p-3 ${g.status === "done" ? "opacity-60" : ""}`}>
                 <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={g.status === "done"} onChange={() => toggle(g)} className="h-4 w-4 accent-held" />
+                  <input type="checkbox" checked={g.status === "done"} onChange={() => toggle(g)} className="h-4 w-4 accent-held" aria-label={`标记 ${g.target} 补课完成`} />
                   <span className="id-badge">{g.target}</span>
                   <span className="tag">{!g.source_session_id ? "自主选课" : g.conclusion === "interview" ? "模拟面试" : "拷打实测"}</span>
                   <span className="ml-auto text-[11px] font-medium text-accent">{Math.round(g.est_hours * 10) / 10}h</span>
@@ -493,10 +541,10 @@ export default function GrowthPage() {
                   <button key={p.id} onClick={() => setLibPlatform(p.id)} className={`seg-item ${libPlatform === p.id ? "active" : ""}`}>{p.label}</button>
                 ))}
               </div>
-              <button onClick={() => { setShowForm((v) => !v); setEditing(null); }} className="btn-soft text-xs">
+              <button onClick={() => { setShowForm((v) => !v); setShowBatch(false); setEditing(null); }} className="btn-soft text-xs">
                 {showForm ? "收起表单" : "＋ 添加自定义课程"}
               </button>
-              <button onClick={() => setShowBatch((v) => !v)} className="btn-soft text-xs">
+              <button onClick={() => { setShowBatch((v) => !v); setShowForm(false); }} className="btn-soft text-xs">
                 {showBatch ? "收起批量导入" : "批量导入"}
               </button>
             </div>
@@ -520,7 +568,7 @@ export default function GrowthPage() {
                 <span className="text-[11px] text-muted">单次最多 50 条；已存在的链接会自动跳过。</span>
               </div>
               {batchResult && (
-                <div className="mt-3 rounded-xl border border-line/50 bg-white p-3 text-[11px]">
+                <div className="subcard mt-3 p-3 text-[11px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <b>导入结果</b>
                     <span className="text-held">成功 {batchResult.created} 门</span>
@@ -552,11 +600,11 @@ export default function GrowthPage() {
             </div>
           )}
           {showForm && (
-            <form onSubmit={submitCustom} className="grid grid-cols-1 gap-3 border-t border-line/50 bg-bg px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+            <form ref={formRef} onSubmit={submitCustom} className="grid grid-cols-1 gap-3 border-t border-line/50 bg-bg px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-[11px] text-muted sm:col-span-2">
-                课程名 *
+                课程名 *（至少 2 个字）
                 <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="例如：RAG 实战 · 从零搭建企业知识库" className="input mt-1 w-full" required maxLength={120} />
+                  placeholder="例如：RAG 实战 · 从零搭建企业知识库" className="input mt-1 w-full" required minLength={2} maxLength={120} />
               </label>
               <label className="text-[11px] text-muted sm:col-span-2">
                 课程链接 *（http / https）
@@ -633,11 +681,11 @@ export default function GrowthPage() {
             </span>
           </div>
         </div>
-        <div className="grid max-h-[62vh] grid-cols-1 gap-3 overflow-auto p-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
           {shownLib.items.map((r) => {
             const added = inPlan.has(r.id);
             return (
-              <div key={r.id} className="card card-hover flex flex-col p-3.5">
+              <div key={r.id} className="subcard card-hover flex flex-col p-3.5">
                 <div className="flex items-center gap-1.5">
                   {!r.custom && <PlatformBadge r={r} />}
                   <LangBadge lang={r.lang} />

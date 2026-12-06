@@ -1,4 +1,4 @@
-import { resourceDto, searchResources, sortByRank, tagsForText } from "../gaps";
+import { gapContext, resourceDto, searchResources, sortByRank, tagsForGap } from "../gaps";
 import { extractJd } from "../jd";
 import { latestResume } from "../resume";
 import { all, commit, ensure, get, insert, newId, nowIso, remove, type Row } from "../store";
@@ -145,6 +145,14 @@ export const radarRoutes: [string, string, Handler][] = [
     commit();
     return ok({ id: a.id, stage: a.stage, note: a.note });
   }],
+  ["DELETE", "/api/profiles/:pid/applications/:aid", ({ p }) => {
+    const r = profileOr404(p.pid);
+    if (isErr(r)) return r;
+    const a = get("applications", p.aid);
+    if (!a || a.profile_id !== p.pid) return err(404, "application not found");
+    remove("applications", (x) => x.id === p.aid);
+    return ok(undefined, 204);
+  }],
 
   ["GET", "/api/resources", ({ q }) => {
     let rows = all("resources");
@@ -168,7 +176,7 @@ export const radarRoutes: [string, string, Handler][] = [
   ["POST", "/api/custom-resources", ({ body }) => {
     const title = String(body?.title || "").trim();
     const url = String(body?.url || "").trim();
-    if (!title) return err(422, "课程名不能为空");
+    if (title.length < 2) return err(422, "课程名至少 2 个字");
     if (!/^https?:\/\//i.test(url)) return err(422, "链接需以 http:// 或 https:// 开头");
     const dup = findDuplicate(url);
     if (dup.source === "custom") return err(409, `已有相同链接的自定义课程「${dup.title}」`);
@@ -243,7 +251,7 @@ export const radarRoutes: [string, string, Handler][] = [
     if (!row) return err(404, "自定义课程不存在");
     const title = String(body?.title || "").trim();
     const url = String(body?.url || "").trim();
-    if (!title) return err(422, "课程名不能为空");
+    if (title.length < 2) return err(422, "课程名至少 2 个字");
     if (!/^https?:\/\//i.test(url)) return err(422, "链接需以 http:// 或 https:// 开头");
     const dup = findDuplicate(url, p.rid);
     if (dup.source === "custom") return err(409, `已有相同链接的自定义课程「${dup.title}」`);
@@ -286,8 +294,12 @@ export const radarRoutes: [string, string, Handler][] = [
       }
     } else {
       const gaps = all("gap_items").filter((g) => g.profile_id === pid && g.status === "open");
-      for (const g of gaps) missing.push(...g.skill_id.split("-").filter((t: string) => /^[a-z]+$/i.test(t)).map((t: string) => t.toLowerCase()));
-      missing = missing.length ? tagsForText(missing.join(" ")) : [];
+      const allTags: string[] = [];
+      for (const g of gaps) {
+        const [text, missed] = gapContext(g);
+        allTags.push(...tagsForGap(g.skill_id, text, missed));
+      }
+      missing = [...new Set(allTags)];
     }
     const wanted = new Set(missing);
     const projects = all("portfolio_projects");

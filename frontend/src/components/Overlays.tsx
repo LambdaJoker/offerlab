@@ -16,7 +16,12 @@ export default function Overlays() {
   useEffect(() => {
     if (!confirm) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter") { e.preventDefault(); answer(true); }
+      if (e.key !== "Enter") return;
+      const active = document.activeElement;
+      // 聚焦在弹窗内按钮（如 danger 模式下聚焦「取消」）时保留浏览器原生按钮触发行为，避免误确认销毁操作
+      if (active instanceof HTMLButtonElement && dialogRef.current?.contains(active)) return;
+      e.preventDefault();
+      answer(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -32,9 +37,12 @@ export default function Overlays() {
             <span className={`shrink-0 text-[13px] ${TONE[t.tone]}`} aria-hidden>
               {t.tone === "ok" ? "✓" : t.tone === "warn" ? "!" : "•"}
             </span>
-            <span className="min-w-0 flex-1 truncate">{t.msg}</span>
+            <span className="min-w-0 flex-1 line-clamp-2 break-words leading-snug">{t.msg}</span>
             {t.undo && (
-              <button onClick={() => { t.undo?.(); dismiss(t.id); }}
+              <button onClick={() => {
+                dismiss(t.id);
+                Promise.resolve(t.undo?.()).catch(() => {});
+              }}
                 className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-white/25">
                 撤销
               </button>
@@ -53,13 +61,15 @@ export default function Overlays() {
             <h3 className="text-[17px] font-semibold tracking-tight">{confirm.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">{confirm.body}</p>
             <div className="mt-5 flex gap-2">
-              <button autoFocus onClick={() => answer(false)} className="btn-ghost flex-1">取消</button>
-              <button onClick={() => answer(true)}
+              <button autoFocus={!!confirm.danger} onClick={() => answer(false)} className="btn-ghost flex-1">取消</button>
+              <button autoFocus={!confirm.danger} onClick={() => answer(true)}
                 className={`btn-primary flex-1 ${confirm.danger ? "bg-seal hover:bg-seal/90" : ""}`}>
                 {confirm.confirmLabel || "确认"}
               </button>
             </div>
-            <p className="mt-3 text-center text-[11px] text-muted/80">Enter 确认 · Esc 取消</p>
+            <p className="mt-3 text-center text-[11px] text-muted/80">
+              {confirm.danger ? "危险操作默认聚焦取消 · Tab 切换 · Esc 取消" : "Enter 确认 · Esc 取消"}
+            </p>
           </div>
         </div>
       )}

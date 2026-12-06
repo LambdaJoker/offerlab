@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.profiles import get_profile_or_404, latest_resume
 from app.db import get_session
-from app.grill.gaps import resource_dto, search_resources
+from app.grill.gaps import gap_context, resource_dto, search_resources, tags_for_gap
 from app.models import GapItem, JdTarget, PortfolioProject, Resource
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
@@ -42,10 +42,13 @@ async def advice(profile_id: str, jd_id: str | None = None, db: AsyncSession = D
                 missing.append(rl)
     else:
         gaps = (await db.scalars(select(GapItem).where(GapItem.profile_id == profile_id, GapItem.status == "open"))).all()
+        seen_tags: set[str] = set()
         for g in gaps:
-            missing.extend(t.lower() for t in g.skill_id.split("-") if t.isalpha())
-        from app.grill.gaps import tags_for_text
-        missing = tags_for_text(" ".join(missing)) if missing else []
+            text, missed, _ = await gap_context(db, g)
+            for tag in tags_for_gap(g.skill_id, text, missed):
+                if tag not in seen_tags:
+                    seen_tags.add(tag)
+                    missing.append(tag)
 
     projects = (await db.scalars(select(PortfolioProject))).all()
     wanted = set(missing)

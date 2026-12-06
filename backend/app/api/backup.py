@@ -103,6 +103,7 @@ async def _export_profile(session: AsyncSession, profile: Profile) -> dict:
         ],
         "interview_sessions": [
             {
+                "id": i.id,
                 "jd_id": i.jd_id,
                 "status": i.status,
                 "stage_state": i.stage_state,
@@ -147,6 +148,7 @@ async def _export_profile(session: AsyncSession, profile: Profile) -> dict:
                 "result": t.result,
                 "note": t.note,
                 "created_at": _iso(t.created_at),
+                "updated_at": _iso(t.updated_at),
             }
             for t in tracks
         ],
@@ -246,7 +248,7 @@ async def _import_profile(session: AsyncSession, bundle: dict, custom_map: dict[
                 id=new_sid,
                 profile_id=profile.id,
                 jd_id=jd_map.get(row.get("jd_id") or ""),
-                difficulty=row.get("difficulty") or "mid",
+                difficulty=row.get("difficulty") if row.get("difficulty") in ("hr", "tech", "pressure") else "tech",
                 status=row.get("status") or "briefing",
                 state_json=row.get("state_json"),
                 report_json=row.get("report_json"),
@@ -276,9 +278,12 @@ async def _import_profile(session: AsyncSession, bundle: dict, custom_map: dict[
             )
 
     for row in bundle.get("interview_sessions") or []:
+        new_is_id = new_id("is")
+        if row.get("id"):
+            session_map[row["id"]] = new_is_id
         session.add(
             InterviewSession(
-                id=new_id("is"),
+                id=new_is_id,
                 profile_id=profile.id,
                 jd_id=jd_map.get(row.get("jd_id") or ""),
                 status=row.get("status") or "opening",
@@ -358,6 +363,7 @@ async def _import_profile(session: AsyncSession, bundle: dict, custom_map: dict[
                 result=row.get("result") or "ongoing",
                 note=row.get("note") or "",
                 created_at=_parse(row.get("created_at")) or datetime.now(timezone.utc),
+                updated_at=_parse(row.get("updated_at")) or _parse(row.get("created_at")) or datetime.now(timezone.utc),
             )
         )
 

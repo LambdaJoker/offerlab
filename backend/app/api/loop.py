@@ -100,12 +100,12 @@ async def create_gap(pid: str, body: GapCreate, session: AsyncSession = Depends(
                               GapItem.source_session_id.is_(None), GapItem.status == "open")
     )).first()
     if existing:
-        merged = list(dict.fromkeys(existing.resource_ids + ids))[:6]
+        merged = list(dict.fromkeys(existing.resource_ids + ids))[:24]
         existing.resource_ids = merged
         await session.commit()
         return {"id": existing.id, "skill_id": skill_id, "resource_ids": merged, "merged": True}
     g = GapItem(id=new_id("gap"), profile_id=pid, skill_id=skill_id, source_session_id=None,
-                status="open", resource_ids=ids[:6])
+                status="open", resource_ids=ids[:24])
     session.add(g)
     await session.commit()
     return {"id": g.id, "skill_id": skill_id, "resource_ids": g.resource_ids, "merged": False}

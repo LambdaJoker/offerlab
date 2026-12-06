@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResumeDocument from "../components/resume/ResumeDocument";
 import ResumeModulesDialog from "../components/resume/ResumeModulesDialog";
@@ -36,21 +36,30 @@ function FieldErrors() {
 
 function ImportDialog({ onClose }: { onClose: () => void }) {
   const importText = useResumeStore((s) => s.importText);
+  const clearErrors = useResumeStore((s) => s.clearErrors);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true, onClose);
+  useEffect(() => () => clearErrors(), [clearErrors]);
+
   const submit = async () => {
     setBusy(true);
     const ok = await importText(text);
     setBusy(false);
-    if (ok) onClose();
+    if (ok) {
+      toast("简历 JSON 导入成功");
+      onClose();
+    }
   };
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm">
-      <div className="card rise w-full max-w-2xl p-5">
+    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="导入简历 JSON" tabIndex={-1}
+        onClick={(e) => e.stopPropagation()} className="card rise w-full max-w-2xl p-5 outline-none">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold tracking-tight">导入简历 JSON</h3>
-          <button onClick={onClose} className="text-muted hover:text-ink">✕</button>
+          <button onClick={onClose} aria-label="关闭导入弹窗" className="text-muted hover:text-ink">✕</button>
         </div>
         <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)}
           className="input mt-3 font-mono text-[12px]"
@@ -77,6 +86,9 @@ function VersionsDialog({ onClose }: { onClose: () => void }) {
   const fetchVersionResume = useResumeStore((s) => s.fetchVersionResume);
   const [cmp, setCmp] = useState<{ v: ResumeVersion; groups: DiffGroup[] } | null>(null);
   const [busyId, setBusyId] = useState("");
+  const [rolling, setRolling] = useState("");
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true, onClose);
 
   const compare = async (v: ResumeVersion) => {
     if (!draft) return;
@@ -91,9 +103,23 @@ function VersionsDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const doRollback = async (v: ResumeVersion) => {
+    setRolling(v.id);
+    try {
+      await rollback(v.id);
+      toast(`已回滚到 v${v.version}`);
+      onClose();
+    } catch (e) {
+      toast(`回滚失败：${(e as Error).message}`, { tone: "warn" });
+    } finally {
+      setRolling("");
+    }
+  };
+
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm">
-      <div className={`card rise w-full p-5 ${cmp ? "max-w-2xl" : "max-w-md"}`}>
+    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="版本快照" tabIndex={-1}
+        onClick={(e) => e.stopPropagation()} className={`card rise w-full p-5 outline-none ${cmp ? "max-w-2xl" : "max-w-md"}`}>
         <div className="flex items-center justify-between">
           {cmp ? (
             <button onClick={() => setCmp(null)} className="text-sm font-semibold text-muted transition hover:text-ink">← 版本列表</button>
@@ -101,7 +127,7 @@ function VersionsDialog({ onClose }: { onClose: () => void }) {
             <h3 className="text-lg font-semibold tracking-tight">版本快照</h3>
           )}
           {cmp && <span className="text-sm font-semibold">v{cmp.v.version} → 当前草稿</span>}
-          <button onClick={onClose} className="text-muted hover:text-ink">✕</button>
+          <button onClick={onClose} aria-label="关闭版本弹窗" className="text-muted hover:text-ink">✕</button>
         </div>
 
         {!cmp && (
@@ -109,16 +135,18 @@ function VersionsDialog({ onClose }: { onClose: () => void }) {
             <p className="mt-1 text-[11px] text-muted">和历史版本对比改动，或回滚到旧版。</p>
             <ul className="mt-3 max-h-80 space-y-1.5 overflow-auto">
               {versions.map((v) => (
-                <li key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-line/50 bg-bg px-3 py-2 text-sm">
+                <li key={v.id} className="subcard flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span className="shrink-0 font-mono">v{v.version}{v.version === version && <span className="ml-1 text-accent">（当前）</span>}</span>
                   <span className="min-w-0 truncate text-[11px] text-muted">{new Date(v.created_at).toLocaleString("zh-CN")}</span>
                   <span className="flex shrink-0 items-center gap-2">
-                    <button onClick={() => compare(v)} disabled={!!busyId}
+                    <button onClick={() => compare(v)} disabled={!!busyId || !!rolling}
                       className="text-xs font-medium text-accent hover:underline disabled:opacity-40">
                       {busyId === v.id ? "读取中…" : "对比"}
                     </button>
-                    <button onClick={async () => { await rollback(v.id); onClose(); }} disabled={v.version === version}
-                      className="text-xs font-medium text-muted hover:text-ink hover:underline disabled:opacity-40">回滚</button>
+                    <button onClick={() => doRollback(v)} disabled={v.version === version || !!rolling}
+                      className="text-xs font-medium text-muted hover:text-ink hover:underline disabled:opacity-40">
+                      {rolling === v.id ? "回滚中…" : "回滚"}
+                    </button>
                   </span>
                 </li>
               ))}
@@ -163,6 +191,7 @@ function VersionsDialog({ onClose }: { onClose: () => void }) {
 function JsonView() {
   const draft = useResumeStore((s) => s.draft);
   const profileId = useResumeStore((s) => s.profileId);
+  const version = useResumeStore((s) => s.version);
   const setDraft = useResumeStore((s) => s.setDraft);
   const [text, setText] = useState(() => JSON.stringify(draft, null, 2));
   const [err, setErr] = useState("");
@@ -170,7 +199,7 @@ function JsonView() {
     const cur = useResumeStore.getState().draft;
     setText(JSON.stringify(cur, null, 2));
     setErr("");
-  }, [profileId]);
+  }, [profileId, version]);
   if (!draft) return null;
   const onChange = (v: string) => {
     setText(v);
@@ -186,7 +215,7 @@ function JsonView() {
   return (
     <div className="mx-auto max-w-[820px]">
       <textarea value={text} onChange={(e) => onChange(e.target.value)} spellCheck={false}
-        className="h-[75vh] w-full rounded-2xl border border-line/50 bg-[#1d1d1f] p-4 font-mono text-[12px] leading-relaxed text-[#f5f5f7] outline-none focus:border-accent" />
+        className="h-[75vh] w-full rounded-2xl border border-white/20 bg-ink/95 p-4 font-mono text-[12px] leading-relaxed text-[#f1f5f9] shadow-lg outline-none backdrop-blur-xl focus:border-accent" />
       {err && <p className="mt-2 font-mono text-[11px] text-seal">JSON 未生效：{err}</p>}
     </div>
   );
@@ -374,9 +403,65 @@ export default function ResumeWorkshop() {
     if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
   }, []);
 
-  useEffect(() => { if (id) load(id); }, [id, load]);
+  useEffect(() => {
+    if (!id) return;
+    load(id).catch((err) => toast(`简历加载失败：${(err as Error).message}`, { tone: "warn" }));
+  }, [id, load]);
   useEffect(() => { if (id) setTemplate(loadTemplate(id)); }, [id]);
-  if (!draft) return <div className="p-8 text-muted">调卷中…</div>;
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [dirty]);
+  const doSave = async () => {
+    try {
+      await save();
+      toast("简历已保存", { tone: "ok" });
+    } catch (err) {
+      if (!(err instanceof Error && Array.isArray((err as { detail?: unknown }).detail))) {
+        toast(`保存失败：${(err as Error).message}`, { tone: "warn" });
+      } else {
+        toast("请检查红框标注字段后再保存", { tone: "warn" });
+      }
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (dirty && !saving) void doSave();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const readiness = useMemo(() => {
+    if (!draft) return null;
+    const bullets = [
+      ...draft.projects.flatMap((p) => p.bullets),
+      ...draft.experience.flatMap((e) => e.bullets),
+    ];
+    const quantified = bullets.filter((b) => /\d/.test(b.text));
+    const firstUnquantified = bullets.find((b) => !/\d/.test(b.text));
+    const chars = (draft.basics.summary?.length || 0)
+      + draft.skills.reduce((s, x) => s + x.name.length + (x.detail?.length || 0), 0)
+      + bullets.reduce((s, b) => s + b.text.length, 0)
+      + draft.education.length * 45;
+    const units = chars + (draft.education.length + draft.projects.length + draft.experience.length) * 38;
+    const estPct = Math.min(130, Math.max(8, Math.round((units / 1180) * 100)));
+    return {
+      totalBullets: bullets.length,
+      quantifiedCount: quantified.length,
+      firstUnquantifiedId: firstUnquantified?.id || "",
+      estPct,
+    };
+  }, [draft]);
+
+  if (!draft) return <div className="card p-8 text-center text-sm text-muted">正在加载简历工坊…</div>;
   const applyTemplate = (t: TemplateId) => {
     setTemplate(t);
     if (id) saveTemplate(id, t);
@@ -411,44 +496,82 @@ export default function ResumeWorkshop() {
 
   return (
     <div>
+      <h1 className="sr-only">简历工坊</h1>
       <style media="print">{`@page { size: ${paper.wMm}mm ${paper.hMm}mm; }`}</style>
-      <div className="no-print sticky top-[5.625rem] z-30 mb-4 flex flex-col gap-2 rounded-2xl border border-line/60 bg-surface/95 px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:top-[6.125rem] lg:top-14 lg:flex-row lg:items-center">
+      <div className="no-print glass-sticky mb-4 flex flex-col gap-2 rounded-2xl border border-white/85 px-3 py-2 shadow-[0_6px_14px_-8px_rgba(15,23,42,0.12)] lg:sticky lg:top-16 lg:z-30 lg:flex-row lg:items-center">
         <div className="flex items-center gap-2 lg:contents">
           <div className="seg shrink-0">
             <button onClick={() => setView("doc")} className={`seg-item ${view === "doc" ? "active" : ""}`}>纸面</button>
             <button onClick={() => setView("json")} className={`seg-item ${view === "json" ? "active" : ""}`}>JSON</button>
           </div>
-          <button onClick={() => save()} disabled={saving || !dirty} className="btn-primary ml-auto shrink-0 lg:order-last">
+          <button onClick={doSave} disabled={saving || !dirty} className="btn-primary ml-auto h-8 shrink-0 px-3.5 text-xs lg:order-last" title="Ctrl/Cmd + S 保存">
             {saving ? "保存中…" : dirty ? "保存修改 *" : "已保存"}
           </button>
         </div>
-        <div className="-mx-0.5 flex items-center gap-1.5 overflow-x-auto px-0.5 pb-0.5 lg:contents [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowImport(true)}>导入</button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => downloadResume(draft, `${id}-resume.json`)}>导出</button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowPaper(true)} title="选择或自定义纸张尺寸">
-            纸张 {paperLabel(paper).split(" · ")[0]}
+        <div className="flex flex-wrap items-center gap-1 border-t border-line/40 pt-1.5 lg:contents lg:border-t-0 lg:pt-0">
+          <span className="hidden h-4 w-px shrink-0 bg-line lg:inline-block" aria-hidden />
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowImport(true)}>导入</button>
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => downloadResume(draft, `${id}-resume.json`)}>导出</button>
+          <span className="hidden h-4 w-px shrink-0 bg-line/80 sm:inline-block" aria-hidden />
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowPaper(true)} title="选择或自定义纸张尺寸">
+            纸张 <span className="ml-1 text-muted">{paperLabel(paper).split(" · ")[0]}</span>
           </button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowTemplates(true)} title="切换简历模板">
-            模板 {TEMPLATES.find((t) => t.id === template)?.short}
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowTemplates(true)} title="切换简历模板">
+            模板 <span className="ml-1 text-muted">{TEMPLATES.find((t) => t.id === template)?.short}</span>
           </button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowModules(true)}>模块</button>
+          <span className="hidden h-4 w-px shrink-0 bg-line/80 sm:inline-block" aria-hidden />
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink disabled:opacity-40 sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
             title={view === "json" ? "切回纸面后可预览 PDF" : undefined}>
-            {pdfBusy ? "生成中…" : "预览 PDF"}
+            {pdfBusy ? "生成中…" : <><span className="sm:hidden">PDF</span><span className="hidden sm:inline">预览 PDF</span></>}
           </button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => window.print()}>打印 / PDF</button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowModules(true)}>模块</button>
-          <button className="btn-ghost shrink-0 px-2.5 text-xs sm:px-3 sm:text-[13px]" onClick={() => setShowVersions(true)}>版本 v{version}</button>
-          <span className="ml-1 hidden shrink-0 text-xs text-muted xl:inline">点击内容编辑 · 悬停条目可上移 / 下移 / 删除</span>
+          <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink disabled:opacity-40 sm:h-8 sm:px-2.5 sm:text-[13px]"
+            disabled={view === "json"} title={view === "json" ? "切回纸面后可打印" : undefined} onClick={() => window.print()}>
+            <span className="sm:hidden">打印</span><span className="hidden sm:inline">打印 / PDF</span>
+          </button>
+          <button className="ml-auto inline-flex h-7 shrink-0 items-center rounded-lg bg-surface-2 px-2 text-xs font-semibold text-ink transition hover:bg-line/70 sm:ml-0 sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowVersions(true)}>v{version}</button>
+          <span className="ml-1 hidden shrink-0 text-xs text-muted xl:inline">点击编辑 · Ctrl+S 保存</span>
         </div>
       </div>
+      {dirty && (
+        <button
+          type="button"
+          onClick={doSave}
+          disabled={saving}
+          className="no-print btn-primary fixed bottom-4 right-4 z-40 h-10 px-4 text-xs shadow-lg lg:hidden"
+        >
+          {saving ? "保存中…" : "保存修改 *"}
+        </button>
+      )}
       <div className="no-print mb-4"><FieldErrors /></div>
 
-      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/15 bg-gradient-to-r from-accent/[0.05] to-accent/[0.02] px-4 py-2.5">
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
-          简历填得差不多了？让 AI 面试官逐条拷问，答不上来的地方就是真面上的洞。
-        </p>
-        <Link to={`/p/${id}/grill`} className="btn-ghost shrink-0 border-accent/30 text-accent hover:bg-accent/10">
+      <div className="no-print card mb-4 flex flex-wrap items-center justify-between gap-2 border-accent/25 px-4 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+          <span className="flex items-center gap-2 font-medium text-muted">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+            简历体检：
+          </span>
+          {readiness && (
+            <>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${readiness.totalBullets > 0 && readiness.quantifiedCount === readiness.totalBullets ? "bg-held/10 text-held" : "bg-warn/10 text-warn"}`}>
+                量化指标 {readiness.quantifiedCount}/{readiness.totalBullets} 条
+              </span>
+              <span className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${readiness.estPct > 105 ? "bg-seal/10 text-seal" : "bg-bg text-muted"}`} title="按当前文字量估算的 A4 单页篇幅">
+                单页篇幅约 {readiness.estPct}%
+              </span>
+              {readiness.firstUnquantifiedId && view === "doc" && (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent("resume-edit-item", { detail: readiness.firstUnquantifiedId }))}
+                  className="text-[11px] font-semibold text-accent hover:underline"
+                >
+                  定位待量化条目 ›
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        <Link to={`/p/${id}/grill`} className="btn-ghost h-8 shrink-0 border-accent/30 bg-surface text-xs font-semibold text-accent hover:bg-accent/10">
           进入简历拷打室 ›
         </Link>
       </div>

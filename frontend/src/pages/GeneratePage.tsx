@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { toast } from "../store/ui";
 
 interface Jd { id: string; structured: { title?: string; company?: string; required_skills?: string[] } | null }
 interface ResumeLite {
@@ -15,13 +16,18 @@ export default function GeneratePage() {
   const [kind, setKind] = useState<string>("self_intro");
   const [jds, setJds] = useState<Jd[]>([]);
   const [jdId, setJdId] = useState("");
-  const [text, setText] = useState("");
+  const [results, setResults] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resume, setResume] = useState<ResumeLite | null>(null);
 
-  useEffect(() => { api.get<Jd[]>(`/profiles/${id}/jds`).then(setJds).catch(() => {}); }, [id]);
-  useEffect(() => { api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null)); }, [id]);
+  useEffect(() => {
+    setJdId("");
+    setResults({});
+    setCopied(false);
+    api.get<Jd[]>(`/profiles/${id}/jds`).then(setJds).catch(() => setJds([]));
+    api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null));
+  }, [id]);
 
   const material = useMemo(() => {
     if (!resume) return [];
@@ -32,44 +38,53 @@ export default function GeneratePage() {
     return all.filter((b) => /\d/.test(b.text)).slice(0, 4);
   }, [resume]);
   const jdSel = jds.find((j) => j.id === jdId);
+  const text = results[kind] || "";
 
   const generate = async () => {
     setBusy(true); setCopied(false);
     try {
       const r = await api.post<{ text: string }>(`/profiles/${id}/generate`, { kind, jd_id: jdId || null });
-      setText(r.text);
+      setResults((prev) => ({ ...prev, [kind]: r.text }));
+    } catch (err) {
+      toast(`生成失败：${(err as Error).message}`, { tone: "warn" });
     } finally { setBusy(false); }
   };
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true); setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+      toast("已复制到剪贴板");
+    } catch {
+      toast("浏览器拒绝自动复制，请手动全选文案复制", { tone: "warn" });
+    }
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl space-y-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">文案生成</h2>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">文案生成</h1>
         <p className="mt-1 text-sm text-muted">基于共享档案简历 + 目标 JD 一键生成，STAR 结构 + 量化口径。成果只来自简历，不编造。</p>
       </header>
 
-      <div className="card mt-5 flex flex-wrap items-center gap-4 p-5">
+      <div className="card flex flex-wrap items-center gap-4 p-5">
         <div className="seg">
           {KINDS.map(([v, l]) => (
-            <button key={v} onClick={() => setKind(v)} className={`seg-item ${kind === v ? "active" : ""}`}>{l}</button>
+            <button key={v} onClick={() => { setKind(v); setCopied(false); }} className={`seg-item ${kind === v ? "active" : ""}`}>{l}</button>
           ))}
         </div>
-        <label className="flex items-center gap-2">
-          <span className="label">目标 JD</span>
-          <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input w-56" aria-label="目标 JD（可选）">
+        <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+          <span className="label shrink-0">目标 JD</span>
+          <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input w-full sm:w-56" aria-label="目标 JD（可选）">
             <option value="">不指定（通用）</option>
             {jds.map((j) => <option key={j.id} value={j.id}>{j.structured?.title || j.structured?.company || j.id}</option>)}
           </select>
         </label>
-        <button onClick={generate} disabled={busy} className="btn-primary ml-auto">{busy ? "生成中…" : "一键生成"}</button>
+        <button onClick={generate} disabled={busy} className="btn-primary sm:ml-auto">{busy ? "生成中…" : "一键生成"}</button>
       </div>
 
-      <div className="card mt-4 p-5">
+      <div className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold">将引用的简历素材</span>
           <span className="text-[11px] text-muted">{material.length} 条量化经历 · {resume?.skills.length ?? 0} 项技能</span>
@@ -84,7 +99,10 @@ export default function GeneratePage() {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-xs text-muted">简历还没有量化成果（数字 / 百分比）。先在简历工坊补一条「从 X 提升到 Y」，生成才有弹药。</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span>简历还没有量化成果（数字 / 百分比）。先去简历工坊补一条「从 X 提升到 Y」，生成更有说服力。</span>
+            <Link to={`/p/${id}/resume`} className="font-medium text-accent hover:underline">去简历工坊 ›</Link>
+          </div>
         )}
         {jdSel?.structured?.required_skills?.length ? (
           <div className="mt-3 border-t border-line/50 pt-2.5">
@@ -94,12 +112,15 @@ export default function GeneratePage() {
             </div>
           </div>
         ) : (
-          <p className="mt-3 border-t border-line/50 pt-2.5 text-[11px] text-muted">未指定 JD：按简历求职方向生成通用口径。挂一个 JD 会让措辞对齐岗位要求。</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-2.5 text-[11px] text-muted">
+            <span>未指定 JD：按简历求职方向生成通用口径。挂一个 JD 会让措辞对齐岗位要求。</span>
+            {jds.length === 0 && <Link to={`/p/${id}/radar`} className="font-medium text-accent hover:underline">去实习雷达解析 JD ›</Link>}
+          </div>
         )}
       </div>
 
       {text ? (
-        <div className="card rise mt-4 p-5">
+        <div className="card rise p-5">
           <div className="flex items-center justify-between border-b border-line/50 pb-3">
             <span className="text-sm font-semibold">{KINDS.find(([v]) => v === kind)?.[1]}</span>
             <div className="flex gap-2">
@@ -110,14 +131,14 @@ export default function GeneratePage() {
           <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-relaxed">{text}</pre>
         </div>
       ) : (
-        <div className="card mt-4 flex flex-col items-center border-dashed px-6 py-10 text-center">
+        <div className="card flex flex-col items-center border-dashed px-6 py-10 text-center">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg">
             <svg viewBox="0 0 24 24" className="h-5 w-5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6.5L19 8.5Z" />
               <path d="M13 3v5.5h6M9 13h6M9 17h4" />
             </svg>
           </span>
-          <p className="mt-3 text-sm font-medium">生成的文案会出现在这里</p>
+          <p className="mt-3 text-sm font-medium">生成的{KINDS.find(([v]) => v === kind)?.[1]}会出现在这里</p>
           <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted">选择类型与 JD 后点「一键生成」，STAR 结构 + 简历里的量化口径，生成后可复制或再生成一版。</p>
         </div>
       )}

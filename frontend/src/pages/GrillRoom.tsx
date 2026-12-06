@@ -55,9 +55,12 @@ export default function GrillRoom() {
   const [defense, setDefense] = useState<Record<string, Def>>({});
   const [report, setReport] = useState<Report | null>(null);
   const [gaps, setGaps] = useState<Gap[]>([]);
-  const [sessions, setSessions] = useState<{ id: string; difficulty: string; status: string; created_at: string }[]>([]);
+  const [sessions, setSessions] = useState<{ id: string; difficulty: string; status: string; created_at: string; summary?: { held: number; broken: number; doubt: number } }[]>([]);
   const [applied, setApplied] = useState<Record<string, string>>({});
+  const [batchApplying, setBatchApplying] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [streaming, setStreaming] = useState(false);
+  const [waitingAi, setWaitingAi] = useState(false);
   const [showPanel, setShowPanel] = useState(true);
   const [mobilePanel, setMobilePanel] = useState(false);
   const [voiceOn, setVoiceOn] = useState(() => localStorage.getItem("grill-voice") === "1");
@@ -69,9 +72,15 @@ export default function GrillRoom() {
   const voiceOnRef = useRef(voiceOn);
   const voiceBuf = useRef("");
   const voiceTimer = useRef<number | undefined>(undefined);
+  const streamIdleTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => { voiceOnRef.current = voiceOn; localStorage.setItem("grill-voice", voiceOn ? "1" : "0"); if (!voiceOn) window.speechSynthesis?.cancel(); }, [voiceOn]);
-  useEffect(() => () => { esRef.current?.close(); window.speechSynthesis?.cancel(); if (voiceTimer.current) clearTimeout(voiceTimer.current); }, []);
+  useEffect(() => () => {
+    esRef.current?.close();
+    window.speechSynthesis?.cancel();
+    if (voiceTimer.current) clearTimeout(voiceTimer.current);
+    if (streamIdleTimer.current) clearTimeout(streamIdleTimer.current);
+  }, []);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, osFeed]);
 
   const speak = (text: string) => {
@@ -84,7 +93,24 @@ export default function GrillRoom() {
     window.speechSynthesis.speak(u);
   };
 
-  const reset = () => { endedRef.current = true; esRef.current?.close(); window.speechSynthesis?.cancel(); voiceBuf.current = ""; setStage("config"); setMessages([]); setOsFeed([]); setSuspicion(0); setDefense({}); setReport(null); setGaps([]); setApplied({}); setMobilePanel(false); };
+  const reset = () => {
+    endedRef.current = true;
+    esRef.current?.close();
+    window.speechSynthesis?.cancel();
+    voiceBuf.current = "";
+    if (streamIdleTimer.current) clearTimeout(streamIdleTimer.current);
+    setStreaming(false);
+    setWaitingAi(false);
+    setStage("config");
+    setMessages([]);
+    setOsFeed([]);
+    setSuspicion(0);
+    setDefense({});
+    setReport(null);
+    setGaps([]);
+    setApplied({});
+    setMobilePanel(false);
+  };
 
   const abandon = async () => {
     const ok = await ask({
@@ -109,29 +135,67 @@ export default function GrillRoom() {
         profile_id: id, difficulty, ...(focusQ.trim() ? { focus: focusQ.trim() } : {}),
       });
       sidRef.current = res.session_id;
-      setMessages([]); setOsFeed([]); setSuspicion(0); setReport(null); setApplied({});
+      setMessages([]); setOsFeed([]); setSuspicion(0); setReport(null); setApplied({}); setWaitingAi(true); setStreaming(false);
       setStage("play");
       loadSessions();
 
       const es = openStream(`/api/grill/sessions/${res.session_id}/stream`);
       esRef.current = es;
       endedRef.current = false;
-      es.addEventListener("phase", () => { setMessages((m) => { liveIdx.current = m.length; return [...m, { role: "interviewer", text: "" }]; }); });
-      es.addEventListener("token", (e) => { const { text } = JSON.parse((e as MessageEvent).data); setMessages((m) => m.map((x, i) => (i === liveIdx.current ? { ...x, text: x.text + text } : x))); voiceBuf.current += text; if (voiceTimer.current) clearTimeout(voiceTimer.current); voiceTimer.current = window.setTimeout(() => { const t = voiceBuf.current; voiceBuf.current = ""; speak(t); }, 500); });
+      es.addEventListener("phase", () => {
+        setWaitingAi(false);
+        setStreaming(true);
+        setMessages((m) => { liveIdx.current = m.length; return [...m, { role: "interviewer", text: "" }]; });
+      });
+      es.addEventListener("token", (e) => {
+        const { text } = JSON.parse((e as MessageEvent).data);
+        setStreaming(true);
+        if (streamIdleTimer.current) clearTimeout(streamIdleTimer.current);
+        streamIdleTimer.current = window.setTimeout(() => setStreaming(false), 550);
+        setMessages((m) => m.map((x, i) => (i === liveIdx.current ? { ...x, text: x.text + text } : x)));
+        voiceBuf.current += text;
+        if (voiceTimer.current) clearTimeout(voiceTimer.current);
+        voiceTimer.current = window.setTimeout(() => { const t = voiceBuf.current; voiceBuf.current = ""; speak(t); }, 500);
+      });
       es.addEventListener("inner_os", (e) => { const d = JSON.parse((e as MessageEvent).data); setSuspicion(d.suspicion); setOsFeed((f) => [...f, d]); });
       es.addEventListener("verdict", (e) => { const d = JSON.parse((e as MessageEvent).data); setDefense((m) => ({ ...m, [d.target]: { ...m[d.target], value: d.defense, status: d.status } })); });
-      es.addEventListener("session_end", async () => { endedRef.current = true; es.close(); const rep = await api.get<Report>(`/grill/sessions/${sidRef.current}/report`); setReport(rep); setStage("report"); loadGaps(); loadSessions(); });
-      es.onerror = () => { es.close(); if (esRef.current === es && !endedRef.current) toast("审讯流中断，可点「加载最近报告」查看已结案内容", { tone: "warn" }); };
+      es.addEventListener("session_end", async () => {
+        endedRef.current = true;
+        setStreaming(false);
+        setWaitingAi(false);
+        es.close();
+        try {
+          const rep = await api.get<Report>(`/grill/sessions/${sidRef.current}/report`);
+          setReport(rep);
+          setStage("report");
+          await loadGaps();
+          loadSessions();
+        } catch (err) {
+          toast(`报告读取失败：${(err as Error).message}`, { tone: "warn" });
+        }
+      });
+      es.onerror = () => {
+        es.close();
+        setStreaming(false);
+        setWaitingAi(false);
+        if (esRef.current === es && !endedRef.current) toast("审讯流中断，可点「加载最近报告」查看已结案内容", { tone: "warn" });
+      };
     } catch (err) {
       toast(`开局失败：${(err as Error).message}`, { tone: "warn" });
       setStage("config");
     } finally { setBusy(false); }
   };
 
-  const loadGaps = async () => { setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`)); };
+  const loadGaps = async () => {
+    try {
+      setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`));
+    } catch (err) {
+      toast(`加载补课缺口失败：${(err as Error).message}`, { tone: "warn" });
+    }
+  };
   const loadSessions = async () => {
     try {
-      setSessions(await api.get<{ id: string; difficulty: string; status: string; created_at: string }[]>(`/grill/sessions?profile_id=${id}`));
+      setSessions(await api.get<{ id: string; difficulty: string; status: string; created_at: string; summary?: { held: number; broken: number; doubt: number } }[]>(`/grill/sessions?profile_id=${id}`));
     } catch { setSessions([]); }
   };
   const removeSession = async (sid: string) => {
@@ -156,23 +220,34 @@ export default function GrillRoom() {
   const openReport = async (sid: string) => {
     endedRef.current = true;
     esRef.current?.close();
+    setStreaming(false);
+    setWaitingAi(false);
     sidRef.current = sid;
-    const rep = await api.get<Report>(`/grill/sessions/${sid}/report`);
-    setReport(rep);
-    setSuspicion(rep.suspicion);
-    const def: Record<string, Def> = {};
-    rep.items.forEach((it) => { def[it.target] = { value: it.defense, status: it.conclusion, text: it.text, coverage: it.coverage }; });
-    setDefense(def);
-    await loadGaps();
-    setStage("report");
-    setMobilePanel(false);
+    setApplied({});
+    try {
+      const rep = await api.get<Report>(`/grill/sessions/${sid}/report`);
+      setReport(rep);
+      setSuspicion(rep.suspicion);
+      const def: Record<string, Def> = {};
+      rep.items.forEach((it) => { def[it.target] = { value: it.defense, status: it.conclusion, text: it.text, coverage: it.coverage }; });
+      setDefense(def);
+      await loadGaps();
+      setStage("report");
+      setMobilePanel(false);
+    } catch (err) {
+      toast(`报告读取失败：${(err as Error).message}`, { tone: "warn" });
+    }
   };
 
   const loadLastReport = async () => {
-    const list = await api.get<{ id: string; status: string }[]>(`/grill/sessions?profile_id=${id}`);
-    const last = list.find((s) => s.status === "reported");
-    if (!last) { toast("还没有结案报告，先拷打一局", { tone: "warn" }); return; }
-    await openReport(last.id);
+    try {
+      const list = await api.get<{ id: string; status: string }[]>(`/grill/sessions?profile_id=${id}`);
+      const last = list.find((s) => s.status === "reported");
+      if (!last) { toast("还没有结案报告，先拷打一局", { tone: "warn" }); return; }
+      await openReport(last.id);
+    } catch (err) {
+      toast(`读取历史报告失败：${(err as Error).message}`, { tone: "warn" });
+    }
   };
 
   useEffect(() => {
@@ -182,6 +257,7 @@ export default function GrillRoom() {
   }, [sessionParam]);
 
   useEffect(() => {
+    reset();
     loadSessions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -196,10 +272,55 @@ export default function GrillRoom() {
     }
   };
 
+  const applyAllBroken = async (targets: string[]) => {
+    if (!targets.length || batchApplying) return;
+    setBatchApplying(true);
+    let lastVer = 0;
+    let doneCount = 0;
+    try {
+      for (const target of targets) {
+        const r = await api.post<{ version: number }>(`/profiles/${id}/suggestions/${target}/apply`, { session_id: sidRef.current, action: "downgrade" });
+        lastVer = r.version;
+        doneCount += 1;
+        setApplied((m) => ({ ...m, [target]: `已降级 · v${r.version}` }));
+      }
+      if (doneCount) toast(`已批量降级 ${doneCount} 条击穿项，简历更新到 v${lastVer}`, { tone: "ok" });
+    } catch (err) {
+      toast(`批量回写中断：${(err as Error).message}`, { tone: "warn" });
+    } finally {
+      setBatchApplying(false);
+    }
+  };
+
+  const copyReport = async () => {
+    if (!report) return;
+    const lines = [
+      `# OfferLab 拷打结案报告 · ${profile?.name || id}`,
+      `- 总轮次：${report.turns} · 怀疑度：${report.suspicion} · 守住 ${report.summary.held} / 击穿 ${report.summary.broken}`,
+      "",
+      ...report.items.map((it) => {
+        const tag = it.conclusion === "doubt" && it.coverage === 0 ? "未问到" : it.conclusion === "broken" ? "已击穿" : it.conclusion === "held" ? "守住" : "存疑";
+        const pts = it.missed_points.map((p) => `  - 漏点：${p.q}`).join("\n");
+        const sug = it.suggestion ? `  - 建议：${it.suggestion}` : "";
+        return [`### [${tag}] ${it.target}（防线 ${it.defense}）`, it.text, pts, sug].filter(Boolean).join("\n");
+      }),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      toast("已复制完整 Markdown 报告到剪贴板", { tone: "ok" });
+    } catch {
+      toast("浏览器拦截了剪贴板写入，请允许权限后重试", { tone: "warn" });
+    }
+  };
+
   const toggleGap = async (g: Gap) => {
     const next = g.status === "done" ? "open" : "done";
-    await api.patch(`/profiles/${id}/gaps/${g.id}`, { status: next });
-    setGaps((gs) => gs.map((x) => (x.id === g.id ? { ...x, status: next } : x)));
+    try {
+      await api.patch(`/profiles/${id}/gaps/${g.id}`, { status: next });
+      setGaps((gs) => gs.map((x) => (x.id === g.id ? { ...x, status: next } : x)));
+    } catch (err) {
+      toast(`状态更新失败：${(err as Error).message}`, { tone: "warn" });
+    }
   };
 
   const submit = async () => {
@@ -207,24 +328,27 @@ export default function GrillRoom() {
     const text = answer.trim(); setAnswer("");
     setMessages((m) => [...m, { role: "user", text }]);
     setBusy(true);
+    setStreaming(false);
+    setWaitingAi(true);
     try {
       await api.post(`/grill/sessions/${sidRef.current}/answer`, { answer: text });
     } catch (err) {
+      setWaitingAi(false);
       toast(`提交失败：${(err as Error).message}`, { tone: "warn" });
     } finally { setBusy(false); }
   };
 
   const panel = (
     <>
-      <div className="card p-4">
+      <div className="subcard p-4">
         <div className="flex justify-between text-sm font-semibold"><span>怀疑度</span><span className={suspicion > 70 ? "text-seal" : "text-accent"}>{suspicion}</span></div>
         <div className="track mt-2"><div className="bg-seal" style={{ width: `${suspicion}%` }} /></div>
         <div className="mt-3 max-h-44 space-y-1.5 overflow-auto">
-          {osFeed.slice(-8).map((o, i) => <div key={i} className="rounded-lg bg-bg px-2 py-1 text-xs text-muted">「{o.text}」</div>)}
+          {osFeed.slice(-8).map((o, i) => <div key={i} className="rounded-lg bg-bg/80 px-2.5 py-1.5 text-xs text-muted">「{o.text}」</div>)}
           {osFeed.length === 0 && <p className="text-xs text-muted">{stage === "report" ? "结案报告不回放内心 OS，逐条结论见左侧报告。" : "开局后显示面试官内心 OS。"}</p>}
         </div>
       </div>
-      <div className="card p-4">
+      <div className="subcard p-4">
         <div className="mb-1 text-sm font-semibold">条目防线</div>
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted">
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-held" />稳固</span>
@@ -239,10 +363,10 @@ export default function GrillRoom() {
   );
 
   return (
-    <div className="card flex h-[calc(100dvh-7.625rem)] overflow-hidden sm:h-[calc(100dvh-6.5rem)]">
+    <div className="card flex h-[calc(100dvh-7.5rem)] overflow-hidden lg:h-[calc(100dvh-5.5rem)]">
       {/* 左会话栏（桌面） */}
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-line/50 bg-bg/40 p-4 lg:flex">
-        <div className="rounded-xl border border-line/50 bg-surface p-3">
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-line/50 bg-white/35 p-4 lg:flex">
+        <div className="subcard p-3">
           <div className="label">当前档案</div>
           <div className="mt-1 truncate text-sm font-semibold tracking-tight">{profile?.name || id}</div>
           <div className="mt-0.5 truncate text-[11px] text-muted">{profile?.target_role || "未填目标岗位"}</div>
@@ -270,6 +394,8 @@ export default function GrillRoom() {
                 </div>
                 <div className="truncate text-[10px] text-muted">
                   {new Date(s.created_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                  {s.summary && <span className="ml-1.5 font-mono text-held">{s.summary.held}守</span>}
+                  {s.summary && s.summary.broken > 0 && <span className="ml-1 font-mono text-seal">{s.summary.broken}击</span>}
                 </div>
               </button>
               <button
@@ -291,10 +417,10 @@ export default function GrillRoom() {
       </aside>
 
       {/* 中间对话 */}
-      <main className="flex min-w-0 flex-1 flex-col bg-surface">
+      <section aria-label="拷打对话与报告区" className="flex min-w-0 flex-1 flex-col bg-white/50">
         <div className="flex items-center justify-between gap-2 border-b border-line/50 px-3 py-2.5 sm:px-5 sm:py-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <span className="shrink-0 text-sm font-semibold tracking-tight">简历拷打室</span>
+            <h1 className="shrink-0 text-sm font-semibold tracking-tight">简历拷打室</h1>
             {stage === "play" && <span className="shrink-0 rounded-full bg-bg px-2 py-0.5 text-[11px] text-muted">第 {messages.filter((m) => m.role === "interviewer").length} 轮</span>}
             <span className="hidden min-w-0 truncate text-[11px] text-muted xl:inline">{profile?.name}</span>
           </div>
@@ -303,11 +429,11 @@ export default function GrillRoom() {
               <span className="hidden sm:inline">语音朗读</span>
               <span className="switch" data-on={voiceOn}><span /></span>
             </button>
+            <button onClick={() => setMobilePanel(true)} className="text-xs font-medium text-accent lg:hidden">
+              {stage === "config" ? `历史${sessions.length ? `（${sessions.length}）` : ""}` : `防线 ${suspicion > 0 ? suspicion : ""}`}
+            </button>
             {stage !== "config" && (
-              <>
-                <button onClick={() => setMobilePanel(true)} className="text-xs font-medium text-accent lg:hidden">防线 {suspicion > 0 ? suspicion : ""}</button>
-                <button onClick={() => setShowPanel((v) => !v)} className="hidden text-xs font-medium text-accent hover:underline lg:inline">{showPanel ? "收起防线 »" : "« 展开防线"}</button>
-              </>
+              <button onClick={() => setShowPanel((v) => !v)} className="hidden text-xs font-medium text-accent hover:underline lg:inline">{showPanel ? "收起防线 »" : "« 展开防线"}</button>
             )}
             {stage === "play" && <button onClick={abandon} className="btn-ghost px-2.5 py-1 text-[11px]">放弃本局</button>}
             {stage !== "config" && <button onClick={reset} className="btn-ghost px-2.5 py-1 text-[11px] lg:hidden">新局</button>}
@@ -349,7 +475,7 @@ export default function GrillRoom() {
                 <button onClick={loadLastReport} className="btn-ghost mt-2 w-full text-xs lg:hidden">加载最近报告</button>
               </div>
 
-              <div className="card p-4 text-left sm:p-5">
+              <div className="subcard p-4 text-left sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold">拷打机制</span>
                   <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted">Mechanics</span>
@@ -369,7 +495,7 @@ export default function GrillRoom() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 border-t border-line/50 pt-2.5 text-[11px] leading-relaxed text-muted">不限轮次：答得扎实才放行，答得虚会顺着弱点一直追问；中途可随时收工看结案报告。</p>
+                <p className="mt-3 border-t border-line/50 pt-2.5 text-[11px] leading-relaxed text-muted">动态追问：答得扎实才放行，答得虚会顺着弱点继续深挖；整局答完自动生成结案报告。</p>
               </div>
             </div>
           </div>
@@ -380,17 +506,44 @@ export default function GrillRoom() {
             <div className="mx-auto max-w-2xl">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xl font-semibold tracking-tight">拷打结案报告</h2>
-                <span className="text-sm text-muted">{report.turns} 轮 · 怀疑度 {report.suspicion}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted">{report.turns} 轮 · 怀疑度 {report.suspicion}</span>
+                  <button type="button" onClick={copyReport} className="btn-ghost px-2.5 py-1 text-[11px]">复制报告</button>
+                </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-                <div className="card p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-held">{report.summary.held}</div><div className="mt-1 text-xs text-muted">守住</div></div>
-                <div className="card p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-seal">{report.summary.broken}</div><div className="mt-1 text-xs text-muted">击穿</div></div>
-                <div className="card p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-warn">{report.items.filter((i) => i.coverage > 0 && i.conclusion === "doubt").length}</div><div className="mt-1 text-xs text-muted">存疑</div></div>
-                <div className="card p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-muted">{report.items.filter((i) => i.coverage === 0 && i.conclusion === "doubt").length}</div><div className="mt-1 text-xs text-muted">未问到</div></div>
+                <div className="subcard p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-held">{report.summary.held}</div><div className="mt-1 text-xs text-muted">守住</div></div>
+                <div className="subcard p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-seal">{report.summary.broken}</div><div className="mt-1 text-xs text-muted">击穿</div></div>
+                <div className="subcard p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-warn">{report.items.filter((i) => i.coverage > 0 && i.conclusion === "doubt").length}</div><div className="mt-1 text-xs text-muted">存疑</div></div>
+                <div className="subcard p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-muted">{report.items.filter((i) => i.coverage === 0 && i.conclusion === "doubt").length}</div><div className="mt-1 text-xs text-muted">未问到</div></div>
               </div>
+              {(() => {
+                const brokenTargets = report.items.filter((i) => i.conclusion === "broken").map((i) => i.target);
+                const pendingTargets = brokenTargets.filter((t) => !applied[t]);
+                if (!brokenTargets.length) return null;
+                return (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-seal/20 bg-seal/[0.04] px-4 py-3">
+                    <div className="min-w-0 text-xs">
+                      <span className="font-semibold text-ink">击穿处理进度：{brokenTargets.length - pendingTargets.length} / {brokenTargets.length} 条已回写</span>
+                      <p className="mt-0.5 text-[11px] text-muted">
+                        {pendingTargets.length > 0
+                          ? "先把击穿条目降级写实，再去成长档案按缺口补课。"
+                          : "击穿条目已全部回写，下一步去成长档案补课并回来复测。"}
+                      </p>
+                    </div>
+                    {pendingTargets.length > 1 ? (
+                      <button type="button" onClick={() => applyAllBroken(pendingTargets)} disabled={batchApplying} className="btn-primary shrink-0 text-xs">
+                        {batchApplying ? "批量回写中…" : `一键采纳全部降级（${pendingTargets.length}）`}
+                      </button>
+                    ) : pendingTargets.length === 0 ? (
+                      <Link to={`/p/${id}/growth`} className="btn-soft shrink-0 text-xs">去成长档案补课 →</Link>
+                    ) : null}
+                  </div>
+                );
+              })()}
               <div className="mt-4 space-y-3">
                 {report.items.map((it) => (
-                  <div key={it.target} className="card p-4">
+                  <div key={it.target} className="subcard p-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="id-badge">{it.target}</span>
                       <span className={`seal-stamp ${it.conclusion === "doubt" && it.coverage === 0 ? "bg-bg text-muted" : it.conclusion === "held" ? "held" : it.conclusion === "doubt" ? "doubt" : "broken"}`}>
@@ -430,7 +583,7 @@ export default function GrillRoom() {
                   <p className="mt-1 text-xs text-muted">缺口 → 精选资源 → 预计学时。B站中文精品课优先，库外缺口只给搜索关键词，不编造链接。</p>
                   <div className="mt-3 space-y-3">
                     {gaps.map((g) => (
-                      <div key={g.id} className={`card p-4 ${g.status === "done" ? "opacity-60" : ""}`}>
+                      <div key={g.id} className={`subcard p-4 ${g.status === "done" ? "opacity-60" : ""}`}>
                         <div className="flex flex-wrap items-center gap-2">
                           <input type="checkbox" checked={g.status === "done"} onChange={() => toggleGap(g)} className="h-4 w-4 accent-held" aria-label={`标记 ${g.target} 补课完成`} />
                           <span className="id-badge">{g.target}</span>
@@ -471,17 +624,36 @@ export default function GrillRoom() {
                       </svg>
                     </span>
                   )}
-                  <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed sm:max-w-[80%] sm:px-4 ${m.role === "user" ? "bg-accent text-white" : "bg-bg text-ink"}`}>
+                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed sm:max-w-[80%] sm:px-4 ${m.role === "user" ? "bg-accent text-white" : "bg-bg/90 text-ink"}`}>
                     {m.role === "interviewer" && <div className="mb-1 text-[10px] font-medium text-seal">面试官</div>}
                     {m.text}
-                    {m.role === "interviewer" && i === messages.length - 1 && <span className="animate-pulse">▌</span>}
+                    {streaming && m.role === "interviewer" && i === messages.length - 1 && <span className="ml-0.5 inline-block animate-pulse">▌</span>}
                   </div>
                   {m.role === "user" && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white">我</span>}
                 </div>
               ))}
+              {waitingAi && !streaming && (
+                <div className="flex items-center gap-2 text-xs text-muted">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-seal/70" />
+                  面试官正在评估上一轮回答并准备下一问…
+                </div>
+              )}
               <div ref={bottomRef} />
             </div>
             <div className="border-t border-line/50 p-2.5 sm:p-3">
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 px-1 text-[10.5px] text-muted">
+                <span>答题加分维度：</span>
+                {["具体数值与评测口径", "压测/异常兜底方案", "为什么选它而非替代品"].map((tip) => (
+                  <button
+                    key={tip}
+                    type="button"
+                    onClick={() => setAnswer((prev) => (prev ? `${prev}（补充${tip}：）` : `关于${tip}：`))}
+                    className="rounded-full border border-line/60 bg-bg px-2 py-0.5 transition hover:border-accent/40 hover:text-accent"
+                  >
+                    + {tip}
+                  </button>
+                ))}
+              </div>
               <div className="flex items-end gap-2 rounded-2xl border border-line/60 bg-bg p-2 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
                 <textarea rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
@@ -492,35 +664,65 @@ export default function GrillRoom() {
             </div>
           </>
         )}
-      </main>
+      </section>
 
       {/* 右防线面板（桌面） */}
       {showPanel && stage !== "config" && (
-        <aside className="hidden w-72 shrink-0 space-y-4 overflow-auto border-l border-line/50 bg-bg/40 p-4 lg:block">
+        <aside className="hidden w-72 shrink-0 space-y-4 overflow-auto border-l border-line/50 bg-white/35 p-4 lg:block">
           {panel}
         </aside>
       )}
 
-      {/* 防线抽屉（移动） */}
+      {/* 防线 / 历史抽屉（移动） */}
       {mobilePanel && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="fade-in absolute inset-0 bg-ink/25 backdrop-blur-[2px]" onClick={() => setMobilePanel(false)} />
           <aside className="sheet-in absolute inset-y-0 right-0 flex w-[min(21rem,90vw)] flex-col gap-4 overflow-auto border-l border-line/50 bg-bg p-4 pt-16">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold">防线与内心 OS</span>
+              <span className="text-sm font-semibold">{stage === "config" ? "配置与历史记录" : "防线与内心 OS"}</span>
               <button onClick={() => setMobilePanel(false)} className="btn-ghost px-2.5 py-1 text-xs">关闭</button>
             </div>
-            {panel}
+            {stage !== "config" && panel}
             {stage === "config" && (
-              <div className="card space-y-2 p-4">
-                <div className="label">难度档位</div>
-                {DIFFS.map((d) => (
-                  <button key={d.id} onClick={() => setDifficulty(d.id)}
-                    className={`w-full rounded-xl border px-3 py-2 text-left text-sm transition ${difficulty === d.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/50 bg-surface"}`}>
-                    {d.label}<span className="ml-1 text-[11px] font-normal text-muted">{d.desc}</span>
-                  </button>
-                ))}
-              </div>
+              <>
+                <div className="subcard space-y-2 p-4">
+                  <div className="label">难度档位</div>
+                  {DIFFS.map((d) => (
+                    <button key={d.id} onClick={() => setDifficulty(d.id)}
+                      className={`w-full rounded-xl border px-3 py-2 text-left text-sm transition ${difficulty === d.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/50 bg-white"}`}>
+                      {d.label}<span className="ml-1 text-[11px] font-normal text-muted">{d.desc}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="subcard space-y-2 p-4">
+                  <div className="label">历史会话（{sessions.length}）</div>
+                  {sessions.length === 0 ? (
+                    <p className="text-[11px] text-muted">还没有拷打记录。</p>
+                  ) : (
+                    <div className="max-h-56 space-y-1.5 overflow-auto">
+                      {sessions.map((s) => (
+                        <div key={s.id} className="flex items-center gap-1 rounded-lg border border-line/50 bg-white px-2.5 py-1.5">
+                          <button
+                            onClick={() => (s.status === "reported" ? openReport(s.id) : toast("这场还没结案", { tone: "warn" }))}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <div className="truncate text-[11px] font-medium">
+                              {DIFFS.find((d) => d.id === s.difficulty)?.label || s.difficulty} · {s.status === "reported" ? "已结案" : "进行中"}
+                            </div>
+                            <div className="truncate text-[10px] text-muted">
+                              {new Date(s.created_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                              {s.summary && <span className="ml-1.5 font-mono text-held">{s.summary.held}守</span>}
+                              {s.summary && s.summary.broken > 0 && <span className="ml-1 font-mono text-seal">{s.summary.broken}击</span>}
+                            </div>
+                          </button>
+                          <button onClick={() => removeSession(s.id)} aria-label="删除这场记录"
+                            className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted hover:bg-seal/10 hover:text-seal">✕</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
             )}
             <button onClick={loadLastReport} className="btn-ghost w-full text-xs">加载最近报告</button>
           </aside>

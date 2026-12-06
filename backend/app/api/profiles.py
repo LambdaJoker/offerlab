@@ -48,7 +48,27 @@ async def latest_resume(session: AsyncSession, profile_id: str) -> Resume | None
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
+async def _hydrate_skills(session: AsyncSession, profile_id: str, data: dict) -> dict:
+    skills = data.get("skills")
+    if not skills:
+        return data
+    rows = (await session.scalars(select(SkillGraph).where(SkillGraph.profile_id == profile_id))).all()
+    by_id = {r.skill_id: r for r in rows if r.verified}
+    if not by_id:
+        return data
+    changed = False
+    out_skills = []
+    for s in skills:
+        sg = by_id.get(s.get("id"))
+        if sg and not s.get("verifiedLevel"):
+            s = {**s, "verifiedLevel": sg.verified, "lastVerifiedAt": s.get("lastVerifiedAt") or sg.updated_at.date().isoformat()}
+            changed = True
+        out_skills.append(s)
+    return {**data, "skills": out_skills} if changed else data
+
+
 async def save_resume_version(session: AsyncSession, profile_id: str, data: dict) -> Resume:
+    data = await _hydrate_skills(session, profile_id, data)
     max_ver = (
         await session.execute(select(func.max(Resume.version)).where(Resume.profile_id == profile_id))
     ).scalar()
@@ -140,7 +160,7 @@ async def get_resume(profile_id: str, session: AsyncSession = Depends(get_sessio
     row = await latest_resume(session, profile_id)
     if row is None:
         raise HTTPException(404, "该档案还没有简历")
-    return row.json
+    return await _hydrate_skills(session, profile_id, row.json)
 
 
 @router.put("/{profile_id}/resume")

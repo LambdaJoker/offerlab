@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import LandingPage from "./pages/LandingPage";
 import LoopStrip from "./components/LoopStrip";
 import EmptyState from "./components/EmptyState";
 import Overlays from "./components/Overlays";
@@ -36,7 +37,6 @@ function prefetch(key: string) {
   if (load) void load();
 }
 
-const LandingPage = lazy(() => import("./pages/LandingPage"));
 const ResumeWorkshop = lazy(PAGE_LOADERS.resume);
 const GrillRoom = lazy(PAGE_LOADERS.grill);
 const RadarPage = lazy(PAGE_LOADERS.radar);
@@ -62,13 +62,36 @@ const MODULES = [
   { path: "generate", label: "文案", full: "文案生成" },
 ];
 
+const LANDING_ANCHORS = [
+  { id: "steps", label: "五步闭环" },
+  { id: "gallery", label: "作战室" },
+  { id: "modules", label: "九大模块" },
+  { id: "demo", label: "现场试拷打" },
+];
+
 function NavBar() {
   const { pathname } = useLocation();
   const isLanding = pathname === "/";
   const pid = pathname.match(/^\/p\/([^/]+)/)?.[1];
   const module = pathname.match(/^\/p\/[^/]+\/([^/?]+)/)?.[1] || "resume";
   const setLast = useNavStore((s) => s.setLast);
+  const last = useNavStore((s) => s.last);
+  const profiles = useProfileStore((s) => s.profiles);
+  const validLast = profiles.some((p) => p.id === last) ? last : (profiles[0]?.id || "");
+  const mobileNavRef = useRef<HTMLElement>(null);
   useEffect(() => { if (pid) setLast(pid); }, [pid, setLast]);
+  useEffect(() => {
+    const nav = mobileNavRef.current;
+    if (!nav) return;
+    const active = nav.querySelector<HTMLElement>(".nav-pill.active");
+    active?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [module, pid]);
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
   const navPid = pid;
   const pills = navPid ? MODULES.map((m) => (
     <NavLink key={m.path} to={`/p/${navPid}/${m.path}`} title={m.full} aria-label={m.full}
@@ -79,18 +102,35 @@ function NavBar() {
   )) : null;
   return (
     <header className={`glass-nav no-print fixed inset-x-0 top-0 z-50 ${isLanding ? "landing-nav" : ""}`}>
-      <div className="mx-auto flex h-12 max-w-7xl items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6">
+      <div className={`mx-auto flex h-12 items-center gap-1.5 px-3 sm:h-14 sm:gap-3 sm:px-6 ${isLanding ? "max-w-[min(1408px,95vw)]" : "max-w-7xl"}`}>
         <NavLink to="/" className="flex shrink-0 items-center gap-2">
-          <Logo size={28} />
-          <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">OfferLab</span>
+          <Logo size={26} />
+          <span className={`text-[15px] font-semibold tracking-tight ${navPid ? "hidden lg:inline" : "inline"}`}>OfferLab</span>
         </NavLink>
         {isWebDemo && (
           <span title="数据只存你的浏览器 · AI 为本地 mock 引擎 · JD 池为抓取快照"
-            className="shrink-0 rounded-full border border-line/60 bg-bg px-2 py-0.5 text-[10px] font-medium text-muted">
+            className={`hidden shrink-0 rounded-full border border-line/60 bg-bg px-2 py-0.5 text-[10px] font-medium text-muted ${isLanding ? "lg:inline-flex" : "sm:inline-flex"}`}>
             在线演示
           </span>
         )}
         {!isLanding && <LlmModeBadge />}
+        {isLanding && (
+          <>
+            <span aria-hidden className="mx-1 hidden h-4 w-px shrink-0 bg-line/60 md:block" />
+            <nav aria-label="首页导览" className="hidden items-center gap-0 md:flex lg:gap-0.5">
+              {LANDING_ANCHORS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => scrollToSection(a.id)}
+                  className="nav-pill cursor-pointer px-2 lg:px-3"
+                >
+                  {a.label}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
         {pills && (
           <>
             <span aria-hidden className="mx-1 hidden h-4 w-px shrink-0 bg-line/60 lg:block" />
@@ -100,24 +140,31 @@ function NavBar() {
             </nav>
           </>
         )}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           {navPid
             ? <ProfileSwitcher pid={navPid} module={module} />
-            : <NavLink to="/hall" className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>档案馆</NavLink>}
+            : <NavLink to="/hall" className={({ isActive }) => `nav-pill px-2.5 sm:px-3 ${isActive ? "active" : ""}`}>档案馆</NavLink>}
           <span aria-hidden className="hidden h-4 w-px shrink-0 bg-line/60 lg:block" />
           <NavLink to="/settings" onMouseEnter={() => prefetch("settings")} onFocus={() => prefetch("settings")}
-            className={({ isActive }) => `nav-pill ${isActive ? "active" : ""}`}>设置</NavLink>
+            className={({ isActive }) => `nav-pill px-2 sm:px-3 ${isActive ? "active" : ""}`}>设置</NavLink>
           <NavLink to="/guide" onMouseEnter={() => prefetch("guide")} onFocus={() => prefetch("guide")}
-            className={({ isActive }) => `nav-pill inline-flex ${isActive ? "active" : ""}`}>指南</NavLink>
+            className={({ isActive }) => `nav-pill inline-flex px-2 sm:px-3 ${isActive ? "active" : ""}`}>指南</NavLink>
+          {isLanding && (
+            <Link to={validLast ? `/p/${validLast}/grill` : "/hall"}
+              className="btn-primary ml-1 hidden h-8 px-3.5 text-xs sm:inline-flex">
+              {validLast ? "进拷打室 →" : "开始使用 →"}
+            </Link>
+          )}
         </div>
       </div>
       {pills && (
         <div className="relative lg:hidden">
-          <nav className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto border-t border-line/40 px-3 py-1 sm:px-6">
+          <nav ref={mobileNavRef} aria-label="移动端模块导航"
+            className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto border-t border-line/40 px-3 py-1 pr-10 sm:px-6">
             {pills}
           </nav>
           <span aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-bg via-bg/80 to-transparent sm:hidden" />
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-white/90 via-white/70 to-transparent" />
         </div>
       )}
     </header>
@@ -132,11 +179,14 @@ function LibraryBand({ lib }: { lib: Overview["library"] }) {
     { v: lib.projects, unit: "个", label: "作品预设" },
   ];
   return (
-    <section className="rise mt-8 flex flex-wrap items-baseline gap-x-7 gap-y-2 border-t border-line/60 pt-5" style={{ animationDelay: "260ms" }}>
-      {items.map((it) => (
+    <section className="card rise mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3.5" style={{ animationDelay: "260ms" }}>
+      {items.map((it, idx) => (
         <div key={it.label} className="flex items-baseline gap-1.5">
-          <span className={`text-lg font-semibold tabular-nums tracking-tight ${it.tone || ""}`}>{it.v}<span className="ml-0.5 text-[11px] font-normal text-muted">{it.unit}</span></span>
-          <span className="text-[11px] text-muted">{it.label}</span>
+          {idx > 0 && <span className="mr-3 hidden h-3.5 w-px self-center bg-line sm:inline-block" aria-hidden />}
+          <span className={`text-[17px] font-bold tabular-nums tracking-tight ${it.tone || "text-ink"}`}>
+            {it.v}<span className="ml-0.5 text-[11px] font-medium text-muted">{it.unit}</span>
+          </span>
+          <span className="text-[11px] font-medium text-muted">{it.label}</span>
         </div>
       ))}
       <span className="ml-auto text-[11px] leading-relaxed text-muted">BV 号逐条经 B站接口校验 · 库外缺口只给搜索关键词，不编造链接</span>
@@ -145,7 +195,7 @@ function LibraryBand({ lib }: { lib: Overview["library"] }) {
 }
 
 function Hall() {
-  const { profiles, fetchProfiles, createProfile, deleteProfile } = useProfileStore();
+  const { fetchProfiles, createProfile, deleteProfile } = useProfileStore();
   const navigate = useNavigate();
   const location = useLocation();
   const last = useNavStore((s) => s.last);
@@ -211,35 +261,38 @@ function Hall() {
       danger: true,
     });
     if (!ok) return;
-    await deleteProfile(id);
-    const nav = useNavStore.getState();
-    if (nav.last === id) nav.setLast(useProfileStore.getState().profiles[0]?.id || "");
-    toast(`已销毁「${pname}」`, { tone: "warn" });
-    load();
+    try {
+      await deleteProfile(id);
+      const nav = useNavStore.getState();
+      if (nav.last === id) nav.setLast(useProfileStore.getState().profiles[0]?.id || "");
+      toast(`已销毁「${pname}」`, { tone: "warn" });
+      await load();
+    } catch (err) {
+      toast(`销毁失败：${(err as Error).message}`, { tone: "warn" });
+    }
   };
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      <section className="rise pb-10 pt-16 text-center sm:pt-20">
-        <span className="inline-flex items-center gap-2 rounded-full border border-line/60 bg-surface/70 px-3 py-1 text-[11px] font-medium text-muted backdrop-blur">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_0_3px_rgba(0,113,227,0.12)]" />
-          AI 求职兵工厂 · 本地优先
+      <section className="rise pb-7 pt-8 text-center sm:pb-8 sm:pt-11">
+        <span className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-surface px-3.5 py-1 text-[11px] font-semibold tracking-wide text-muted shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_0_3px_rgba(0,113,227,0.14)]" />
+          OfferLab · 本地优先工作台
         </span>
-        <h1 className="hero-title mx-auto mt-6 max-w-4xl font-semibold text-ink">
+        <h1 className="hero-title mx-auto mt-5 max-w-4xl font-bold text-ink">
           你的简历，<span className="text-accent">AI 来审。</span>
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-muted sm:text-lg">
-          <span className="block">拷打 → 补课 → 改简历 → 再拷打 → 投递。</span>
-          <span className="mt-1 block">把自以为的掌握，打成实测的掌握。</span>
+        <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-muted sm:text-[17px]">
+          拷打 → 补课 → 改简历 → 再拷打 → 投递 · 把“写过”练成实测的掌握
         </p>
         {focus && (
-          <div className="mt-7 flex flex-col items-center gap-2.5">
+          <div className="mt-6 flex flex-col items-center gap-2">
             <button onClick={() => navigate(`/p/${focus.id}/${focus.next.module}`)}
-              className="btn-primary group h-10 px-6 text-sm shadow-[0_10px_24px_-10px_rgba(0,113,227,0.65)]">
+              className="btn-primary group h-10 px-6 text-sm">
               继续 · {focus.next.label}
               <span className="transition-transform group-hover:translate-x-0.5" aria-hidden>→</span>
             </button>
-            <span className="text-[11px] text-muted">当前档案 · {focus.name}</span>
+            <span className="text-[11px] font-medium text-muted">当前档案 · {focus.name}</span>
           </div>
         )}
       </section>
@@ -264,12 +317,11 @@ function Hall() {
         <>
           <LoopStrip profiles={ov.profiles} activeModule={focus?.next.module || "grill"} onJump={jump} />
 
-          <div className="mt-10 flex flex-wrap items-end justify-between gap-2">
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <div className="eyebrow">Archive</div>
-              <h2 className="mt-1 text-[22px] font-semibold tracking-tight">档案馆</h2>
+              <h2 className="text-[22px] font-bold tracking-tight text-ink">档案馆</h2>
             </div>
-            <span className="rounded-full border border-line/60 bg-surface/70 px-3 py-1 text-[11px] text-muted">{profiles.length} 份档案 · 点卡片直达下一步</span>
+            <span className="rounded-full border border-white/80 bg-white/75 px-3 py-1 text-[11px] font-medium text-muted backdrop-blur-md">{ov.profiles.length} 份档案 · 点卡片直达下一步</span>
           </div>
 
           {ov.profiles.length === 0 && (
@@ -294,7 +346,7 @@ function Hall() {
           </div>
 
           <form id="new-profile" onSubmit={onCreate}
-            className="rise mt-4 flex flex-wrap items-end gap-3 rounded-2xl border border-dashed border-line/80 bg-surface/50 p-5 sm:p-6" style={{ animationDelay: "220ms" }}>
+            className="card rise mt-4 flex flex-wrap items-end gap-3 p-5 sm:p-6" style={{ animationDelay: "220ms" }}>
             <div className="w-full">
               <h3 className="text-[15px] font-semibold tracking-tight">新建求职档案</h3>
               <p className="mt-1 text-[11px] leading-relaxed text-muted">{isWebDemo ? "无登录、无账号，数据只存你的浏览器（localStorage），简历可随时导出 JSON 带走。" : "无登录、无账号，数据只存本地 SQLite，简历可随时导出 JSON 带走。"}</p>
@@ -424,13 +476,13 @@ export default function App() {
     html.style.scrollBehavior = previous;
   }, [pathname, hash]);
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen w-full min-w-0 flex-col overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white">
         跳到主要内容
       </a>
       <NavBar />
-      <main id="main" tabIndex={-1} className={`flex-1 outline-none ${
-        isLanding ? "pt-0" : inProfile ? "pt-[5.625rem] sm:pt-[6.125rem] lg:pt-14" : "pt-[5.625rem] sm:pt-14"
+      <main id="main" tabIndex={-1} className={`w-full min-w-0 flex-1 outline-none ${
+        isLanding ? "pt-0" : inProfile ? "pt-[5.5rem] sm:pt-[6rem] lg:pt-14" : "pt-12 sm:pt-14"
       }`}>
         <Suspense fallback={<PageFallback />}>
           <Routes>

@@ -60,7 +60,16 @@ async def list_sessions(profile_id: str, db: AsyncSession = Depends(get_session)
     rows = (await db.scalars(
         select(GrillSession).where(GrillSession.profile_id == profile_id).order_by(GrillSession.created_at.desc())
     )).all()
-    return [{"id": s.id, "difficulty": s.difficulty, "status": s.status, "created_at": s.created_at.isoformat()} for s in rows]
+    return [
+        {
+            "id": s.id,
+            "difficulty": s.difficulty,
+            "status": s.status,
+            "created_at": s.created_at.isoformat(),
+            **({"summary": s.report_json.get("summary")} if s.report_json and s.report_json.get("summary") else {}),
+        }
+        for s in rows
+    ]
 
 
 @router.get("/sessions/{session_id}/stream")

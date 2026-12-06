@@ -32,6 +32,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
   fieldErrors: [],
 
   load: async (profileId) => {
+    set({ profileId, draft: null, savedJson: "", version: 0, versions: [], dirty: false, fieldErrors: [] });
     const resume = await api.get<Resume>(`/profiles/${profileId}/resume`);
     const versions = await api.get<ResumeVersion[]>(`/profiles/${profileId}/resume/versions`);
     set({
@@ -66,7 +67,13 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       });
       await get().loadVersions();
     } catch (e) {
-      if (e instanceof ApiError && Array.isArray(e.detail)) set({ fieldErrors: e.detail as FieldError[] });
+      if (e instanceof ApiError && Array.isArray(e.detail)) {
+        const mapped = (e.detail as FieldError[]).map((err) => ({
+          ...err,
+          msg: err.msg.replace(/String should have at least (\d+) character/i, "内容不能为空（至少 $1 个字符）"),
+        }));
+        set({ fieldErrors: mapped });
+      }
       throw e;
     } finally {
       set({ saving: false });

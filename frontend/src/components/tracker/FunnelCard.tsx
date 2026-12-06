@@ -32,7 +32,7 @@ export default function FunnelCard({ funnel, weekly }: { funnel: FunnelStep[]; w
             { label: "轮次通过", n: weekly.passed, cls: "text-held" },
             { label: "等反馈", n: weekly.pending, cls: "text-warn" },
           ].map((x) => (
-            <div key={x.label} className="rounded-xl bg-bg/60 px-1.5 py-2 text-center">
+            <div key={x.label} className="subcard px-1.5 py-2 text-center">
               <div className={`text-lg font-semibold leading-tight ${x.cls}`}>{x.n}</div>
               <div className="mt-0.5 text-[10px] text-muted">{x.label}</div>
             </div>

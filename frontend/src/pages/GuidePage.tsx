@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useNavStore } from "../store/nav";
+import { useProfileStore } from "../store/profile";
 
 const MODULES = [
   { key: "resume", label: "简历工坊", desc: "结构化编辑每段经历，支持一寸照、自定义纸张与模块，导出 PDF / JSON。" },
@@ -49,7 +50,9 @@ function SectionHead({ title, hint }: { title: string; hint?: string }) {
 }
 
 export default function GuidePage() {
-  const pid = useNavStore((s) => s.last);
+  const last = useNavStore((s) => s.last);
+  const profiles = useProfileStore((s) => s.profiles);
+  const pid = profiles.some((p) => p.id === last) ? last : (profiles[0]?.id || "");
   const to = (module: string) => (pid ? `/p/${pid}/${module}` : "/hall");
 
   const steps = [
@@ -71,7 +74,7 @@ export default function GuidePage() {
 
       <section className="mt-8">
         <SectionHead title="快速开始" hint={pid ? "已选档案，可直接进入" : "还没有档案？第一步就是建档"} />
-        <ol className="mt-3 divide-y divide-line/40 overflow-hidden rounded-2xl border border-line/50 bg-surface">
+        <ol className="card mt-3 divide-y divide-line/40 overflow-hidden">
           {steps.map((s, i) => (
             <li key={s.title}>
               <Link to={s.href} className="group flex items-center gap-4 px-4 py-3.5 transition hover:bg-bg/60">
@@ -123,7 +126,7 @@ export default function GuidePage() {
 
       <section className="mt-9">
         <SectionHead title="常见问题" />
-        <div className="mt-3 divide-y divide-line/40 rounded-2xl border border-line/50 bg-surface px-4">
+        <div className="card mt-3 divide-y divide-line/40 px-4">
           {FAQ.map((f) => (
             <details key={f.q} className="group py-3">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-medium marker:hidden [&::-webkit-details-marker]:hidden">
@@ -137,7 +140,7 @@ export default function GuidePage() {
       </section>
 
       <section className="mt-9">
-        <details className="rounded-2xl border border-line/50 bg-surface px-4 py-3">
+        <details className="card px-4 py-3">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 marker:hidden [&::-webkit-details-marker]:hidden">
             <span className="text-[13px] font-medium">后续规划</span>
             <span className="text-[11px] text-muted">已落地 {BUILT.length} · 规划中 {NEXT.length}</span>

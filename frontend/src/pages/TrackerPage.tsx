@@ -26,6 +26,8 @@ export default function TrackerPage() {
   const [focusRound, setFocusRound] = useState(-1);
   const [saving, setSaving] = useState(false);
   const [views, setViews] = useState<View[]>([]);
+  const [namingView, setNamingView] = useState(false);
+  const [viewName, setViewName] = useState("");
 
   const viewKey = `offerlab-tracks-views-${id}`;
   useEffect(() => {
@@ -37,6 +39,8 @@ export default function TrackerPage() {
     setLoading(true);
     try {
       setRows(await api.get<Track[]>(`/profiles/${id}/tracks?sort=${sort}&order=${order}`));
+    } catch (e) {
+      toast(`台账读取失败：${(e as Error).message}`, { tone: "warn" });
     } finally { setLoading(false); }
   };
   useEffect(() => { load(); setSel(new Set()); }, [id, sort, order]);
@@ -91,6 +95,7 @@ export default function TrackerPage() {
       applied_at: draft.applied_at, rounds: draft.rounds, result: draft.result, note: draft.note,
     };
     const isNew = !draft.id;
+    const prevRow = !isNew ? rows.find((r) => r.id === draft.id) : undefined;
     const optimistic: Track = { ...draft, id: draft.id || `tmp-${Date.now()}`, updated_at: new Date().toISOString() };
     setRows((rs) => (isNew ? [optimistic, ...rs] : rs.map((r) => (r.id === draft.id ? optimistic : r))));
     setDraft(null);
@@ -101,7 +106,7 @@ export default function TrackerPage() {
       setRows((rs) => rs.map((r) => (r.id === optimistic.id ? saved : r)));
       showToast(isNew ? `已记录 ${saved.company}` : `已更新 ${saved.company}`);
     } catch (e) {
-      setRows((rs) => (isNew ? rs.filter((r) => r.id !== optimistic.id) : rs.map((r) => (r.id === draft.id ? draft : r))));
+      setRows((rs) => (isNew ? rs.filter((r) => r.id !== optimistic.id) : prevRow ? rs.map((r) => (r.id === draft.id ? prevRow : r)) : rs));
       showToast(`保存失败：${(e as Error).message}`);
     } finally { setSaving(false); }
   };
@@ -115,12 +120,16 @@ export default function TrackerPage() {
     try {
       await Promise.all(ids.map((tid) => api.del(`/profiles/${id}/tracks/${tid}`)));
       showToast(`已删除 ${removed.length} 条记录`, async () => {
-        const restored = await Promise.all(removed.map((r) => api.post<Track>(`/profiles/${id}/tracks`, {
-          company: r.company, role: r.role, channel: r.channel, applied_at: d10(r.applied_at),
-          rounds: r.rounds, result: r.result, note: r.note,
-        })));
-        setRows((rs) => [...restored, ...rs]);
-        showToast("已撤销删除");
+        try {
+          const restored = await Promise.all(removed.map((r) => api.post<Track>(`/profiles/${id}/tracks`, {
+            company: r.company, role: r.role, channel: r.channel, applied_at: d10(r.applied_at),
+            rounds: r.rounds, result: r.result, note: r.note,
+          })));
+          setRows((rs) => [...restored, ...rs]);
+          showToast("已撤销删除");
+        } catch (err) {
+          showToast(`撤销失败：${(err as Error).message}`);
+        }
       });
     } catch (e) {
       setRows((rs) => [...removed, ...rs]);
@@ -161,10 +170,17 @@ export default function TrackerPage() {
     showToast(`已导出 ${filtered.length} 条 CSV`);
   };
 
-  const saveView = () => {
-    const name = window.prompt("视图名称", `${resmeta(result || "ongoing").label || "全部"} · ${SORTS.find((s) => s.id === sort)?.label}`);
+  const openSaveView = () => {
+    const prefix = result ? resmeta(result).label : "全部";
+    setViewName(`${prefix} · ${SORTS.find((s) => s.id === sort)?.label}`);
+    setNamingView(true);
+  };
+  const confirmSaveView = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const name = viewName.trim();
     if (!name) return;
     persistViews([...views.filter((v) => v.name !== name), { name, q, result, sort, order }]);
+    setNamingView(false);
     showToast(`视图「${name}」已保存`);
   };
   const applyView = (v: View) => { setQ(v.q); setResult(v.result); setSort(v.sort); setOrder(v.order); };
@@ -176,7 +192,7 @@ export default function TrackerPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">面试台账</h2>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">面试台账</h1>
           <p className="mt-1 text-sm text-muted">以时间为序，一家公司一行：投了哪家、走到第几面、每轮结果与备注，一眼看全。</p>
         </div>
         <div className="flex gap-2">
@@ -191,7 +207,7 @@ export default function TrackerPage() {
             <>
               <span className="shrink-0 text-xs font-semibold text-info">面试提醒</span>
               {reminders.slice(0, 3).map((x) => (
-                <button key={`${x.t.id}-${x.r.name}`} onClick={() => openRound(x.t, x.i)}
+                <button key={`${x.t.id}-${x.i}`} onClick={() => openRound(x.t, x.i)}
                   className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-ink transition hover:ring-1 hover:ring-info/50">
                   <span className="h-1.5 w-1.5 rounded-full bg-info" />
                   {dayLabel(x.days)} · {x.t.company} · {x.r.name}
@@ -249,7 +265,23 @@ export default function TrackerPage() {
         <button onClick={() => setOrder((o) => (o === "desc" ? "asc" : "desc"))} className="btn-ghost px-3 text-xs" title="切换升/降序">
           {order === "desc" ? "↓ 新→旧" : "↑ 旧→新"}
         </button>
-        <button onClick={saveView} className="btn-soft text-xs">保存视图</button>
+        {namingView ? (
+          <form onSubmit={confirmSaveView} className="flex items-center gap-1.5">
+            <input
+              autoFocus
+              value={viewName}
+              onChange={(e) => setViewName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") setNamingView(false); }}
+              placeholder="输入视图名称"
+              aria-label="视图名称"
+              className="input h-8 w-36 px-2.5 text-xs"
+            />
+            <button type="submit" disabled={!viewName.trim()} className="btn-primary h-8 px-2.5 text-xs">保存</button>
+            <button type="button" onClick={() => setNamingView(false)} className="btn-ghost h-8 px-2 text-xs">取消</button>
+          </form>
+        ) : (
+          <button onClick={openSaveView} className="btn-soft text-xs">保存视图</button>
+        )}
         {views.length > 0 && (
           <div className="flex flex-wrap items-center gap-1">
             {views.map((v) => (
@@ -275,59 +307,60 @@ export default function TrackerPage() {
       )}
 
       <div className="card overflow-hidden">
-        <div className="border-b border-line/40 px-3 py-1.5 text-[11px] text-muted sm:hidden">左右滑动表格，查看全部轮次与备注</div>
+        <div className="border-b border-line/40 px-3 py-1.5 text-[11px] text-muted xl:hidden">← 左右滑动表格，查看全部轮次与备注 →</div>
         <div className="max-h-[62vh] overflow-auto">
-          <table className="w-full min-w-[1080px] border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-surface/95 backdrop-blur">
+          <table className="w-full min-w-[880px] border-collapse text-left text-xs">
+            <thead className="glass-sticky sticky top-0 z-10">
               <tr className="border-b border-line/60 text-[11px] text-muted">
-                <th className="w-8 px-3 py-2.5">
+                <th className="w-8 px-2.5 py-2.5">
                   <input type="checkbox" checked={allChecked} onChange={() => setSel(allChecked ? new Set() : new Set(filtered.map((r) => r.id)))}
-                    className="h-3.5 w-3.5 accent-[#0071e3]" />
+                    className="h-3.5 w-3.5 accent-accent" aria-label="全选记录" />
                 </th>
-                <th className="px-3 py-2.5 font-medium">公司 / 岗位</th>
-                <th className="px-3 py-2.5 font-medium">渠道</th>
-                <th className="px-3 py-2.5 font-medium">投递</th>
-                {cols.map((c) => <th key={c} className="px-3 py-2.5 font-medium">{c}</th>)}
-                <th className="px-3 py-2.5 font-medium">结果</th>
-                <th className="px-3 py-2.5 font-medium">备注</th>
-                <th className="px-3 py-2.5" />
+                <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">公司 / 岗位</th>
+                <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">渠道</th>
+                <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">投递</th>
+                {cols.map((c) => <th key={c} className="whitespace-nowrap px-2.5 py-2.5 font-medium">{c}</th>)}
+                <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">结果</th>
+                <th className="px-2.5 py-2.5 font-medium">备注</th>
+                <th className="w-12 px-2.5 py-2.5" />
               </tr>
             </thead>
             <tbody>
               {filtered.map((t) => (
                 <tr key={t.id} onClick={() => { setDraft({ ...t, applied_at: d10(t.applied_at) }); setFocusRound(-1); }}
                   className="cursor-pointer border-b border-line/40 transition last:border-0 hover:bg-bg/70">
-                  <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" checked={sel.has(t.id)} onChange={() => toggleSel(t.id)} className="h-3.5 w-3.5 accent-[#0071e3]" />
+                  <td className="px-2.5 py-2.5" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={sel.has(t.id)} onChange={() => toggleSel(t.id)} className="h-3.5 w-3.5 accent-accent" aria-label={`选择 ${t.company}`} />
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="min-w-[136px] px-2.5 py-2.5">
                     <div className="text-[13px] font-semibold">{t.company}</div>
                     <div className="text-muted">{t.role || "—"}</div>
                   </td>
-                  <td className="px-3 py-2.5 text-muted">{t.channel || "—"}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-muted">{d10(t.applied_at)}</td>
+                  <td className="whitespace-nowrap px-2.5 py-2.5 text-muted">{t.channel || "—"}</td>
+                  <td className="whitespace-nowrap px-2.5 py-2.5 font-mono text-muted">{d10(t.applied_at)}</td>
                   {cols.map((c) => {
-                    const r = roundOf(t, c);
-                    const i = t.rounds.findIndex((x) => x.name === c);
+                    const matched = t.rounds.map((x, idx) => ({ r: x, idx })).filter((x) => x.r.name === c);
+                    const first = matched[0];
                     return (
-                      <td key={c} className="px-3 py-2.5">
-                        {r ? (
-                          <button onClick={(e) => { e.stopPropagation(); setDraft({ ...t, applied_at: d10(t.applied_at) }); setFocusRound(i); }}
-                            className={`inline-flex items-center gap-1.5 rounded-full bg-bg px-2 py-1 font-mono text-[11px] ${rmeta(r.status).cls} transition hover:ring-1 hover:ring-accent/40`}
-                            title={r.note || rmeta(r.status).label}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${rmeta(r.status).dot}`} />
-                            {md(r.date) || "未定"}
+                      <td key={c} className="whitespace-nowrap px-2.5 py-2.5">
+                        {first ? (
+                          <button onClick={(e) => { e.stopPropagation(); setDraft({ ...t, applied_at: d10(t.applied_at) }); setFocusRound(first.idx); }}
+                            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-bg px-2 py-1 font-mono text-[11px] ${rmeta(first.r.status).cls} transition hover:ring-1 hover:ring-accent/40`}
+                            title={matched.length > 1 ? `同名共 ${matched.length} 次（点击查看）` : first.r.note || rmeta(first.r.status).label}>
+                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${rmeta(first.r.status).dot}`} />
+                            {md(first.r.date) || "未定"}
+                            {matched.length > 1 && <span className="text-[9.5px] opacity-75">×{matched.length}</span>}
                           </button>
                         ) : <span className="text-line">—</span>}
                       </td>
                     );
                   })}
-                  <td className="px-3 py-2.5">
-                    <span className={`seal-stamp ${resmeta(t.result).cls}`}>{resmeta(t.result).label}</span>
+                  <td className="whitespace-nowrap px-2.5 py-2.5">
+                    <span className={`seal-stamp whitespace-nowrap ${resmeta(t.result).cls}`}>{resmeta(t.result).label}</span>
                   </td>
-                  <td className="max-w-52 px-3 py-2.5 text-muted"><span className="line-clamp-2">{t.note || "—"}</span></td>
-                  <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
-                    <button onClick={() => removeTracks([t.id])} className="rounded-full px-2 py-1 text-[11px] text-seal opacity-60 transition hover:bg-seal/10 hover:opacity-100">删除</button>
+                  <td className="max-w-44 px-2.5 py-2.5 text-muted"><span className="line-clamp-2">{t.note || "—"}</span></td>
+                  <td className="whitespace-nowrap px-2.5 py-2.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => removeTracks([t.id])} className="rounded-full px-2 py-1 text-[11px] text-seal opacity-70 transition hover:bg-seal/10 hover:opacity-100">删除</button>
                   </td>
                 </tr>
               ))}

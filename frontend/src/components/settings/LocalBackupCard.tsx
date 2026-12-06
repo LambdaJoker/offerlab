@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { api } from "../../lib/api";
+import { useProfileStore } from "../../store/profile";
 import { ask, toast } from "../../store/ui";
 
 interface BackupPayload {
@@ -56,6 +57,7 @@ export default function LocalBackupCard() {
     setBusy(true);
     try {
       const res = await api.post<{ restored: number }>("/backup/import", parsed);
+      await useProfileStore.getState().fetchProfiles();
       toast(`已恢复 ${res.restored} 个档案，可在档案馆查看`);
     } catch (err) {
       toast(`恢复失败：${(err as Error).message}`, { tone: "warn" });

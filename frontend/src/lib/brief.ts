@@ -25,27 +25,27 @@ export function buildBriefHtml(t: Track, r: Round, debriefs: DebriefItem[]): str
   * { box-sizing: border-box; }
   body { margin: 0; padding: 28px 30px; color: #1d1d1f; font: 13px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #fff; }
   .top { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #1d1d1f; padding-bottom: 8px; padding-right: 116px; }
-  h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
   .sub { color: #6e6e73; font-size: 11px; }
-  h2 { margin: 20px 0 8px; font-size: 13px; letter-spacing: 0.03em; color: #6e6e73; font-weight: 600; }
+  h2 { margin: 20px 0 8px; font-size: 15px; letter-spacing: 0.02em; color: #1d1d1f; font-weight: 600; }
   .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 18px; margin-top: 12px; }
   .kv { border-bottom: 1px solid #e8e8ed; padding-bottom: 4px; }
-  .kv span { display: block; font-size: 10.5px; color: #86868b; }
-  .kv b { font-weight: 600; font-size: 13.5px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: left; color: #86868b; font-weight: 500; font-size: 10.5px; border-bottom: 1px solid #d2d2d7; padding: 4px 6px; }
+  .kv span { display: block; font-size: 11px; color: #86868b; }
+  .kv b { font-weight: 600; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: #86868b; font-weight: 500; font-size: 11px; border-bottom: 1px solid #d2d2d7; padding: 4px 6px; }
   td { border-bottom: 1px solid #f0f0f2; padding: 5px 6px; vertical-align: top; }
-  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
-  .note { white-space: pre-wrap; border-left: 3px solid #d2d2d7; padding: 2px 0 2px 10px; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .note { white-space: pre-wrap; border: 1px solid #e8e8ed; border-radius: 8px; padding: 8px 12px; }
   .qs { margin: 0; padding-left: 0; list-style: none; }
   .qs li { padding: 5px 0; border-bottom: 1px dashed #e8e8ed; }
-  .qs span { display: inline-block; min-width: 52px; margin-right: 8px; font-size: 10.5px; font-weight: 600; }
+  .qs span { display: inline-block; min-width: 52px; margin-right: 8px; font-size: 11px; font-weight: 600; }
   .qs .open { color: #b7791f; }
   .qs .done { color: #1f8a4c; }
   .empty { color: #86868b; }
-  .tip { margin-top: 18px; padding: 8px 10px; background: #f5f5f7; border-radius: 8px; font-size: 11.5px; color: #6e6e73; }
-  footer { margin-top: 16px; border-top: 1px solid #e8e8ed; padding-top: 8px; font-size: 10.5px; color: #86868b; }
-  .btn { position: fixed; top: 16px; right: 16px; border: 1px solid #d2d2d7; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 12px; cursor: pointer; }
+  .tip { margin-top: 18px; padding: 8px 10px; background: #f5f5f7; border-radius: 8px; font-size: 13px; color: #6e6e73; }
+  footer { margin-top: 16px; border-top: 1px solid #e8e8ed; padding-top: 8px; font-size: 11px; color: #86868b; }
+  .btn { position: fixed; top: 16px; right: 16px; border: 1px solid #d2d2d7; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
   @media print { .btn { display: none; } body { padding: 0; } @page { margin: 14mm; } }
 </style></head><body>
 <button class="btn" onclick="window.print()">打印 / 存 PDF</button>

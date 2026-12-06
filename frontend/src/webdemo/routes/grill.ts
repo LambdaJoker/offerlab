@@ -8,7 +8,13 @@ export const grillRoutes: [string, string, Handler][] = [
     const pid = q.get("profile_id") || "";
     const r = profileOr404(pid);
     if (isErr(r)) return r;
-    return ok(all("grill_sessions").filter((s) => s.profile_id === pid).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((s) => ({ id: s.id, difficulty: s.difficulty, status: s.status, created_at: s.created_at })));
+    return ok(all("grill_sessions").filter((s) => s.profile_id === pid).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((s) => ({
+      id: s.id,
+      difficulty: s.difficulty,
+      status: s.status,
+      created_at: s.created_at,
+      ...(s.report_json?.summary ? { summary: s.report_json.summary } : {}),
+    })));
   }],
   ["POST", "/api/grill/sessions", async ({ body }) => {
     if (!grill.DIFFICULTY[body.difficulty || "tech"]) return err(400, `未知难度: ${body.difficulty}`);

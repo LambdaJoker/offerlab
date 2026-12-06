@@ -119,6 +119,16 @@ async def patch_app(pid: str, aid: str, body: AppPatch, db: AsyncSession = Depen
     return {"id": a.id, "stage": a.stage, "note": a.note}
 
 
+@router.delete("/api/profiles/{pid}/applications/{aid}", status_code=204)
+async def delete_app(pid: str, aid: str, db: AsyncSession = Depends(get_session)):
+    await get_profile_or_404(db, pid)
+    a = await db.get(Application, aid)
+    if a is None or a.profile_id != pid:
+        raise HTTPException(404, "application not found")
+    await db.delete(a)
+    await db.commit()
+
+
 class CrawlRequest(BaseModel):
     query: str = "ai"
     sources: list[str] = []

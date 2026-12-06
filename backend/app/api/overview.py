@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.models import (
     Application,
+    CustomResource,
     DebriefItem,
     GapItem,
     GrillSession,
@@ -61,7 +62,8 @@ def _next_action(s: dict) -> dict:
 async def overview(db: AsyncSession = Depends(get_session)):
     profiles = (await db.scalars(select(Profile).order_by(Profile.created_at))).all()
     resources = (await db.scalars(select(Resource))).all()
-    res_by_id = {r.id: r for r in resources}
+    custom_resources = (await db.scalars(select(CustomResource))).all()
+    res_by_id = {r.id: r for r in [*resources, *custom_resources]}
     bili = [r for r in resources if r.platform == "bilibili" and r.type == "video" and r.lang == "zh"]
 
     rows = []
@@ -84,6 +86,7 @@ async def overview(db: AsyncSession = Depends(get_session)):
 
         gaps = (await db.scalars(select(GapItem).where(GapItem.profile_id == p.id))).all()
         seen: set[str] = set()
+        seen_res: set[str] = set()
         open_gaps, hours, gap_courses = [], 0.0, 0
         for g in gaps:
             if g.status != "open" or g.skill_id in seen:
@@ -91,6 +94,9 @@ async def overview(db: AsyncSession = Depends(get_session)):
             seen.add(g.skill_id)
             open_gaps.append(g)
             for rid in g.resource_ids:
+                if rid in seen_res:
+                    continue
+                seen_res.add(rid)
                 r = res_by_id.get(rid)
                 if r:
                     hours += r.est_hours

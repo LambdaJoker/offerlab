@@ -30,6 +30,7 @@ function PrivacyCard() {
     });
     if (!ok) return;
     localStorage.removeItem("offerlab-webdemo-v3");
+    localStorage.removeItem("offerlab-last-profile");
     location.reload();
   };
   const items = isWebDemo

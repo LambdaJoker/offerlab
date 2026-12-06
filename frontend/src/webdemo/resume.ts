@@ -116,6 +116,24 @@ export function latestResume(pid: string): Row | undefined {
   return all("resumes").filter((r) => r.profile_id === pid).sort((a, b) => b.version - a.version)[0];
 }
 
+export function hydrateResumeSkills(pid: string, data: Row): Row {
+  const skills = data?.skills;
+  if (!Array.isArray(skills) || !skills.length) return data;
+  const rows = all("skill_graph").filter((k) => k.profile_id === pid && k.verified);
+  if (!rows.length) return data;
+  const byId = new Map(rows.map((r) => [r.skill_id, r]));
+  let changed = false;
+  const nextSkills = skills.map((s: Row) => {
+    const sg = byId.get(s.id);
+    if (sg && !s.verifiedLevel) {
+      changed = true;
+      return { ...s, verifiedLevel: sg.verified, lastVerifiedAt: s.lastVerifiedAt || String(sg.updated_at || "").slice(0, 10) };
+    }
+    return s;
+  });
+  return changed ? { ...data, skills: nextSkills } : data;
+}
+
 export function syncSkillGraph(pid: string, data: Row): void {
   for (const s of data.skills || []) {
     const row = all("skill_graph").find((k) => k.profile_id === pid && k.skill_id === s.id);
@@ -131,9 +149,10 @@ export function syncSkillGraph(pid: string, data: Row): void {
 }
 
 export function saveResumeVersion(pid: string, data: Row): Row {
+  const nextData = hydrateResumeSkills(pid, data);
   const maxVer = all("resumes").filter((r) => r.profile_id === pid).reduce((m, r) => Math.max(m, r.version), 0);
-  const row = insert("resumes", { id: newId("rs"), profile_id: pid, json: data, version: maxVer + 1, created_at: nowIso() });
-  syncSkillGraph(pid, data);
+  const row = insert("resumes", { id: newId("rs"), profile_id: pid, json: nextData, version: maxVer + 1, created_at: nowIso() });
+  syncSkillGraph(pid, nextData);
   return row;
 }
 

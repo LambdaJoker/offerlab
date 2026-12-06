@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import { CHANNELS, RESULTS, ROUND_PRESETS, RSTATUS, d10, type Round, type Track } from "../../lib/tracker";
+import { useFocusTrap } from "../useFocusTrap";
 
 interface Props {
   draft: Track;
@@ -13,6 +15,13 @@ interface Props {
 }
 
 export default function TrackDrawer({ draft, saving, focusRound, onChange, onClose, onSave, onRemove, onBrief, onDebrief }: Props) {
+  const drawerRef = useRef<HTMLElement>(null);
+  useFocusTrap(drawerRef, true, onClose);
+  useEffect(() => {
+    if (focusRound < 0) return;
+    drawerRef.current?.querySelector<HTMLElement>(`[data-round="${focusRound}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusRound]);
+
   const setRound = (i: number, patch: Partial<Round>) =>
     onChange({ ...draft, rounds: draft.rounds.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   const addRound = () => {
@@ -24,10 +33,11 @@ export default function TrackDrawer({ draft, saving, focusRound, onChange, onClo
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm" onClick={onClose} />
-      <aside className="rise relative flex h-full w-full max-w-[440px] flex-col overflow-y-auto border-l border-line/50 bg-surface shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/50 bg-surface/95 px-5 py-3 backdrop-blur">
+      <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label={draft.id ? `编辑 ${draft.company}` : "新增面试记录"} tabIndex={-1}
+        className="rise relative flex h-full w-full max-w-[440px] flex-col overflow-y-auto border-l border-white/80 bg-white/92 shadow-2xl backdrop-blur-2xl outline-none">
+        <div className="glass-sticky sticky top-0 z-10 flex items-center justify-between border-b border-line/50 px-5 py-3">
           <h3 className="text-sm font-semibold">{draft.id ? `编辑 · ${draft.company}` : "新增面试记录"}</h3>
-          <button onClick={onClose} className="rounded-full px-2 py-1 text-muted transition hover:bg-bg">×</button>
+          <button onClick={onClose} aria-label="关闭抽屉" className="rounded-full px-2 py-1 text-muted transition hover:bg-bg">×</button>
         </div>
         <div className="space-y-3 px-5 py-4">
           <label className="block"><span className="label">公司 *</span>
@@ -57,7 +67,7 @@ export default function TrackDrawer({ draft, saving, focusRound, onChange, onClo
             </div>
             <div className="mt-2 space-y-2">
               {draft.rounds.map((r, i) => (
-                <div key={i} className={`rounded-xl border p-2.5 ${focusRound === i ? "border-accent ring-2 ring-accent/20" : "border-line/50 bg-bg/50"}`}>
+                <div key={i} data-round={i} className={`rounded-xl border p-2.5 ${focusRound === i ? "border-accent ring-2 ring-accent/20" : "border-line/50 bg-bg/50"}`}>
                   <div className="flex items-center gap-1.5">
                     <select className="input flex-1 px-2 py-1 text-xs" value={r.name} onChange={(e) => setRound(i, { name: e.target.value })}>
                       {[...new Set([...ROUND_PRESETS, r.name])].map((p) => <option key={p}>{p}</option>)}
@@ -89,7 +99,7 @@ export default function TrackDrawer({ draft, saving, focusRound, onChange, onClo
             <textarea rows={3} className="input mt-1 resize-none" value={draft.note} onChange={(e) => onChange({ ...draft, note: e.target.value })}
               placeholder="整体感受 / 待复盘问题 / offer 细节…" /></label>
         </div>
-        <div className="sticky bottom-0 mt-auto flex items-center gap-2 border-t border-line/50 bg-surface/95 px-5 py-3 backdrop-blur">
+        <div className="glass-sticky sticky bottom-0 mt-auto flex items-center gap-2 border-t border-line/50 px-5 py-3">
           <button onClick={onSave} disabled={saving || !draft.company.trim()} className="btn-primary flex-1 text-xs">{saving ? "保存中…" : "保存"}</button>
           {draft.id && <button onClick={() => onRemove(draft.id)} className="btn-danger text-xs">删除</button>}
           <button onClick={onClose} className="btn-ghost text-xs">取消</button>

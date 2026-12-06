@@ -20,8 +20,20 @@ export default function DebriefPage() {
   const [company, setCompany] = useState(() => search.get("company") || "");
   const [busy, setBusy] = useState(false);
 
-  const load = async () => setItems(await api.get<Item[]>(`/profiles/${id}/debrief`));
-  useEffect(() => { load(); }, [id]);
+  const load = async () => {
+    try {
+      setItems(await api.get<Item[]>(`/profiles/${id}/debrief`));
+    } catch (err) {
+      toast(`复盘记录读取失败：${(err as Error).message}`, { tone: "warn" });
+    }
+  };
+  useEffect(() => {
+    setQuestion(search.get("q") || "");
+    setAnswer("");
+    setCompany(search.get("company") || "");
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,8 +50,14 @@ export default function DebriefPage() {
   };
 
   const toggle = async (it: Item) => {
-    await api.patch(`/profiles/${id}/debrief/${it.id}`, { status: it.status === "done" ? "open" : "done" });
-    await load();
+    const next = it.status === "done" ? "open" : "done";
+    setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, status: next } : x)));
+    try {
+      await api.patch(`/profiles/${id}/debrief/${it.id}`, { status: next });
+    } catch (err) {
+      setItems((xs) => xs.map((x) => (x.id === it.id ? it : x)));
+      toast(`更新失败：${(err as Error).message}`, { tone: "warn" });
+    }
   };
   const remove = async (it: Item) => {
     const ok = await ask({
@@ -50,21 +68,30 @@ export default function DebriefPage() {
     });
     if (!ok) return;
     setItems((xs) => xs.filter((x) => x.id !== it.id));
-    await api.del(`/profiles/${id}/debrief/${it.id}`);
-    toast("已删除复盘记录", {
-      tone: "warn",
-      undo: async () => {
-        await api.post(`/profiles/${id}/debrief`, { question: it.question, answer: it.answer, company: it.company });
-        await load();
-        toast("已撤销删除", { tone: "ok" });
-      },
-    });
+    try {
+      await api.del(`/profiles/${id}/debrief/${it.id}`);
+      toast("已删除复盘记录", {
+        tone: "warn",
+        undo: async () => {
+          try {
+            await api.post(`/profiles/${id}/debrief`, { question: it.question, answer: it.answer, company: it.company });
+            await load();
+            toast("已撤销删除", { tone: "ok" });
+          } catch (err) {
+            toast(`撤销失败：${(err as Error).message}`, { tone: "warn" });
+          }
+        },
+      });
+    } catch (err) {
+      await load();
+      toast(`删除失败：${(err as Error).message}`, { tone: "warn" });
+    }
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="space-y-5">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">面试复盘</h2>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">面试复盘</h1>
         <p className="mt-1 text-sm text-muted">录入真实面试答不上的题 → 自动匹配精选库定向补课。库外缺口只给搜索关键词，不编造链接。</p>
       </header>
 
@@ -99,7 +126,7 @@ export default function DebriefPage() {
             {items.map((it) => (
               <div key={it.id} className={`card p-4 ${it.status === "done" ? "opacity-60" : ""}`}>
                 <div className="flex items-start gap-3">
-                  <input type="checkbox" checked={it.status === "done"} onChange={() => toggle(it)} className="mt-1 h-4 w-4 accent-held" />
+                  <input type="checkbox" checked={it.status === "done"} onChange={() => toggle(it)} aria-label={`标记「${it.question}」完成`} className="mt-1 h-4 w-4 accent-held" />
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`text-sm font-semibold ${it.status === "done" ? "line-through" : ""}`}>{it.question}</span>
@@ -138,7 +165,7 @@ export default function DebriefPage() {
               {[
                 ["记原题", "把面试官的原话敲进去，越具体匹配越准"],
                 ["挂资源", "自动匹配精选库课程与文档，B站中文优先"],
-                ["勾完成", "学完打勾，补课清单与学时一起归零"],
+                ["勾完成", "学完打勾，标记这道面试真题已完成"],
                 ["再练一遍", "点「拿这题再练」，进拷打室把它设为定向考点复测"],
               ].map(([t, d], i) => (
                 <li key={t} className="flex gap-2.5">
