@@ -104,7 +104,7 @@ function VisitReport() {
         <div
           role="dialog"
           aria-label="访问次数报表"
-          className="pop-in absolute bottom-full left-0 z-30 mb-2 w-[248px] rounded-2xl border border-line/70 bg-surface p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.14)] sm:left-auto sm:right-0"
+          className="pop-in absolute bottom-full left-0 z-30 mb-2 w-[248px] rounded-2xl border border-line/70 bg-surface p-3.5 shadow-[0_18px_44px_rgba(0,0,0,0.14)] lg:left-auto lg:right-0"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-medium tracking-tight text-ink">访问报表</span>

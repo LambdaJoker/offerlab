@@ -33,9 +33,22 @@ function mockPoints(item: Item): Point[] {
   return GENERIC_POINTS;
 }
 
-export function generateExamPoints(items: Item[]): { target: string; points: Point[] }[] {
+export function generateExamPoints(items: Item[], jdText?: string | null): { target: string; points: Point[] }[] {
+  const jdTokens = (jdText || "")
+    .split(/[^a-zA-Z0-9\u4e00-\u9fa5+#.]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2)
+    .slice(0, 24);
   return items.map((it) => {
     let points = mockPoints(it).slice(0, 6);
+    if (jdTokens.length) {
+      const low = it.text.toLowerCase();
+      const hits = jdTokens.filter((k) => low.includes(k.toLowerCase())).slice(0, 2);
+      const jdPoint: Point = hits.length
+        ? { id: "jd-1", q: `目标 JD 重点要求「${hits.join(" / ")}」的线上边界与取舍`, weight: 2 }
+        : { id: "jd-1", q: "该经历对目标岗位核心职责的可迁移证明", weight: 2 };
+      points = [jdPoint, ...points].slice(0, 6);
+    }
     if (points.length < 4) points = [...points, ...mockPoints(it)].slice(0, 4);
     return { target: it.id, points };
   });

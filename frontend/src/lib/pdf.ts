@@ -7,6 +7,7 @@ const SCALE = 3;
 export interface PdfOutput {
   blob: Blob;
   pages: number;
+  previews: string[];
 }
 
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -120,6 +121,7 @@ export async function renderResumePdf(source: HTMLElement, paper: PaperChoice): 
 
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: [wMm, hMm] });
     const mmPerPx = 1 / PX_PER_MM;
+    const previews: string[] = [];
 
     cuts.forEach(([a, b], i) => {
       const sy = Math.max(0, Math.round(a * ratio));
@@ -133,9 +135,11 @@ export async function renderResumePdf(source: HTMLElement, paper: PaperChoice): 
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, slice.width, slice.height);
       ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
+      const dataUrl = slice.toDataURL("image/jpeg", 0.92);
+      previews.push(dataUrl);
       if (i > 0) doc.addPage();
       doc.addImage(
-        slice.toDataURL("image/jpeg", 0.9),
+        dataUrl,
         "JPEG",
         MARGIN_MM,
         MARGIN_MM,
@@ -146,7 +150,7 @@ export async function renderResumePdf(source: HTMLElement, paper: PaperChoice): 
       );
     });
 
-    return { blob: doc.output("blob"), pages: doc.getNumberOfPages() };
+    return { blob: doc.output("blob"), pages: doc.getNumberOfPages(), previews };
   } finally {
     stage.remove();
   }

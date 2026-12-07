@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ResumeDocument from "../components/resume/ResumeDocument";
 import ResumeModulesDialog from "../components/resume/ResumeModulesDialog";
 import TemplateDialog from "../components/resume/TemplateDialog";
 import { useFocusTrap } from "../components/useFocusTrap";
 import { downloadResume, useResumeStore } from "../store/resume";
-import { toast } from "../store/ui";
+import { ask, toast } from "../store/ui";
 import { renderResumePdf } from "../lib/pdf";
 import { diffResume } from "../lib/resumeDiff";
 import type { DiffGroup } from "../lib/resumeDiff";
@@ -305,43 +305,12 @@ function PaperDialog({
 }
 
 function PdfPreviewDialog({
-  url, name, pages, paperLabel, onClose,
+  url, name, pages, previews, paperLabel, onClose,
 }: {
-  url: string; name: string; pages: number; paperLabel: string; onClose: () => void;
+  url: string; name: string; pages: number; previews: string[]; paperLabel: string; onClose: () => void;
 }) {
-  const [imgs, setImgs] = useState<string[]>([]);
-  const [progress, setProgress] = useState("正在准备预览…");
-  const [err, setErr] = useState("");
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, true, onClose);
-
-  useEffect(() => {
-    let dead = false;
-    (async () => {
-      const pdfjs = await import("pdfjs-dist");
-      const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-      const doc = await pdfjs.getDocument({ url }).promise;
-      const out: string[] = [];
-      for (let i = 1; i <= doc.numPages; i++) {
-        if (dead) return;
-        setProgress(`渲染第 ${i} / ${doc.numPages} 页…`);
-        const page = await doc.getPage(i);
-        const viewport = page.getViewport({ scale: 1.6 });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("无法创建画布");
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        out.push(canvas.toDataURL("image/jpeg", 0.92));
-      }
-      if (!dead) setImgs(out);
-    })().catch((e) => {
-      if (!dead) setErr(e instanceof Error ? e.message : String(e));
-    });
-    return () => { dead = true; };
-  }, [url]);
 
   return (
     <div className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-3 backdrop-blur-sm sm:p-6" onClick={onClose}>
@@ -349,8 +318,8 @@ function PdfPreviewDialog({
         className="card rise flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden p-0 outline-none">
         <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold tracking-tight">PDF 预览</h3>
-            <p className="text-[11px] text-muted">{paperLabel} · 共 {imgs.length || pages} 页 · 与下载文件一致</p>
+            <h3 className="text-base font-semibold tracking-tight">图片保真 PDF 预览</h3>
+            <p className="text-[11px] text-muted">{paperLabel} · 共 {previews.length || pages} 页 · 如需 ATS 可选文字检索，请点工具栏「打印 / ATS PDF」另存</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <a href={url} download={name} className="btn-primary">下载 PDF</a>
@@ -358,26 +327,14 @@ function PdfPreviewDialog({
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-auto bg-bg px-4 py-4">
-          {err ? (
-            <div className="mx-auto mt-10 max-w-md rounded-xl border border-seal/30 bg-seal/5 p-4 text-center text-sm">
-              <p className="font-medium text-seal">预览渲染失败</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted">当前浏览器未能渲染 PDF：{err}。可点右上角「下载 PDF」后用本地阅读器查看。</p>
-            </div>
-          ) : imgs.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted">
-              <span className="h-6 w-6 animate-spin rounded-full border-2 border-accent/25 border-t-accent" aria-hidden />
-              {progress}
-            </div>
-          ) : (
-            <div className="mx-auto flex max-w-[840px] flex-col gap-5">
-              {imgs.map((src, i) => (
-                <figure key={i}>
-                  <img src={src} alt={`第 ${i + 1} 页`} className="w-full rounded-lg border border-line/60 bg-white shadow-[0_6px_24px_rgba(0,0,0,0.1)]" />
-                  <figcaption className="mt-1.5 text-center text-[11px] text-muted">第 {i + 1} / {imgs.length} 页</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <div className="mx-auto flex max-w-[840px] flex-col gap-5">
+            {previews.map((src, i) => (
+              <figure key={i}>
+                <img src={src} alt={`第 ${i + 1} 页`} className="w-full rounded-lg border border-line/60 bg-white shadow-[0_6px_24px_rgba(0,0,0,0.1)]" />
+                <figcaption className="mt-1.5 text-center text-[11px] text-muted">第 {i + 1} / {previews.length} 页</figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -386,6 +343,7 @@ function PdfPreviewDialog({
 
 export default function ResumeWorkshop() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { draft, dirty, saving, version, load, save } = useResumeStore();
   const [view, setView] = useState<"doc" | "json">("doc");
   const [showImport, setShowImport] = useState(false);
@@ -396,7 +354,7 @@ export default function ResumeWorkshop() {
   const [template, setTemplate] = useState<TemplateId>(() => loadTemplate(id ?? ""));
   const [paper, setPaper] = useState<PaperChoice>(loadPaper);
   const [pdfBusy, setPdfBusy] = useState(false);
-  const [pdf, setPdf] = useState<{ url: string; pages: number; name: string } | null>(null);
+  const [pdf, setPdf] = useState<{ url: string; pages: number; previews: string[]; name: string } | null>(null);
   const pdfUrl = useRef<string | null>(null);
   useEffect(() => { savePaper(paper); }, [paper]);
   useEffect(() => () => {
@@ -447,26 +405,51 @@ export default function ResumeWorkshop() {
     ];
     const quantified = bullets.filter((b) => /\d/.test(b.text));
     const firstUnquantified = bullets.find((b) => !/\d/.test(b.text));
+    const brokenBullets = bullets.filter((b) => (b["x-defense"]?.broken ?? 0) > 0);
     const chars = (draft.basics.summary?.length || 0)
       + draft.skills.reduce((s, x) => s + x.name.length + (x.detail?.length || 0), 0)
       + bullets.reduce((s, b) => s + b.text.length, 0)
       + draft.education.length * 45;
     const units = chars + (draft.education.length + draft.projects.length + draft.experience.length) * 38;
-    const estPct = Math.min(130, Math.max(8, Math.round((units / 1180) * 100)));
+    const areaScale = (paper.wMm * paper.hMm) / (210 * 297);
+    const estPct = Math.min(130, Math.max(8, Math.round((units / (1180 * areaScale)) * 100)));
     return {
       totalBullets: bullets.length,
       quantifiedCount: quantified.length,
       firstUnquantifiedId: firstUnquantified?.id || "",
+      brokenCount: brokenBullets.length,
+      firstBrokenId: brokenBullets[0]?.id || "",
       estPct,
     };
-  }, [draft]);
+  }, [draft, paper.wMm, paper.hMm]);
+
+  const goGrill = async () => {
+    if (dirty) {
+      const ok = await ask({
+        title: "有未保存的简历改动",
+        body: "拷打室只会测试已保存的最新版本。点击「保存并进入拷打室」会先保存修改；取消则留在当前工坊继续编辑。",
+        confirmLabel: "保存并进入拷打室",
+      });
+      if (!ok) return;
+      try {
+        await save();
+        toast("已保存改动，进入拷打室", { tone: "ok" });
+      } catch (err) {
+        toast(`保存失败：${(err as Error).message}`, { tone: "warn" });
+        return;
+      }
+    }
+    navigate(`/p/${id}/grill`);
+  };
 
   if (!draft) return <div className="card p-8 text-center text-sm text-muted">正在加载简历工坊…</div>;
   const applyTemplate = (t: TemplateId) => {
     setTemplate(t);
     if (id) saveTemplate(id, t);
     setShowTemplates(false);
-    toast(`已切换模板：${TEMPLATES.find((x) => x.id === t)?.name ?? t}`);
+    const tplName = TEMPLATES.find((x) => x.id === t)?.name ?? t;
+    const hidesPhoto = (t === "ats" || t === "academic" || t === "bold") && !!draft.basics.photo;
+    toast(hidesPhoto ? `已切换模板「${tplName}」（该模板简洁排版，不展示一寸照）` : `已切换模板：${tplName}`);
   };
   const isEmpty = !draft.basics.summary && draft.skills.length === 0 && draft.projects.length === 0 && draft.experience.length === 0 && draft.education.length === 0 && (draft.sections?.length ?? 0) === 0;
 
@@ -483,10 +466,10 @@ export default function ResumeWorkshop() {
       await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       const el = document.querySelector<HTMLElement>(".print-area");
       if (!el) throw new Error("未找到简历纸面");
-      const { blob, pages } = await renderResumePdf(el, paper);
+      const { blob, pages, previews } = await renderResumePdf(el, paper);
       if (pdfUrl.current) URL.revokeObjectURL(pdfUrl.current);
       pdfUrl.current = URL.createObjectURL(blob);
-      setPdf({ url: pdfUrl.current, pages, name: `${draft.basics.name || "简历"}-${paperFileTag(paper)}.pdf` });
+      setPdf({ url: pdfUrl.current, pages, previews, name: `${draft.basics.name || "简历"}-${paperFileTag(paper)}.pdf` });
     } catch (e) {
       toast(`PDF 预览生成失败：${e instanceof Error ? e.message : String(e)}`, { tone: "warn" });
     } finally {
@@ -522,12 +505,12 @@ export default function ResumeWorkshop() {
           <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowModules(true)}>模块</button>
           <span className="hidden h-4 w-px shrink-0 bg-line/80 sm:inline-block" aria-hidden />
           <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink disabled:opacity-40 sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={openPdfPreview} disabled={pdfBusy || view === "json"}
-            title={view === "json" ? "切回纸面后可预览 PDF" : undefined}>
-            {pdfBusy ? "生成中…" : <><span className="sm:hidden">PDF</span><span className="hidden sm:inline">预览 PDF</span></>}
+            title={view === "json" ? "切回纸面后可预览 PDF" : "分页图片保真 PDF 预览与下载（ATS 可选文字建议用右侧打印另存）"}>
+            {pdfBusy ? "生成中…" : <><span className="sm:hidden">PDF</span><span className="hidden sm:inline">图片 PDF</span></>}
           </button>
           <button className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink/80 transition hover:bg-surface-2 hover:text-ink disabled:opacity-40 sm:h-8 sm:px-2.5 sm:text-[13px]"
-            disabled={view === "json"} title={view === "json" ? "切回纸面后可打印" : undefined} onClick={() => window.print()}>
-            <span className="sm:hidden">打印</span><span className="hidden sm:inline">打印 / PDF</span>
+            disabled={view === "json"} title={view === "json" ? "切回纸面后可打印" : "调用浏览器打印另存为可选文字的矢量 ATS PDF"} onClick={() => window.print()}>
+            <span className="sm:hidden">打印</span><span className="hidden sm:inline">打印 / ATS PDF</span>
           </button>
           <button className="ml-auto inline-flex h-7 shrink-0 items-center rounded-lg bg-surface-2 px-2 text-xs font-semibold text-ink transition hover:bg-line/70 sm:ml-0 sm:h-8 sm:px-2.5 sm:text-[13px]" onClick={() => setShowVersions(true)}>v{version}</button>
           <span className="ml-1 hidden shrink-0 text-xs text-muted xl:inline">点击编辑 · Ctrl+S 保存</span>
@@ -556,9 +539,18 @@ export default function ResumeWorkshop() {
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${readiness.totalBullets > 0 && readiness.quantifiedCount === readiness.totalBullets ? "bg-held/10 text-held" : "bg-warn/10 text-warn"}`}>
                 量化指标 {readiness.quantifiedCount}/{readiness.totalBullets} 条
               </span>
-              <span className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${readiness.estPct > 105 ? "bg-seal/10 text-seal" : "bg-bg text-muted"}`} title="按当前文字量估算的 A4 单页篇幅">
+              <span className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${readiness.estPct > 105 ? "bg-seal/10 text-seal" : "bg-bg text-muted"}`} title={`按当前文字量估算的 ${paperLabel(paper).split(" · ")[0]} 单页篇幅`}>
                 单页篇幅约 {readiness.estPct}%
               </span>
+              {readiness.brokenCount > 0 && view === "doc" && (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent("resume-edit-item", { detail: readiness.firstBrokenId }))}
+                  className="rounded-full bg-seal/10 px-2 py-0.5 text-[11px] font-semibold text-seal transition hover:bg-seal/15"
+                >
+                  待修补击穿 {readiness.brokenCount} 条 ›
+                </button>
+              )}
               {readiness.firstUnquantifiedId && view === "doc" && (
                 <button
                   type="button"
@@ -571,9 +563,9 @@ export default function ResumeWorkshop() {
             </>
           )}
         </div>
-        <Link to={`/p/${id}/grill`} className="btn-ghost h-8 shrink-0 border-accent/30 bg-surface text-xs font-semibold text-accent hover:bg-accent/10">
-          进入简历拷打室 ›
-        </Link>
+        <button type="button" onClick={goGrill} className="btn-ghost h-8 shrink-0 border-accent/30 bg-surface text-xs font-semibold text-accent hover:bg-accent/10">
+          {dirty ? "保存并进拷打室 ›" : "进入简历拷打室 ›"}
+        </button>
       </div>
 
       {view === "doc" ? (
@@ -598,7 +590,7 @@ export default function ResumeWorkshop() {
       {showPaper && <PaperDialog value={paper} onApply={(p) => { setPaper(p); setShowPaper(false); }} onClose={() => setShowPaper(false)} />}
       {showModules && <ResumeModulesDialog onClose={() => setShowModules(false)} />}
       {showTemplates && <TemplateDialog current={template} onApply={applyTemplate} onClose={() => setShowTemplates(false)} />}
-      {pdf && <PdfPreviewDialog url={pdf.url} name={pdf.name} pages={pdf.pages} paperLabel={paperLabel(paper)} onClose={closePdf} />}
+      {pdf && <PdfPreviewDialog url={pdf.url} name={pdf.name} pages={pdf.pages} previews={pdf.previews} paperLabel={paperLabel(paper)} onClose={closePdf} />}
     </div>
   );
 }

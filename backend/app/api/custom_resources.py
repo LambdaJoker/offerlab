@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.profiles import new_id
 from app.db import get_session
 from app.grill.gaps import resource_dto
-from app.models import CustomResource, Resource
+from app.models import CustomResource, DebriefItem, GapItem, Resource
 
 router = APIRouter(prefix="/api/custom-resources", tags=["custom-resources"])
 
@@ -381,5 +381,9 @@ async def delete_custom_resource(rid: str, session: AsyncSession = Depends(get_s
     row = await session.get(CustomResource, rid)
     if row is None:
         raise HTTPException(404, "自定义课程不存在")
+    for model in (GapItem, DebriefItem):
+        for item in (await session.scalars(select(model))).all():
+            if rid in (item.resource_ids or []):
+                item.resource_ids = [x for x in item.resource_ids if x != rid]
     await session.delete(row)
     await session.commit()

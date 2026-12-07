@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { toast } from "../store/ui";
 
@@ -13,21 +13,23 @@ const KINDS = [["self_intro", "自我介绍"], ["cover_letter", "求职信"]] as
 
 export default function GeneratePage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const jdParam = params.get("jd_id") || "";
   const [kind, setKind] = useState<string>("self_intro");
   const [jds, setJds] = useState<Jd[]>([]);
-  const [jdId, setJdId] = useState("");
+  const [jdId, setJdId] = useState(jdParam);
   const [results, setResults] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resume, setResume] = useState<ResumeLite | null>(null);
 
   useEffect(() => {
-    setJdId("");
+    setJdId(jdParam);
     setResults({});
     setCopied(false);
     api.get<Jd[]>(`/profiles/${id}/jds`).then(setJds).catch(() => setJds([]));
     api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null));
-  }, [id]);
+  }, [id, jdParam]);
 
   const material = useMemo(() => {
     if (!resume) return [];

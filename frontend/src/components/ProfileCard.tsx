@@ -17,9 +17,18 @@ export default function ProfileCard({ p, index, onDelete }: { p: OverviewProfile
         : { cls: "bg-bg text-muted", dot: "bg-line", text: "尚未拷打" };
 
   return (
-    <article className="card card-hover rise group flex cursor-pointer flex-col p-5 sm:p-6"
+    <article
+      tabIndex={0}
+      className="card card-hover rise group flex cursor-pointer flex-col p-5 outline-none focus-visible:ring-2 focus-visible:ring-accent sm:p-6"
       style={{ animationDelay: `${100 + index * 60}ms` }}
-      onClick={() => go(p.next.module)}>
+      onClick={() => go(p.next.module)}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+          e.preventDefault();
+          go(p.next.module);
+        }
+      }}
+    >
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[17px] font-semibold tracking-tight transition group-hover:text-accent">{p.name}</h3>
@@ -71,9 +80,9 @@ export default function ProfileCard({ p, index, onDelete }: { p: OverviewProfile
         </div>
       </div>
 
-      <footer className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-[11px] text-muted">
+      <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-[11px] text-muted">
         <span className="tabular-nums">{p.resume.skills} 技能 · {p.resume.bullets} 条经历 · {new Date(p.created_at).toLocaleDateString("zh-CN")} 建档</span>
-        <span className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <span className="ml-auto flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
           {g.latest_id && (
             <button onClick={() => go("grill", `?session=${g.latest_id}`)} className="rounded-full px-2 py-1 text-accent transition hover:bg-accent/10">结案报告</button>
           )}

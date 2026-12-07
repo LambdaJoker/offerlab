@@ -16,7 +16,7 @@ export default function DebriefPage() {
   const [search] = useSearchParams();
   const [items, setItems] = useState<Item[]>([]);
   const [question, setQuestion] = useState(() => search.get("q") || "");
-  const [answer, setAnswer] = useState("");
+  const [answer, setAnswer] = useState(() => search.get("a") || search.get("answer") || "");
   const [company, setCompany] = useState(() => search.get("company") || "");
   const [busy, setBusy] = useState(false);
 
@@ -28,12 +28,14 @@ export default function DebriefPage() {
     }
   };
   useEffect(() => {
-    setQuestion(search.get("q") || "");
-    setAnswer("");
-    setCompany(search.get("company") || "");
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+  useEffect(() => {
+    setQuestion(search.get("q") || "");
+    setAnswer(search.get("a") || search.get("answer") || "");
+    setCompany(search.get("company") || "");
+  }, [id, search]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();

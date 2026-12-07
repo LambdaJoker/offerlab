@@ -32,7 +32,7 @@ async def start(body: StartRequest, db: AsyncSession = Depends(get_session)):
     jd_tags: list[str] = []
     if body.jd_id:
         jd = await db.get(JdTarget, body.jd_id)
-        if jd and jd.structured_json:
+        if jd and jd.profile_id == body.profile_id and jd.structured_json:
             jd_tags = jd.structured_json.get("required_skills", [])
     session = InterviewSession(id=engine.new_id("is"), profile_id=body.profile_id, jd_id=body.jd_id)
     session.stage_state = {
@@ -119,3 +119,16 @@ async def report(sid: str, db: AsyncSession = Depends(get_session)):
     if session.report_json is None:
         raise HTTPException(400, "报告尚未生成")
     return session.report_json
+
+
+@router.delete("/sessions/{sid}", status_code=204)
+async def delete_session(sid: str, db: AsyncSession = Depends(get_session)):
+    from sqlalchemy import delete
+    from app.models import GapItem
+
+    session = await db.get(InterviewSession, sid)
+    if session is None:
+        raise HTTPException(404, "会话不存在")
+    await db.execute(delete(GapItem).where(GapItem.source_session_id == sid))
+    await db.delete(session)
+    await db.commit()

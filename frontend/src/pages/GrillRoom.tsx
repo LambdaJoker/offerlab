@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import ResourceLink from "../components/ResourceLink";
+import { useFocusTrap } from "../components/useFocusTrap";
 import { api } from "../lib/api";
 import { openStream } from "../lib/stream";
 import { useProfileStore } from "../store/profile";
@@ -43,10 +44,14 @@ export default function GrillRoom() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const sessionParam = params.get("session");
+  const focusParam = params.get("focus") || "";
+  const jdParam = params.get("jd_id") || "";
   const profile = useProfileStore((s) => s.profiles.find((p) => p.id === id));
   const [stage, setStage] = useState<Stage>("config");
   const [difficulty, setDifficulty] = useState("pressure");
-  const [focusQ, setFocusQ] = useState(() => params.get("focus") || "");
+  const [focusQ, setFocusQ] = useState(focusParam);
+  const [jdId, setJdId] = useState(jdParam);
+  const [jds, setJds] = useState<{ id: string; structured: { company: string; title: string } }[]>([]);
   const focusCompany = params.get("company") || "";
   const [messages, setMessages] = useState<Msg[]>([]);
   const [answer, setAnswer] = useState("");
@@ -73,6 +78,8 @@ export default function GrillRoom() {
   const voiceBuf = useRef("");
   const voiceTimer = useRef<number | undefined>(undefined);
   const streamIdleTimer = useRef<number | undefined>(undefined);
+  const drawerRef = useRef<HTMLElement>(null);
+  useFocusTrap(drawerRef, mobilePanel, () => setMobilePanel(false));
 
   useEffect(() => { voiceOnRef.current = voiceOn; localStorage.setItem("grill-voice", voiceOn ? "1" : "0"); if (!voiceOn) window.speechSynthesis?.cancel(); }, [voiceOn]);
   useEffect(() => () => {
@@ -127,12 +134,18 @@ export default function GrillRoom() {
   const start = async () => {
     setBusy(true);
     try {
-      const preview = await api.post<{ items: PreviewItem[] }>(`/profiles/${id}/exam-points/preview`, {});
+      const preview = await api.post<{ items: PreviewItem[] }>(`/profiles/${id}/exam-points/preview`, {
+        ...(jdId ? { jd_id: jdId } : {}),
+        ...(focusQ.trim() ? { focus: focusQ.trim() } : {}),
+      });
       const def: Record<string, Def> = {};
       preview.items.forEach((it) => { def[it.target] = { value: 100, status: "active", text: it.text || it.target }; });
       setDefense(def);
       const res = await api.post<{ session_id: string }>("/grill/sessions", {
-        profile_id: id, difficulty, ...(focusQ.trim() ? { focus: focusQ.trim() } : {}),
+        profile_id: id,
+        difficulty,
+        ...(jdId ? { jd_id: jdId } : {}),
+        ...(focusQ.trim() ? { focus: focusQ.trim() } : {}),
       });
       sidRef.current = res.session_id;
       setMessages([]); setOsFeed([]); setSuspicion(0); setReport(null); setApplied({}); setWaitingAi(true); setStreaming(false);
@@ -259,13 +272,20 @@ export default function GrillRoom() {
   useEffect(() => {
     reset();
     loadSessions();
+    api.get<{ id: string; structured: { company: string; title: string } }[]>(`/profiles/${id}/jds`)
+      .then(setJds).catch(() => setJds([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+  useEffect(() => { setFocusQ(focusParam); }, [id, focusParam]);
+  useEffect(() => { setJdId(jdParam); }, [id, jdParam]);
 
   const apply = async (target: string, action: "downgrade" | "delete") => {
     try {
-      const r = await api.post<{ version: number }>(`/profiles/${id}/suggestions/${target}/apply`, { session_id: sidRef.current, action });
+      const r = await api.post<{ version: number; updated_text?: string }>(`/profiles/${id}/suggestions/${target}/apply`, { session_id: sidRef.current, action });
       setApplied((m) => ({ ...m, [target]: `${action === "delete" ? "已删除" : "已降级"} · v${r.version}` }));
+      if (r.updated_text) {
+        setReport((rep) => (rep ? { ...rep, items: rep.items.map((it) => (it.target === target ? { ...it, text: r.updated_text! } : it)) } : rep));
+      }
       toast(`${action === "delete" ? "已删除该条" : "已降级措辞"}，简历更新到 v${r.version}`, { tone: "ok" });
     } catch (err) {
       toast(`回写失败：${(err as Error).message}`, { tone: "warn" });
@@ -275,18 +295,25 @@ export default function GrillRoom() {
   const applyAllBroken = async (targets: string[]) => {
     if (!targets.length || batchApplying) return;
     setBatchApplying(true);
-    let lastVer = 0;
-    let doneCount = 0;
     try {
-      for (const target of targets) {
-        const r = await api.post<{ version: number }>(`/profiles/${id}/suggestions/${target}/apply`, { session_id: sidRef.current, action: "downgrade" });
-        lastVer = r.version;
-        doneCount += 1;
-        setApplied((m) => ({ ...m, [target]: `已降级 · v${r.version}` }));
+      const r = await api.post<{ version: number; targets: string[]; updated_texts?: Record<string, string> }>(
+        `/profiles/${id}/suggestions/apply-batch`,
+        { session_id: sidRef.current, targets, action: "downgrade" },
+      );
+      setApplied((m) => {
+        const next = { ...m };
+        r.targets.forEach((t) => { next[t] = `已降级 · v${r.version}`; });
+        return next;
+      });
+      if (r.updated_texts) {
+        setReport((rep) => (rep ? {
+          ...rep,
+          items: rep.items.map((it) => (r.updated_texts![it.target] ? { ...it, text: r.updated_texts![it.target] } : it)),
+        } : rep));
       }
-      if (doneCount) toast(`已批量降级 ${doneCount} 条击穿项，简历更新到 v${lastVer}`, { tone: "ok" });
+      toast(`已合并降级 ${r.targets.length} 条击穿项，简历更新到 v${r.version}`, { tone: "ok" });
     } catch (err) {
-      toast(`批量回写中断：${(err as Error).message}`, { tone: "warn" });
+      toast(`批量回写失败：${(err as Error).message}`, { tone: "warn" });
     } finally {
       setBatchApplying(false);
     }
@@ -363,7 +390,7 @@ export default function GrillRoom() {
   );
 
   return (
-    <div className="card flex h-[calc(100dvh-7.5rem)] overflow-hidden lg:h-[calc(100dvh-5.5rem)]">
+    <div className={`card flex overflow-hidden ${stage === "config" ? "min-h-[calc(100dvh-9rem)] sm:min-h-[calc(100dvh-9.5rem)] lg:h-[calc(100dvh-6.8rem)]" : "h-[calc(100dvh-9rem)] sm:h-[calc(100dvh-9.5rem)] lg:h-[calc(100dvh-6.8rem)]"}`}>
       {/* 左会话栏（桌面） */}
       <aside className="hidden w-56 shrink-0 flex-col border-r border-line/50 bg-white/35 p-4 lg:flex">
         <div className="subcard p-3">
@@ -425,7 +452,7 @@ export default function GrillRoom() {
             <span className="hidden min-w-0 truncate text-[11px] text-muted xl:inline">{profile?.name}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <button onClick={() => setVoiceOn((v) => !v)} className={`${stage === "config" ? "hidden sm:flex" : "flex"} items-center gap-1.5 text-xs text-muted`} aria-pressed={voiceOn}>
+            <button onClick={() => setVoiceOn((v) => !v)} className="flex items-center gap-1.5 text-xs text-muted" aria-pressed={voiceOn}>
               <span className="hidden sm:inline">语音朗读</span>
               <span className="switch" data-on={voiceOn}><span /></span>
             </button>
@@ -460,6 +487,19 @@ export default function GrillRoom() {
                     </span>
                     <button onClick={() => setFocusQ("")} className="shrink-0 px-1 text-muted transition hover:text-seal" title="本次不拷打这题">×</button>
                   </div>
+                )}
+                {jds.length > 0 && (
+                  <label className="mx-auto mt-3 block max-w-sm text-left lg:mx-0">
+                    <span className="label">目标 JD 加权（可选）</span>
+                    <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input mt-1 text-xs">
+                      <option value="">通用简历拷打（不限岗位）</option>
+                      {jds.map((j) => (
+                        <option key={j.id} value={j.id}>
+                          {j.structured.company ? `${j.structured.company} · ` : ""}{j.structured.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
                 <div className="mt-4 grid grid-cols-3 gap-1.5 lg:hidden">
                   {DIFFS.map((d) => (
@@ -518,7 +558,7 @@ export default function GrillRoom() {
                 <div className="subcard p-3 text-center sm:p-4"><div className="text-2xl font-semibold text-muted">{report.items.filter((i) => i.coverage === 0 && i.conclusion === "doubt").length}</div><div className="mt-1 text-xs text-muted">未问到</div></div>
               </div>
               {(() => {
-                const brokenTargets = report.items.filter((i) => i.conclusion === "broken").map((i) => i.target);
+                const brokenTargets = report.items.filter((i) => i.conclusion === "broken" && i.target !== "focus-custom").map((i) => i.target);
                 const pendingTargets = brokenTargets.filter((t) => !applied[t]);
                 if (!brokenTargets.length) return null;
                 return (
@@ -560,7 +600,9 @@ export default function GrillRoom() {
                     {it.suggestion && <p className="mt-2 text-xs text-accent">{it.suggestion}</p>}
                     {it.conclusion === "broken" && (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {applied[it.target] ? (
+                        {it.target === "focus-custom" ? (
+                          <Link to={`/p/${id}/resume`} className="btn-soft text-xs">去简历工坊补充并量化这段描述 →</Link>
+                        ) : applied[it.target] ? (
                           <span className="text-[11px] font-medium text-held">{applied[it.target]}（已回写简历）</span>
                         ) : (
                           <>
@@ -677,7 +719,8 @@ export default function GrillRoom() {
       {mobilePanel && (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div className="fade-in absolute inset-0 bg-ink/25 backdrop-blur-[2px]" onClick={() => setMobilePanel(false)} />
-          <aside className="sheet-in absolute inset-y-0 right-0 flex w-[min(21rem,90vw)] flex-col gap-4 overflow-auto border-l border-line/50 bg-bg p-4 pt-16">
+          <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label={stage === "config" ? "配置与历史记录" : "防线与内心 OS"} tabIndex={-1}
+            className="sheet-in absolute inset-y-0 right-0 flex w-[min(21rem,90vw)] flex-col gap-4 overflow-auto border-l border-line/50 bg-bg p-4 pt-16 outline-none">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">{stage === "config" ? "配置与历史记录" : "防线与内心 OS"}</span>
               <button onClick={() => setMobilePanel(false)} className="btn-ghost px-2.5 py-1 text-xs">关闭</button>

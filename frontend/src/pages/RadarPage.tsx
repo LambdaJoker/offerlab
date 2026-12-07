@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isWebDemo } from "../lib/mode";
 import EmptyState from "../components/EmptyState";
 import type { Resume } from "../lib/types";
-import { toast } from "../store/ui";
+import { ask, toast } from "../store/ui";
 
 interface Structured { title: string; company: string; required_skills: string[]; bonus_skills: string[]; salary: string; location: string; deadline: string }
 interface Jd { id: string; structured: Structured }
@@ -178,6 +178,24 @@ export default function RadarPage() {
     } catch (e) {
       setApps(prev);
       toast(`移除失败：${(e as Error).message}`, { tone: "warn" });
+    }
+  };
+  const deleteJd = async (jdId: string, label: string) => {
+    const ok = await ask({
+      title: `删除 JD「${label}」？`,
+      body: "如果该岗位已加入下方投递看板，对应卡片也会一并移除。",
+      confirmLabel: "确认删除",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.del(`/profiles/${id}/jds/${jdId}`);
+      setJds((list) => list.filter((x) => x.id !== jdId));
+      setApps((list) => list.filter((a) => a.jd_id !== jdId));
+      if (sel === jdId) setSel("");
+      toast(`已删除 JD「${label}」`, { tone: "warn" });
+    } catch (e) {
+      toast(`删除 JD 失败：${(e as Error).message}`, { tone: "warn" });
     }
   };
 
@@ -384,12 +402,17 @@ export default function RadarPage() {
           <div className="card p-4">
             <div className="text-sm font-semibold">已解析 JD</div>
             <div className="mt-2 space-y-1.5">
-              {jds.map((j) => (
-                <button key={j.id} onClick={() => setSel(j.id)}
-                  className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition ${sel === j.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/50 bg-bg hover:bg-surface"}`}>
-                  {j.structured.company ? `${j.structured.company} · ` : ""}{j.structured.title}
-                </button>
-              ))}
+              {jds.map((j) => {
+                const label = `${j.structured.company ? `${j.structured.company} · ` : ""}${j.structured.title}`;
+                return (
+                  <div key={j.id}
+                    className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs transition ${sel === j.id ? "border-accent bg-accent/5 font-medium text-accent" : "border-line/50 bg-bg hover:bg-surface"}`}>
+                    <button onClick={() => setSel(j.id)} className="min-w-0 flex-1 truncate text-left">{label}</button>
+                    <button type="button" onClick={() => deleteJd(j.id, label)} aria-label={`删除 ${label}`}
+                      className="shrink-0 rounded px-1 text-[10px] text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
+                  </div>
+                );
+              })}
               {jds.length === 0 && (
                 <EmptyState
                   compact
@@ -458,6 +481,18 @@ export default function RadarPage() {
                   </div>
                 </div>
               )}
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line/50 pt-3">
+                <Link to={`/p/${id}/generate?jd_id=${sel}`} className="btn-soft text-xs">生成针对性文案</Link>
+                <Link to={`/p/${id}/grill?jd_id=${sel}`} className="btn-soft text-xs">按此 JD 拷打</Link>
+                <Link to={`/p/${id}/interview?jd_id=${sel}`} className="btn-soft text-xs">按此 JD 模拟面</Link>
+                <Link to={`/p/${id}/portfolio?jd_id=${sel}`} className="btn-soft text-xs">按缺口找项目</Link>
+                <Link
+                  to={`/p/${id}/tracker?new=1&company=${encodeURIComponent(selJd.structured.company || "")}&role=${encodeURIComponent(selJd.structured.title || "")}`}
+                  className="btn-ghost ml-auto text-xs"
+                >
+                  记入面试台账 ›
+                </Link>
+              </div>
             </div>
           )}
 
@@ -478,24 +513,36 @@ export default function RadarPage() {
                       <span className="rounded-full bg-white/80 px-1.5 py-0.5 font-mono text-[10px] font-normal">{cards.length}</span>
                     </div>
                     <div className="space-y-2">
-                      {cards.map((a) => (
-                        <div key={a.id} draggable onDragStart={() => setDrag(a.id)}
-                          className="subcard cursor-grab space-y-1.5 p-2.5 text-xs active:cursor-grabbing">
-                          <div className="flex items-start justify-between gap-1.5">
-                            <span className="font-medium leading-snug">{a.title || a.jd_id}</span>
-                            <button type="button" onClick={() => deleteApp(a.id)} aria-label="从看板移除"
-                              className="shrink-0 rounded px-1 text-[10px] text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
+                      {cards.map((a) => {
+                        const jdMeta = jds.find((j) => j.id === a.jd_id)?.structured;
+                        return (
+                          <div key={a.id} draggable onDragStart={() => setDrag(a.id)}
+                            className="subcard cursor-grab space-y-1.5 p-2.5 text-xs active:cursor-grabbing">
+                            <div className="flex items-start justify-between gap-1.5">
+                              <span className="font-medium leading-snug">{a.title || a.jd_id}</span>
+                              <button type="button" onClick={() => deleteApp(a.id)} aria-label="从看板移除"
+                                className="shrink-0 rounded px-1 text-[10px] text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
+                            </div>
+                            <select
+                              aria-label={`切换 ${a.title || "岗位"} 投递阶段`}
+                              value={a.stage}
+                              onChange={(e) => move(a.id, e.target.value)}
+                              className="input h-7 px-2 py-0.5 text-[11px]"
+                            >
+                              {STAGES.map((st) => <option key={st.id} value={st.id}>{st.label}</option>)}
+                            </select>
+                            <div className="flex items-center justify-between text-[10.5px]">
+                              <button type="button" onClick={() => setSel(a.jd_id)} className="text-muted hover:text-accent">看匹配</button>
+                              <Link
+                                to={`/p/${id}/tracker?new=1&company=${encodeURIComponent(jdMeta?.company || "")}&role=${encodeURIComponent(jdMeta?.title || a.title || "")}`}
+                                className="font-medium text-accent hover:underline"
+                              >
+                                记入台账 ›
+                              </Link>
+                            </div>
                           </div>
-                          <select
-                            aria-label={`切换 ${a.title || "岗位"} 投递阶段`}
-                            value={a.stage}
-                            onChange={(e) => move(a.id, e.target.value)}
-                            className="input h-7 px-2 py-0.5 text-[11px]"
-                          >
-                            {STAGES.map((st) => <option key={st.id} value={st.id}>{st.label}</option>)}
-                          </select>
-                        </div>
-                      ))}
+                        );
+                      })}
                       {cards.length === 0 && (
                         <div className="rounded-xl border border-dashed border-line/60 px-2 py-4 text-center text-[10px] text-muted/70">暂无</div>
                       )}

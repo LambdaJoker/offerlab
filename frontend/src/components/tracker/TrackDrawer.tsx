@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CHANNELS, RESULTS, ROUND_PRESETS, RSTATUS, d10, type Round, type Track } from "../../lib/tracker";
+import { ask } from "../../store/ui";
 import { useFocusTrap } from "../useFocusTrap";
 
 interface Props {
@@ -68,12 +69,13 @@ export default function TrackDrawer({ draft, saving, focusRound, onChange, onClo
             <div className="mt-2 space-y-2">
               {draft.rounds.map((r, i) => (
                 <div key={i} data-round={i} className={`rounded-xl border p-2.5 ${focusRound === i ? "border-accent ring-2 ring-accent/20" : "border-line/50 bg-bg/50"}`}>
-                  <div className="flex items-center gap-1.5">
-                    <select className="input flex-1 px-2 py-1 text-xs" value={r.name} onChange={(e) => setRound(i, { name: e.target.value })}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <select className="input min-w-[8.5rem] flex-1 px-2 py-1 text-xs" value={r.name} onChange={(e) => setRound(i, { name: e.target.value })}>
                       {[...new Set([...ROUND_PRESETS, r.name])].map((p) => <option key={p}>{p}</option>)}
                     </select>
-                    <input type="date" className="input w-36 px-2 py-1 text-xs" value={r.date} onChange={(e) => setRound(i, { date: e.target.value })} />
+                    <input type="date" className="input w-32 shrink-0 px-2 py-1 text-xs sm:w-36" value={r.date} onChange={(e) => setRound(i, { date: e.target.value })} />
                     <button onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, j) => j !== i) })}
+                      aria-label={`删除${r.name}`}
                       className="rounded-full px-1.5 text-seal hover:bg-seal/10">×</button>
                   </div>
                   <div className="seg mt-1.5 w-full">
@@ -101,7 +103,23 @@ export default function TrackDrawer({ draft, saving, focusRound, onChange, onClo
         </div>
         <div className="glass-sticky sticky bottom-0 mt-auto flex items-center gap-2 border-t border-line/50 px-5 py-3">
           <button onClick={onSave} disabled={saving || !draft.company.trim()} className="btn-primary flex-1 text-xs">{saving ? "保存中…" : "保存"}</button>
-          {draft.id && <button onClick={() => onRemove(draft.id)} className="btn-danger text-xs">删除</button>}
+          {draft.id && (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await ask({
+                  title: `删除「${draft.company}」的面试记录？`,
+                  body: "删除后可在 7 秒内通过底部提示撤销恢复。",
+                  confirmLabel: "确认删除",
+                  danger: true,
+                });
+                if (ok) onRemove(draft.id);
+              }}
+              className="btn-danger text-xs"
+            >
+              删除
+            </button>
+          )}
           <button onClick={onClose} className="btn-ghost text-xs">取消</button>
         </div>
       </aside>

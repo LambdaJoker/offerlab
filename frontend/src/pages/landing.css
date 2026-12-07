@@ -1595,11 +1595,25 @@ body[data-landing="1"] {
 }
 .demo-bars i.off { background: rgba(15, 23, 42, 0.14); }
 .demo-deep-link {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 102, 230, 0.08);
+  border: 1px solid rgba(0, 102, 230, 0.22);
   font-weight: 700;
   color: var(--blue);
   text-decoration: none;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
 }
-.demo-deep-link:hover { text-decoration: underline; }
+.demo-deep-link:hover {
+  background: rgba(0, 102, 230, 0.14);
+  border-color: rgba(0, 102, 230, 0.4);
+  text-decoration: none;
+}
 
 /* ========== SCREEN 6 · 数据边界 + 行动收口 + 页脚 ========== */
 .closing-screen {

@@ -40,7 +40,7 @@ async def start_session(body: StartRequest, db: AsyncSession = Depends(get_sessi
     jd_text = None
     if body.jd_id:
         jd = await db.get(JdTarget, body.jd_id)
-        if jd:
+        if jd and jd.profile_id == body.profile_id:
             jd_text = jd.raw_text
 
     session = GrillSession(id=engine.new_id("gs"), profile_id=body.profile_id, jd_id=body.jd_id, difficulty=body.difficulty)

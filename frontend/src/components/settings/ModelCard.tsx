@@ -50,7 +50,7 @@ export default function ModelCard() {
     setProbe((await probeDirect(url.trim())) ? "ok" : "blocked");
   }, []);
 
-  useEffect(() => { runProbe(baseUrl); }, [providerId, runProbe]);
+  useEffect(() => { runProbe(useLlmStore.getState().baseUrl); }, [providerId, runProbe]);
 
   useEffect(() => {
     outRef.current?.scrollTo({ top: outRef.current.scrollHeight });

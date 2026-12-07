@@ -22,6 +22,31 @@ function withScheme(v: string): string {
   return /^https?:\/\//i.test(t) ? t : `https://${t}`;
 }
 
+function DefenseChip({ d }: { d?: { interrogated?: number; held?: number; broken?: number } }) {
+  if (!d) return null;
+  if ((d.broken ?? 0) > 0) {
+    return (
+      <span
+        className="no-print ml-1.5 inline-flex shrink-0 items-center rounded-full bg-seal/10 px-1.5 py-0.5 text-[10px] font-semibold text-seal"
+        title={`曾在拷打中被击穿 ${d.broken} 次，建议点开补强量化证据或适度降级`}
+      >
+        击穿 {d.broken}
+      </span>
+    );
+  }
+  if ((d.held ?? 0) > 0) {
+    return (
+      <span
+        className="no-print ml-1.5 inline-flex shrink-0 items-center rounded-full bg-held/10 px-1.5 py-0.5 text-[10px] font-medium text-held"
+        title={`曾在拷打中守住 ${d.held} 次`}
+      >
+        守住
+      </span>
+    );
+  }
+  return null;
+}
+
 function bulletsFromText(item: CustomItem, text: string) {
   const lines = text.split("\n").map((t) => t.trim()).filter(Boolean);
   const out = item.bullets.slice(0, lines.length).map((b, i) => ({ ...b, text: lines[i] }));
@@ -867,7 +892,10 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                       editor={
                         <textarea rows={2} className={`${inp} w-full`} value={bl.text} onChange={(e) => set((r) => ({ ...r, projects: r.projects.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: e.target.value } : y)) } : x)) }))} />
                       }>
-                      <span className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></span>
+                      <span className="flex items-start gap-2">
+                        <span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span>
+                        <span className="min-w-0 flex-1">{bl.text}<DefenseChip d={bl["x-defense"]} /></span>
+                      </span>
                     </Block>
                   </li>
                 ))}
@@ -914,7 +942,10 @@ export default function ResumeDocument({ width = 794, template = "classic" }: { 
                       editor={
                         <textarea rows={2} className={`${inp} w-full`} value={bl.text} onChange={(ev) => set((r) => ({ ...r, experience: r.experience.map((x, k) => (k === i ? { ...x, bullets: x.bullets.map((y, m) => (m === j ? { ...y, text: ev.target.value } : y)) } : x)) }))} />
                       }>
-                      <span className="flex gap-2"><span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span><span>{bl.text}</span></span>
+                      <span className="flex items-start gap-2">
+                        <span className={bulletCls} style={bulletStyle}>{bulletGlyph}</span>
+                        <span className="min-w-0 flex-1">{bl.text}<DefenseChip d={bl["x-defense"]} /></span>
+                      </span>
                     </Block>
                   </li>
                 ))}

@@ -87,23 +87,41 @@ def _lcs_score(a: str, b: str) -> int:
     return best
 
 
+def _norm_match(s: str) -> str:
+    return "".join(s.lower().split())
+
+
 def _focus_target(items: list[dict], focus: str) -> str | None:
+    nf = _norm_match(focus[:200])
+    if not nf:
+        return None
     best_id, best_score = None, 0
-    f = focus[:200]
     for it in items:
-        s = _lcs_score(f, f"{it.get('context', '')} {it.get('text', '')}"[:200])
+        nt = _norm_match(f"{it.get('context', '')} {it.get('text', '')}"[:200])
+        s = _lcs_score(nf, nt)
         if s > best_score:
             best_id, best_score = it["id"], s
-    return best_id if best_score >= 2 else None
+    threshold = min(len(nf), max(8, (len(nf) * 40 + 99) // 100))
+    return best_id if best_score >= threshold else None
+
+
+def prepare_focus_items(items: list[dict], focus: str | None) -> tuple[list[dict], str | None, str]:
+    """匹配最相关简历条目；若未命中（如首页试拷打或外部复盘题），注入虚拟定向条目以免静默丢题。"""
+    fq = (focus or "").strip()[:200]
+    if not fq:
+        return items, None, ""
+    ft = _focus_target(items, fq)
+    if ft:
+        return items, ft, fq
+    ft = "focus-custom"
+    return [{"id": ft, "kind": "bullet", "context": "定向实战", "text": fq}, *items], ft, fq
 
 
 async def briefing(db: AsyncSession, session: GrillSession, resume: ResumeSchema, jd_text: str | None,
                    focus: str | None = None) -> dict:
-    items = resume.interrogatable_items()
+    items, ft, fq = prepare_focus_items(resume.interrogatable_items(), focus)
     points = await generate_exam_points(items, jd_text)
     points_map = {row["target"]: row["points"] for row in points}
-    fq = (focus or "").strip()
-    ft = _focus_target(items, fq) if fq else None
     if ft and fq:
         points_map[ft] = [{"id": "focus-1", "q": fq, "weight": 2}] + points_map[ft]
     for it in items:
@@ -118,7 +136,7 @@ async def briefing(db: AsyncSession, session: GrillSession, resume: ResumeSchema
         "items": {it["id"]: {"defense": 100, "status": "active", "context": it["context"], "text": it["text"], "hit": []} for it in items},
         "points": points_map,
         "focus_target": ft,
-        "focus": fq if ft else None,
+        "focus": fq or None,
     }
     session.state_json = state
     session.status = "opening"

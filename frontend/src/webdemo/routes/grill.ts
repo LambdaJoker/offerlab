@@ -27,11 +27,10 @@ export const grillRoutes: [string, string, Handler][] = [
     let jdText: string | null = null;
     if (body.jd_id) {
       const jd = get("jd_targets", body.jd_id);
-      if (jd) jdText = jd.raw_text;
+      if (jd && jd.profile_id === body.profile_id) jdText = jd.raw_text;
     }
-    void jdText; // 在线 mock 考点不随 JD 加权，与本地 mock 行为一致
     const session = insert("grill_sessions", { id: newId("gs"), profile_id: body.profile_id, jd_id: body.jd_id ?? null, difficulty: body.difficulty || "tech", status: "briefing", state_json: null, report_json: null, created_at: nowIso() });
-    grill.briefing(session, items, typeof body.focus === "string" ? body.focus : undefined);
+    grill.briefing(session, items, typeof body.focus === "string" ? body.focus : undefined, jdText);
     await grill.opening(session);
     return ok({ session_id: session.id, status: session.status });
   }],

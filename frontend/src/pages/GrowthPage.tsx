@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import ResourceLink, { LangBadge, PlatformBadge, type Resource } from "../components/ResourceLink";
 import EmptyState from "../components/EmptyState";
@@ -65,6 +65,7 @@ export default function GrowthPage() {
   const [libTotal, setLibTotal] = useState(0);
   const [libLoading, setLibLoading] = useState(false);
   const libReqRef = useRef(0);
+  const libSectionRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [custom, setCustom] = useState<Resource[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -90,13 +91,13 @@ export default function GrowthPage() {
   const [libCap, setLibCap] = useState(LIB_RENDER_STEP);
   const [adding, setAdding] = useState("");
 
-  const loadGaps = async () => {
+  const loadGaps = useCallback(async () => {
     try {
       setGaps(await api.get<Gap[]>(`/profiles/${id}/gaps`));
     } catch (err) {
       toast(`加载补课清单失败：${(err as Error).message}`, { tone: "warn" });
     }
-  };
+  }, [id]);
   const loadLib = async (query: string) => {
     const seq = ++libReqRef.current;
     setLibLoading(true);
@@ -128,18 +129,18 @@ export default function GrowthPage() {
   useEffect(() => {
     const timer = window.setTimeout(() => { loadLib(libQ.trim()); }, libQ.trim() ? 320 : 0);
     return () => window.clearTimeout(timer);
-  }, [libQ, id]);
+  }, [libQ]);
   useEffect(() => {
     setLibCap(LIB_RENDER_STEP);
   }, [libPlatform, libLang, libGroup, libSort, hideAdded, libQ]);
-  const loadCustom = async () => {
+  const loadCustom = useCallback(async () => {
     try { setCustom(await api.get<Resource[]>("/custom-resources")); } catch { setCustom([]); }
-  };
+  }, []);
   useEffect(() => {
     api.get<Resume>(`/profiles/${id}/resume`).then((r) => setSkills(r.skills || [])).catch(() => setSkills([]));
     loadGaps();
     loadCustom();
-  }, [id]);
+  }, [id, loadGaps, loadCustom]);
 
   const inspectLink = (url: string) =>
     api.post<InspectResult>("/custom-resources/inspect", { url, exclude_id: editing?.id ?? null });
@@ -360,10 +361,10 @@ export default function GrowthPage() {
   const verified = skills.filter((s) => s.verifiedLevel).length;
   const over = skills.filter((s) => (delta(s) ?? 0) > 0).length;
   const openGaps = gaps.filter((g) => g.status !== "done");
-  const openHours = useMemo(() => {
+  const sumGapHours = (list: Gap[]) => {
     const seen = new Set<string>();
     let total = 0;
-    for (const g of openGaps) {
+    for (const g of list) {
       if (!g.resources.length) {
         total += g.est_hours || 0;
         continue;
@@ -375,7 +376,12 @@ export default function GrowthPage() {
       }
     }
     return Math.round(total * 10) / 10;
-  }, [openGaps]);
+  };
+  const openHours = useMemo(() => sumGapHours(openGaps), [openGaps]);
+  const doneGaps = gaps.filter((g) => g.status === "done");
+  const doneHours = useMemo(() => sumGapHours(doneGaps), [doneGaps]);
+  const totalHours = Math.round((openHours + doneHours) * 10) / 10;
+  const gapPct = gaps.length ? Math.round((doneGaps.length / gaps.length) * 100) : 0;
   const shownGaps = gaps.filter((g) => filter === "all" || (filter === "open" ? g.status !== "done" : g.status === "done"));
   const allLib = useMemo(() => [...custom, ...lib], [custom, lib]);
   const statLib = libBase.length ? libBase : lib;
@@ -463,7 +469,27 @@ export default function GrowthPage() {
                   <div className="track h-2 flex-1"><div className="bg-held" style={{ width: `${W[s.verifiedLevel || ""] ?? 0}%` }} /></div>
                   <span className="w-8 text-[10px] font-medium text-held">{s.verifiedLevel || "未测"}</span>
                 </div>
-                {s.lastVerifiedAt && <div className="mt-0.5 pl-10 text-[10px] text-muted">最近实测 {s.lastVerifiedAt}</div>}
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pl-10 text-[10.5px]">
+                  <span className="text-muted">{s.lastVerifiedAt ? `最近实测 ${s.lastVerifiedAt}` : "尚未实测"}</span>
+                  {(W[s.claimedLevel] ?? 0) > (W[s.verifiedLevel || ""] ?? 0) && (
+                    <span className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLibPlatform("");
+                          setLibQ(s.name);
+                          libSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                        className="font-medium text-accent hover:underline"
+                      >
+                        去选课 ›
+                      </button>
+                      <Link to={`/p/${id}/grill?focus=${encodeURIComponent(s.name)}`} className="font-medium text-seal hover:underline">
+                        拷打复测 ›
+                      </Link>
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
             {skills.length === 0 && (
@@ -483,10 +509,23 @@ export default function GrowthPage() {
             <Link to={`/p/${id}/grill`} className="btn-soft text-xs">再拷打验证 →</Link>
           </div>
           <div className="seg mt-3">
-            {([["all", "全部"], ["open", "未完成"], ["done", "已完成"]] as const).map(([v, l]) => (
+            {([
+              ["all", `全部 (${gaps.length})`],
+              ["open", `未完成 (${openGaps.length})`],
+              ["done", `已完成 (${doneGaps.length})`],
+            ] as const).map(([v, l]) => (
               <button key={v} onClick={() => setFilter(v)} className={`seg-item ${filter === v ? "active" : ""}`}>{l}</button>
             ))}
           </div>
+          {gaps.length > 0 && (
+            <div className="mt-3 space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-muted">
+                <span>补课进度 {doneGaps.length} / {gaps.length} 项（已学 {doneHours}h / 共 {totalHours}h）</span>
+                <span className="font-mono font-semibold text-held">{gapPct}%</span>
+              </div>
+              <div className="track h-1.5"><div className="bg-held" style={{ width: `${gapPct}%` }} /></div>
+            </div>
+          )}
           <div className="mt-4 space-y-2.5">
             {shownGaps.map((g) => (
               <div key={g.id} className={`subcard p-3 ${g.status === "done" ? "opacity-60" : ""}`}>
@@ -526,7 +565,7 @@ export default function GrowthPage() {
         </div>
       </div>
 
-      <div className="card overflow-hidden">
+      <div ref={libSectionRef} className="card overflow-hidden">
         <div className="border-b border-line/50 px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -549,8 +588,41 @@ export default function GrowthPage() {
               </button>
             </div>
           </div>
-          {showBatch && (
-            <div className="border-t border-line/50 bg-bg px-5 py-4">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <button onClick={() => setLibGroup("")}
+              className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${libGroup === "" ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
+              全部方向
+            </button>
+            {groups.map((g) => (
+              <button key={g.id} onClick={() => setLibGroup(libGroup === g.id ? "" : g.id)}
+                className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${libGroup === g.id ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
+                {g.label} <span className="font-mono opacity-60">{g.n}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="seg">
+              {[{ id: "", label: "中英不限" }, { id: "zh", label: "中文" }, { id: "en", label: "英文" }].map((l) => (
+                <button key={l.id} onClick={() => setLibLang(l.id)} className={`seg-item ${libLang === l.id ? "active" : ""}`}>{l.label}</button>
+              ))}
+            </div>
+            <div className="seg">
+              {([["rec", "推荐排序"], ["short", "短课优先"]] as const).map(([v, l]) => (
+                <button key={v} onClick={() => setLibSort(v)} className={`seg-item ${libSort === v ? "active" : ""}`}>{l}</button>
+              ))}
+            </div>
+            <button onClick={() => setHideAdded((v) => !v)}
+              className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${hideAdded ? "border-held bg-held/10 text-held" : "border-line bg-bg text-muted hover:text-ink"}`}>
+              只看未加入
+            </button>
+            <input value={libQ} onChange={(e) => setLibQ(e.target.value)} placeholder="搜课程 / UP主 / 技能…" className="input max-w-64 flex-1" />
+            <span className="ml-auto text-xs text-muted">
+              {libLoading ? "加载中…" : `命中 ${shownLib.total} / ${libTotal} 门`} · 已加入 {addedCount} 门
+            </span>
+          </div>
+        </div>
+        {showBatch && (
+            <div className="border-b border-line/50 bg-bg/75 px-5 py-4">
               <label className="block text-[11px] text-muted">
                 每行一个课程链接；B 站链接会自动识别课程名 / 讲师 / 学时，其它链接请在链接后面写上课程名
                 <textarea
@@ -598,9 +670,9 @@ export default function GrowthPage() {
                 </div>
               )}
             </div>
-          )}
-          {showForm && (
-            <form ref={formRef} onSubmit={submitCustom} className="grid grid-cols-1 gap-3 border-t border-line/50 bg-bg px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+        )}
+        {showForm && (
+            <form ref={formRef} onSubmit={submitCustom} className="grid grid-cols-1 gap-3 border-b border-line/50 bg-bg/75 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="text-[11px] text-muted sm:col-span-2">
                 课程名 *（至少 2 个字）
                 <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -647,40 +719,7 @@ export default function GrowthPage() {
                 <span className="text-[11px] text-muted">自定义课程与精选库分开存储，不会被精选库校验覆盖。</span>
               </div>
             </form>
-          )}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <button onClick={() => setLibGroup("")}
-              className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${libGroup === "" ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
-              全部方向
-            </button>
-            {groups.map((g) => (
-              <button key={g.id} onClick={() => setLibGroup(libGroup === g.id ? "" : g.id)}
-                className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${libGroup === g.id ? "border-accent bg-accent/10 text-accent" : "border-line bg-bg text-muted hover:text-ink"}`}>
-                {g.label} <span className="font-mono opacity-60">{g.n}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <div className="seg">
-              {[{ id: "", label: "中英不限" }, { id: "zh", label: "中文" }, { id: "en", label: "英文" }].map((l) => (
-                <button key={l.id} onClick={() => setLibLang(l.id)} className={`seg-item ${libLang === l.id ? "active" : ""}`}>{l.label}</button>
-              ))}
-            </div>
-            <div className="seg">
-              {([["rec", "推荐排序"], ["short", "短课优先"]] as const).map(([v, l]) => (
-                <button key={v} onClick={() => setLibSort(v)} className={`seg-item ${libSort === v ? "active" : ""}`}>{l}</button>
-              ))}
-            </div>
-            <button onClick={() => setHideAdded((v) => !v)}
-              className={`rounded-full border px-3 py-1 text-[11px] font-medium transition ${hideAdded ? "border-held bg-held/10 text-held" : "border-line bg-bg text-muted hover:text-ink"}`}>
-              只看未加入
-            </button>
-            <input value={libQ} onChange={(e) => setLibQ(e.target.value)} placeholder="搜课程 / UP主 / 技能…" className="input max-w-64 flex-1" />
-            <span className="ml-auto text-xs text-muted">
-              {libLoading ? "加载中…" : `命中 ${shownLib.total} / ${libTotal} 门`} · 已加入 {addedCount} 门
-            </span>
-          </div>
-        </div>
+        )}
         <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
           {shownLib.items.map((r) => {
             const added = inPlan.has(r.id);

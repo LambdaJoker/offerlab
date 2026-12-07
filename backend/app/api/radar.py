@@ -50,6 +50,19 @@ async def list_jds(pid: str, db: AsyncSession = Depends(get_session)):
     return [{"id": r.id, "structured": r.structured_json, "created_at": r.created_at.isoformat()} for r in rows]
 
 
+@router.delete("/api/profiles/{pid}/jds/{jd_id}", status_code=204)
+async def delete_jd(pid: str, jd_id: str, db: AsyncSession = Depends(get_session)):
+    from sqlalchemy import delete
+
+    await get_profile_or_404(db, pid)
+    jd = await db.get(JdTarget, jd_id)
+    if jd is None or jd.profile_id != pid:
+        raise HTTPException(404, "JD not found")
+    await db.execute(delete(Application).where(Application.profile_id == pid, Application.jd_id == jd_id))
+    await db.delete(jd)
+    await db.commit()
+
+
 def _match(required: list[str], skills: list[dict], field: str) -> tuple[float, list[dict]]:
     detail = []
     total = 0.0

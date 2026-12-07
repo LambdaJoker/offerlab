@@ -413,13 +413,13 @@ export default function LandingPage() {
   }, [stepsLive, stepsPaused]);
 
   useEffect(() => {
-    if (demoRun === 0) return;
+    if (demoRun === 0 || sandboxResult) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       setDemoIndex((value) => (value + 1) % DEMOS.length);
     }, 9000);
     return () => window.clearInterval(timer);
-  }, [demoRun]);
+  }, [demoRun, sandboxResult]);
 
   useEffect(() => {
     const el = galleryRef.current;
@@ -597,7 +597,15 @@ export default function LandingPage() {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (target && (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.tagName === "BUTTON" ||
+        target.tagName === "A" ||
+        target.isContentEditable ||
+        target.closest('[role="tab"]')
+      )) return;
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
       const next = event.key === "ArrowDown"

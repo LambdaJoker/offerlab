@@ -70,23 +70,38 @@ function lcsScore(a: string, b: string): number {
   return best;
 }
 
+function normMatch(s: string): string {
+  return s.toLowerCase().replace(/\s+/g, "");
+}
+
 function focusTarget(items: Item[], focus: string): string | null {
-  const f = focus.slice(0, 200);
+  const nf = normMatch(focus.slice(0, 200));
+  if (!nf) return null;
   let best: string | null = null;
   let bestScore = 0;
   for (const it of items) {
-    const s = lcsScore(f, `${it.context} ${it.text}`.slice(0, 200));
+    const nt = normMatch(`${it.context} ${it.text}`.slice(0, 200));
+    const s = lcsScore(nf, nt);
     if (s > bestScore) { bestScore = s; best = it.id; }
   }
-  return bestScore >= 2 ? best : null;
+  const threshold = Math.min(nf.length, Math.max(8, Math.ceil(nf.length * 0.4)));
+  return bestScore >= threshold ? best : null;
 }
 
-export function briefing(session: Row, items: Item[], focus?: string): void {
-  const points = generateExamPoints(items);
+export function prepareFocusItems(items: Item[], focus?: string | null): { items: Item[]; ft: string | null; fq: string } {
+  const fq = (focus || "").trim().slice(0, 200);
+  if (!fq) return { items, ft: null, fq: "" };
+  const ft = focusTarget(items, fq);
+  if (ft) return { items, ft, fq };
+  const customId = "focus-custom";
+  return { items: [{ id: customId, kind: "bullet", context: "定向实战", text: fq }, ...items], ft: customId, fq };
+}
+
+export function briefing(session: Row, rawItems: Item[], focus?: string, jdText?: string | null): void {
+  const { items, ft, fq } = prepareFocusItems(rawItems, focus);
+  const points = generateExamPoints(items, jdText);
   const pointsMap: Record<string, any> = {};
   for (const row of points) pointsMap[row.target] = row.points;
-  const fq = (focus || "").trim();
-  const ft = fq ? focusTarget(items, fq) : null;
   if (ft && fq) pointsMap[ft] = [{ id: "focus-1", q: fq, weight: 2 }, ...pointsMap[ft]];
   for (const it of items) {
     insert("exam_points", { id: newId("ep"), resume_item_id: it.id, session_id: session.id, points_json: { target: it.id, points: pointsMap[it.id] } });
@@ -96,7 +111,7 @@ export function briefing(session: Row, items: Item[], focus?: string): void {
     items: Object.fromEntries(items.map((it) => [it.id, { defense: 100, status: "active", context: it.context, text: it.text, hit: [] }])),
     points: pointsMap,
     focus_target: ft,
-    focus: ft ? fq : null,
+    focus: fq || null,
   };
   session.status = "opening";
   commit();

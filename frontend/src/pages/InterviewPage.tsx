@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { openStream } from "../lib/stream";
 import { ask, toast } from "../store/ui";
@@ -36,7 +36,11 @@ function detectRole(r: ResumeLite | null): { tag: string; evidence: string[] } {
 
 export default function InterviewPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const jdParam = params.get("jd_id") || "";
   const [stage, setStage] = useState<"config" | "play" | "report">("config");
+  const [jdId, setJdId] = useState(jdParam);
+  const [jds, setJds] = useState<{ id: string; structured: { company: string; title: string } }[]>([]);
   const [resume, setResume] = useState<ResumeLite | null>(null);
   const [bank, setBank] = useState<{ total: number; by_stage: Record<string, number>; tags: string[] } | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -95,13 +99,19 @@ export default function InterviewPage() {
     setStreaming(false);
     setWaitingAi(false);
     api.get<ResumeLite>(`/profiles/${id}/resume`).then(setResume).catch(() => setResume(null));
+    api.get<{ id: string; structured: { company: string; title: string } }[]>(`/profiles/${id}/jds`)
+      .then(setJds).catch(() => setJds([]));
     loadSessions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+  useEffect(() => { setJdId(jdParam); }, [id, jdParam]);
 
   const openReport = async (sid: string) => {
     try {
       const rep = await api.get<Report>(`/interview/sessions/${sid}/report`);
+      const next: Record<string, number> = {};
+      rep.stages.forEach((s) => { if (s.score != null) next[s.id] = s.score; });
+      setScores(next);
       setReport(rep);
       setExpanded({});
       setStage("report");
@@ -110,10 +120,49 @@ export default function InterviewPage() {
     }
   };
 
+  const removeSession = async (sid: string) => {
+    const ok = await ask({
+      title: "删除这场模拟面试？",
+      body: "对应的面试记录与弱项补课缺口将一并移除，不可撤销。",
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.del(`/interview/sessions/${sid}`);
+      setSessions((list) => list.filter((x) => x.id !== sid));
+      toast("已删除面试记录", { tone: "warn" });
+    } catch (err) {
+      toast(`删除失败：${(err as Error).message}`, { tone: "warn" });
+    }
+  };
+
+  const copyReport = async () => {
+    if (!report) return;
+    const lines = [
+      `# OfferLab 模拟面试报告 · ${roleLabel}`,
+      `- 综合评分：${report.overall}`,
+      ...(report.expression_issues.length ? [`- 表达问题：${report.expression_issues.join("、")}`] : []),
+      "",
+      ...report.stages.map((s) => {
+        const rounds = (s.rounds || []).map((r, ri) => `  - 第${ri + 1}轮（${r.score}分）：${r.q}\n    答：${r.a}`).join("\n");
+        return [`### ${s.label} · ${s.score ?? "—"} 分`, s.comment, s.issues.length ? `短板：${s.issues.join("、")}` : "", rounds].filter(Boolean).join("\n");
+      }),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      toast("已复制完整面试报告到剪贴板", { tone: "ok" });
+    } catch {
+      toast("浏览器拦截了剪贴板写入，请允许权限后重试", { tone: "warn" });
+    }
+  };
+
   const start = async () => {
     setBusy(true);
     try {
-      const r = await api.post<{ session_id: string }>("/interview/sessions", { profile_id: id, role_tag: derived.tag });
+      const r = await api.post<{ session_id: string }>("/interview/sessions", {
+        profile_id: id, role_tag: derived.tag, ...(jdId ? { jd_id: jdId } : {}),
+      });
       sidRef.current = r.session_id;
       setMessages([]); setScores({}); setOs(""); setCur("intro"); setRound(1); setRoundScore(null);
       setStreaming(false); setWaitingAi(true); endedRef.current = false;
@@ -209,7 +258,7 @@ export default function InterviewPage() {
   };
 
   return (
-    <div className="card flex h-[calc(100dvh-7.5rem)] flex-col overflow-hidden lg:h-[calc(100dvh-5.5rem)]">
+    <div className={`card flex flex-col overflow-hidden ${stage === "config" ? "min-h-[calc(100dvh-9rem)] sm:min-h-[calc(100dvh-9.5rem)] lg:h-[calc(100dvh-6.8rem)]" : "h-[calc(100dvh-9rem)] sm:h-[calc(100dvh-9.5rem)] lg:h-[calc(100dvh-6.8rem)]"}`}>
       <div className="flex items-center gap-1.5 border-b border-line/50 bg-white/45 px-4 py-3 sm:px-5">
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
           {STAGES.map((s, i) => {
@@ -225,11 +274,12 @@ export default function InterviewPage() {
             );
           })}
         </div>
-        {stage === "play" ? (
-          <button onClick={abandon} className="ml-2 shrink-0 rounded-full px-2.5 py-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal">放弃本局</button>
-        ) : (
-          <h1 className="ml-2 shrink-0 text-[12px] font-semibold text-muted">模拟面试</h1>
-        )}
+        <div className="ml-2 flex shrink-0 items-center gap-2">
+          <h1 className="text-[12px] font-semibold text-muted">模拟面试</h1>
+          {stage === "play" && (
+            <button onClick={abandon} className="rounded-full px-2.5 py-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal">放弃本局</button>
+          )}
+        </div>
       </div>
 
       {stage === "config" && (
@@ -261,6 +311,19 @@ export default function InterviewPage() {
                   <p className="mt-2 text-xs text-muted">简历技能较少，默认按 AI 应用方向抽题。先在简历工坊补充技能与项目栈。</p>
                 )}
                 <p className="mt-3 border-t border-line/50 pt-2 text-[11px] text-muted">识别依据：求职方向 + 技能清单 + 项目技术栈。无需手动选择岗位。</p>
+                {jds.length > 0 && (
+                  <label className="mt-3 block border-t border-line/50 pt-2.5">
+                    <span className="label">目标 JD 加权（可选 · 优先抽中岗位技能考点）</span>
+                    <select value={jdId} onChange={(e) => setJdId(e.target.value)} className="input mt-1 text-xs">
+                      <option value="">通用方向题库（不限 JD）</option>
+                      {jds.map((j) => (
+                        <option key={j.id} value={j.id}>
+                          {j.structured.company ? `${j.structured.company} · ` : ""}{j.structured.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </div>
 
               <div className="subcard p-4">
@@ -296,9 +359,13 @@ export default function InterviewPage() {
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${s.status === "reported" ? "bg-held/10 text-held" : "bg-bg text-muted"}`}>
                           {s.status === "reported" ? "已结案" : "未完成"}
                         </span>
-                        {s.status === "reported" && (
-                          <button onClick={() => openReport(s.id)} className="ml-auto text-[11px] font-medium text-accent hover:underline">查看报告</button>
-                        )}
+                        <span className="ml-auto flex items-center gap-2">
+                          {s.status === "reported" && (
+                            <button onClick={() => openReport(s.id)} className="text-[11px] font-medium text-accent hover:underline">查看报告</button>
+                          )}
+                          <button type="button" onClick={() => removeSession(s.id)} aria-label="删除该场面试记录"
+                            className="rounded px-1 text-[11px] text-muted transition hover:bg-seal/10 hover:text-seal">✕</button>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -312,9 +379,12 @@ export default function InterviewPage() {
       {stage === "report" && report && (
         <div className="flex-1 overflow-auto p-6">
           <div className="mx-auto max-w-2xl">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-semibold tracking-tight">模拟面试报告</h2>
-              <span className="text-3xl font-semibold text-accent">{report.overall}</span>
+              <div className="flex items-center gap-2.5">
+                <button type="button" onClick={copyReport} className="btn-ghost px-2.5 py-1 text-[11px]">复制报告</button>
+                <span className="text-3xl font-semibold text-accent">{report.overall}</span>
+              </div>
             </div>
             {report.expression_issues.length > 0 && (
               <p className="mt-2 text-xs text-seal">表达问题：{report.expression_issues.join("、")}</p>
@@ -346,6 +416,22 @@ export default function InterviewPage() {
                               <p className="mt-1 whitespace-pre-wrap text-xs text-muted">{r.a}</p>
                               {r.comment && <p className="mt-1 text-[11px] text-muted">{r.comment}</p>}
                               {r.issues.length > 0 && <p className="mt-0.5 text-[11px] text-seal">{r.issues.join("、")}</p>}
+                              {r.score < 60 && (
+                                <div className="mt-2 flex flex-wrap gap-2 border-t border-line/40 pt-1.5 text-[11px]">
+                                  <Link
+                                    to={`/p/${id}/debrief?q=${encodeURIComponent(r.q)}&a=${encodeURIComponent(r.a || "")}`}
+                                    className="font-medium text-accent hover:underline"
+                                  >
+                                    记入面试复盘 ›
+                                  </Link>
+                                  <Link
+                                    to={`/p/${id}/grill?focus=${encodeURIComponent(r.q)}`}
+                                    className="font-medium text-seal hover:underline"
+                                  >
+                                    拷打室单练这题 ›
+                                  </Link>
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -390,6 +476,19 @@ export default function InterviewPage() {
             <div ref={bottomRef} />
           </div>
           <div className="border-t border-line/50 bg-white/45 p-2.5 sm:p-3">
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 px-1 text-[10.5px] text-muted">
+              <span>答题框架：</span>
+              {["背景与目标（S/T）", "关键决策与量化结果（A/R）", "压测与失败兜底"].map((tip) => (
+                <button
+                  key={tip}
+                  type="button"
+                  onClick={() => setAnswer((prev) => (prev ? `${prev}\n${tip}：` : `${tip}：`))}
+                  className="rounded-full border border-line/70 bg-white/75 px-2 py-0.5 text-ink/80 transition hover:border-accent/50 hover:text-accent"
+                >
+                  ＋ {tip}
+                </button>
+              ))}
+            </div>
             <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-line/60 bg-white/85 p-2 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15 sm:flex-nowrap">
               <textarea rows={2} value={answer} onChange={(e) => setAnswer(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import EmptyState from "../components/EmptyState";
 import ResourceLink from "../components/ResourceLink";
 import { api } from "../lib/api";
@@ -48,8 +48,10 @@ function ProjectCard({ p, pid }: { p: Proj; pid?: string }) {
 
 export default function PortfolioPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const jdParam = params.get("jd_id") || "";
   const [jds, setJds] = useState<Jd[]>([]);
-  const [jd, setJd] = useState("");
+  const [jd, setJd] = useState(jdParam);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [adviceLoading, setAdviceLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
@@ -58,10 +60,10 @@ export default function PortfolioPage() {
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    setJd("");
+    setJd(jdParam);
     setAdvice(null);
     api.get<Jd[]>(`/profiles/${id}/jds`).then(setJds).catch(() => setJds([]));
-  }, [id]);
+  }, [id, jdParam]);
   useEffect(() => {
     setAdviceLoading(true);
     const query = jd ? `&jd_id=${jd}` : "";

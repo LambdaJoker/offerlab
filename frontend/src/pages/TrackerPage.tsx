@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import FunnelCard from "../components/tracker/FunnelCard";
 import TrackDrawer from "../components/tracker/TrackDrawer";
 import { buildBriefHtml } from "../lib/brief";
@@ -14,6 +14,7 @@ import { toast } from "../store/ui";
 
 export default function TrackerPage() {
   const { id } = useParams();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,15 +36,25 @@ export default function TrackerPage() {
   }, [viewKey]);
   const persistViews = (v: View[]) => { setViews(v); localStorage.setItem(viewKey, JSON.stringify(v)); };
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       setRows(await api.get<Track[]>(`/profiles/${id}/tracks?sort=${sort}&order=${order}`));
     } catch (e) {
       toast(`台账读取失败：${(e as Error).message}`, { tone: "warn" });
     } finally { setLoading(false); }
-  };
-  useEffect(() => { load(); setSel(new Set()); }, [id, sort, order]);
+  }, [id, sort, order]);
+  useEffect(() => { load(); setSel(new Set()); }, [load]);
+  useEffect(() => {
+    if (params.get("new") !== "1") return;
+    setDraft({
+      ...emptyTrack(),
+      company: params.get("company") || "",
+      role: params.get("role") || "",
+    });
+    setFocusRound(-1);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   const showToast = (msg: string, undo?: () => void) =>
     toast(msg, { tone: undo ? "warn" : /失败|不能为空/.test(msg) ? "warn" : "ok", undo });
@@ -306,7 +317,64 @@ export default function TrackerPage() {
         </div>
       )}
 
-      <div className="card overflow-hidden">
+      {/* 移动端卡片视图（免横向拖表） */}
+      <div className="space-y-2.5 md:hidden">
+        {loading && <div className="card px-4 py-10 text-center text-sm text-muted">调卷中…</div>}
+        {!loading && filtered.length === 0 && (
+          <div className="card px-4 py-10 text-center text-sm text-muted">
+            {rows.length === 0 ? "还没有面试记录。点「+ 新增记录」记下第一家。" : "没有匹配的记录，换个筛选或搜索词。"}
+          </div>
+        )}
+        {filtered.map((t) => (
+          <div
+            key={t.id}
+            tabIndex={0}
+            onClick={() => { setDraft({ ...t, applied_at: d10(t.applied_at) }); setFocusRound(-1); }}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+                e.preventDefault();
+                setDraft({ ...t, applied_at: d10(t.applied_at) });
+                setFocusRound(-1);
+              }
+            }}
+            className="card space-y-2 p-3.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <div className="flex items-start gap-2">
+              <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
+                <input type="checkbox" checked={sel.has(t.id)} onChange={() => toggleSel(t.id)} className="h-3.5 w-3.5 accent-accent" aria-label={`选择 ${t.company}`} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold">{t.company}</div>
+                <div className="truncate text-[11px] text-muted">{t.role || "—"} · {t.channel || "未填渠道"} · {d10(t.applied_at)}</div>
+              </div>
+              <span className={`seal-stamp shrink-0 whitespace-nowrap ${resmeta(t.result).cls}`}>{resmeta(t.result).label}</span>
+            </div>
+            {t.rounds.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pl-5" onClick={(e) => e.stopPropagation()}>
+                {t.rounds.map((r, idx) => (
+                  <button
+                    key={`${r.name}-${idx}`}
+                    type="button"
+                    onClick={() => { setDraft({ ...t, applied_at: d10(t.applied_at) }); setFocusRound(idx); }}
+                    className={`inline-flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 font-mono text-[10.5px] ${rmeta(r.status).cls}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${rmeta(r.status).dot}`} />
+                    {r.name} {md(r.date) || "未定"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {t.note && <p className="line-clamp-2 pl-5 text-[11px] text-muted">{t.note}</p>}
+            <div className="flex items-center justify-between border-t border-line/40 pt-2 pl-5" onClick={(e) => e.stopPropagation()}>
+              <button type="button" onClick={() => { setDraft({ ...t, applied_at: d10(t.applied_at) }); setFocusRound(-1); }} className="text-[11px] font-medium text-accent">编辑与复盘 ›</button>
+              <button type="button" onClick={() => removeTracks([t.id])} className="rounded-full px-2 py-0.5 text-[11px] text-seal hover:bg-seal/10">删除</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 桌面端对比表格 */}
+      <div className="card hidden overflow-hidden md:block">
         <div className="border-b border-line/40 px-3 py-1.5 text-[11px] text-muted xl:hidden">← 左右滑动表格，查看全部轮次与备注 →</div>
         <div className="max-h-[62vh] overflow-auto">
           <table className="w-full min-w-[880px] border-collapse text-left text-xs">

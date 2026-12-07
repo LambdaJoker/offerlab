@@ -384,15 +384,62 @@ async def export_backup(session: AsyncSession = Depends(get_session)):
     }
 
 
+def _from_webdemo_data(data: dict) -> tuple[list[dict], list[dict]]:
+    """将在浏览器导出的扁平表结构转换为按档案分包的 bundles + custom_resources。"""
+    profiles = data.get("profiles") or []
+    resumes = data.get("resumes") or []
+    jds = data.get("jd_targets") or []
+    turns_by_sid: dict[str, list[dict]] = {}
+    for t in data.get("grill_turns") or []:
+        turns_by_sid.setdefault(t.get("session_id") or "", []).append(t)
+    points_by_sid: dict[str, list[dict]] = {}
+    for p in data.get("exam_points") or []:
+        points_by_sid.setdefault(p.get("session_id") or "", []).append(p)
+    sessions_by_pid: dict[str, list[dict]] = {}
+    for gs in data.get("grill_sessions") or []:
+        sid = gs.get("id") or ""
+        sessions_by_pid.setdefault(gs.get("profile_id") or "", []).append({
+            **gs, "turns": turns_by_sid.get(sid, []), "points": points_by_sid.get(sid, []),
+        })
+
+    def by_pid(name: str) -> dict[str, list[dict]]:
+        m: dict[str, list[dict]] = {}
+        for r in data.get(name) or []:
+            m.setdefault(r.get("profile_id") or "", []).append(r)
+        return m
+
+    r_pid, jd_pid = by_pid("resumes"), by_pid("jd_targets")
+    iv_pid, sg_pid = by_pid("interview_sessions"), by_pid("skill_graph")
+    g_pid, ap_pid = by_pid("gap_items"), by_pid("applications")
+    db_pid, tr_pid = by_pid("debrief_items"), by_pid("interview_tracks")
+    bundles = []
+    for p in profiles:
+        pid = p.get("id") or ""
+        bundles.append({
+            "profile": p, "resumes": r_pid.get(pid, []), "jd_targets": jd_pid.get(pid, []),
+            "grill_sessions": sessions_by_pid.get(pid, []), "interview_sessions": iv_pid.get(pid, []),
+            "skill_graph": sg_pid.get(pid, []), "gap_items": g_pid.get(pid, []),
+            "applications": ap_pid.get(pid, []), "debrief_items": db_pid.get(pid, []),
+            "interview_tracks": tr_pid.get(pid, []),
+        })
+    return bundles, data.get("custom_resources") or []
+
+
 @router.post("/import")
 async def import_backup(payload: dict, session: AsyncSession = Depends(get_session)):
-    if payload.get("format") != FORMAT:
+    if payload.get("format") == FORMAT:
+        bundles = payload.get("profiles") or []
+        custom_rows = payload.get("custom_resources") or []
+    elif payload.get("app") == "offerlab" and isinstance(payload.get("data"), dict):
+        bundles, custom_rows = _from_webdemo_data(payload["data"])
+    elif isinstance(payload.get("profiles"), list) and payload["profiles"] and isinstance(payload["profiles"][0], dict) and "name" in payload["profiles"][0]:
+        bundles, custom_rows = _from_webdemo_data(payload)
+    else:
         raise HTTPException(422, "不是 OfferLab 备份文件")
-    bundles = payload.get("profiles") or []
     if not isinstance(bundles, list) or not bundles:
         raise HTTPException(422, "备份里没有档案数据")
 
-    custom_map = await _restore_custom(session, payload.get("custom_resources") or [])
+    custom_map = await _restore_custom(session, custom_rows)
     created: list[str] = []
     for bundle in bundles:
         profile = await _import_profile(session, bundle, custom_map)

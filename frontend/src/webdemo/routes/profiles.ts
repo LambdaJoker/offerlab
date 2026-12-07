@@ -1,4 +1,5 @@
 import { generateExamPoints } from "../exam";
+import { prepareFocusItems } from "../grill";
 import { gapContext, resourceDto, searchResources, sortByRank, tagsForGap } from "../gaps";
 import { emptyResume, hydrateResumeSkills, interrogatableItems, latestResume, normalizeResume, saveResumeVersion, validateResume } from "../resume";
 import { all, commit, get, insert, newId, nowIso, remove, type Row } from "../store";
@@ -6,9 +7,45 @@ import { err, isErr, ok, profileOr404, type Handler, type Res } from "./shared";
 
 const LEVEL_DOWN: Record<string, string> = { 精通: "熟悉", 熟悉: "了解", 了解: "薄弱", 薄弱: "薄弱" };
 const WORD_DOWN: Record<string, string> = {
+  参与实现: "参与实现", 参与设计: "参与设计",
+  主导实现: "参与实现", 负责实现: "参与实现",
+  主导设计: "参与设计", 负责设计: "参与设计",
   精通: "熟悉", 熟悉: "了解", 主导: "参与", 负责: "参与",
-  独立: "协作", 实现: "参与实现", 设计: "参与设计", 提升: "改善",
+  独立: "协助", 实现: "参与实现", 设计: "参与设计", 提升: "改善",
 };
+const WORD_RE = new RegExp(Object.keys(WORD_DOWN).sort((a, b) => b.length - a.length).join("|"), "g");
+
+function downgradeText(text: string): string {
+  return text.replace(WORD_RE, (m) => WORD_DOWN[m] || m);
+}
+
+function applyTarget(data: Row, sid: string, action: string): { ok: boolean; newText: string } {
+  for (const s of data.skills || []) {
+    if (s.id === sid) {
+      if (action === "delete") {
+        data.skills = data.skills.filter((x: Row) => x.id !== sid);
+        return { ok: true, newText: "" };
+      }
+      s.claimedLevel = LEVEL_DOWN[s.claimedLevel || "熟悉"] || "了解";
+      return { ok: true, newText: `${s.name} · ${s.claimedLevel}` };
+    }
+  }
+  for (const section of ["experience", "projects"]) {
+    for (const entry of data[section] || []) {
+      for (const b of entry.bullets || []) {
+        if (b.id === sid) {
+          if (action === "delete") {
+            entry.bullets = entry.bullets.filter((x: Row) => x.id !== sid);
+            return { ok: true, newText: "" };
+          }
+          b.text = downgradeText(b.text);
+          return { ok: true, newText: b.text };
+        }
+      }
+    }
+  }
+  return { ok: false, newText: "" };
+}
 
 function defenseOf(data: Row): Row {
   const out: Row = { bullets: 0, interrogated: 0, held: 0, broken: 0 };
@@ -249,13 +286,27 @@ export const profileRoutes: [string, string, Handler][] = [
     const row = saveResumeVersion(p.pid, target.json);
     return ok({ version: row.version, resume: row.json });
   }],
-  ["POST", "/api/profiles/:pid/exam-points/preview", ({ p }) => {
+  ["POST", "/api/profiles/:pid/exam-points/preview", ({ p, body }) => {
     const r = profileOr404(p.pid);
     if (isErr(r)) return r;
     const row = latestResume(p.pid);
     if (!row) return err(404, "该档案还没有简历");
-    const items = interrogatableItems(row.json);
-    const points = generateExamPoints(items);
+    const rawItems = interrogatableItems(row.json);
+    const { items, ft, fq } = prepareFocusItems(rawItems, typeof body?.focus === "string" ? body.focus : undefined);
+    let jdText: string | null = null;
+    if (body?.jd_id) {
+      const jd = get("jd_targets", body.jd_id);
+      if (jd && jd.profile_id === p.pid) jdText = jd.raw_text;
+    }
+    const points = generateExamPoints(items, jdText);
+    if (ft && fq) {
+      for (const rowPt of points) {
+        if (rowPt.target === ft) {
+          rowPt.points = [{ id: "focus-1", q: fq, weight: 2 }, ...rowPt.points];
+          break;
+        }
+      }
+    }
     const meta = new Map(items.map((it) => [it.id, it]));
     return ok({ items: points.map((pt) => ({ ...pt, text: meta.get(pt.target)!.text, context: meta.get(pt.target)!.context, kind: meta.get(pt.target)!.kind })) });
   }],
@@ -298,7 +349,9 @@ export const profileRoutes: [string, string, Handler][] = [
     const g = get("gap_items", p.gid);
     if (!g || g.profile_id !== p.pid) return err(404, "gap not found");
     if (!["open", "done"].includes(body.status)) return err(422, "status must be open|done");
-    g.status = body.status;
+    for (const sib of all("gap_items")) {
+      if (sib.profile_id === p.pid && sib.skill_id === g.skill_id) sib.status = body.status;
+    }
     commit();
     return ok({ id: g.id, status: g.status });
   }],
@@ -309,6 +362,30 @@ export const profileRoutes: [string, string, Handler][] = [
     if (!g || g.profile_id !== p.pid) return err(404, "gap not found");
     remove("gap_items", (x) => x.id === p.gid);
     return ok(undefined, 204);
+  }],
+  ["POST", "/api/profiles/:pid/suggestions/apply-batch", ({ p, body }) => {
+    const r = profileOr404(p.pid);
+    if (isErr(r)) return r;
+    const src = get("grill_sessions", body.session_id);
+    if (!src || src.profile_id !== p.pid || !src.report_json) return err(404, "session/report not found");
+    if (!["downgrade", "delete"].includes(body.action)) return err(422, "action must be downgrade|delete");
+    const validTargets = new Set<string>((src.report_json.items || []).map((i: Row) => i.target));
+    const row = latestResume(p.pid);
+    if (!row) return err(404, "resume not found");
+    const data = row.json;
+    const appliedTargets: string[] = [];
+    const updatedTexts: Record<string, string> = {};
+    for (const sid of body.targets || []) {
+      if (!validTargets.has(sid)) continue;
+      const res = applyTarget(data, sid, body.action);
+      if (res.ok) {
+        appliedTargets.push(sid);
+        if (res.newText) updatedTexts[sid] = res.newText;
+      }
+    }
+    if (!appliedTargets.length) return err(404, "no matching targets found in resume");
+    const saved = saveResumeVersion(p.pid, data);
+    return ok({ applied: body.action, targets: appliedTargets, updated_texts: updatedTexts, version: saved.version, resume: data });
   }],
   ["POST", "/api/profiles/:pid/suggestions/:sid/apply", ({ p, body }) => {
     const r = profileOr404(p.pid);
@@ -321,34 +398,10 @@ export const profileRoutes: [string, string, Handler][] = [
     const row = latestResume(p.pid);
     if (!row) return err(404, "resume not found");
     const data = row.json;
-    let changed = false;
-    for (const s of data.skills || []) {
-      if (s.id === p.sid) {
-        if (body.action === "delete") data.skills = data.skills.filter((x: Row) => x.id !== p.sid);
-        else s.claimedLevel = LEVEL_DOWN[s.claimedLevel || "熟悉"] || "了解";
-        changed = true;
-      }
-    }
-    if (!changed) {
-      for (const section of ["experience", "projects"]) {
-        for (const entry of data[section] || []) {
-          for (const b of entry.bullets || []) {
-            if (b.id === p.sid) {
-              if (body.action === "delete") entry.bullets = entry.bullets.filter((x: Row) => x.id !== p.sid);
-              else {
-                let t = b.text;
-                for (const [k, v] of Object.entries(WORD_DOWN)) t = t.split(k).join(v);
-                b.text = t;
-              }
-              changed = true;
-            }
-          }
-        }
-      }
-    }
+    const { ok: changed, newText } = applyTarget(data, p.sid, body.action);
     if (!changed) return err(404, "target not found in resume");
     const saved = saveResumeVersion(p.pid, data);
-    return ok({ applied: body.action, target: p.sid, version: saved.version, resume: data });
+    return ok({ applied: body.action, target: p.sid, updated_text: newText, version: saved.version, resume: data });
   }],
 
   ["POST", "/api/profiles/:pid/generate", ({ p, body }) => {

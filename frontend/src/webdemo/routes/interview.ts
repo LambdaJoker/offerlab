@@ -1,5 +1,5 @@
 import * as interview from "../interview";
-import { all, get, insert, newId, nowIso } from "../store";
+import { all, get, insert, newId, nowIso, remove } from "../store";
 import { err, isErr, ok, profileOr404, type Handler } from "./shared";
 
 export const interviewRoutes: [string, string, Handler][] = [
@@ -32,7 +32,7 @@ export const interviewRoutes: [string, string, Handler][] = [
     let jdTags: string[] = [];
     if (body.jd_id) {
       const jd = get("jd_targets", body.jd_id);
-      if (jd && jd.structured_json) jdTags = jd.structured_json.required_skills || [];
+      if (jd && jd.profile_id === body.profile_id && jd.structured_json) jdTags = jd.structured_json.required_skills || [];
     }
     const session = insert("interview_sessions", {
       id: newId("is"), profile_id: body.profile_id, jd_id: body.jd_id ?? null, status: "opening",
@@ -64,5 +64,12 @@ export const interviewRoutes: [string, string, Handler][] = [
     const s = get("interview_sessions", p.sid);
     if (!s) return err(404, "会话不存在");
     return s.report_json ? ok(s.report_json) : err(400, "报告尚未生成");
+  }],
+  ["DELETE", "/api/interview/sessions/:sid", ({ p }) => {
+    const s = get("interview_sessions", p.sid);
+    if (!s) return err(404, "会话不存在");
+    remove("gap_items", (g) => g.source_session_id === p.sid);
+    remove("interview_sessions", (x) => x.id === p.sid);
+    return { status: 204 };
   }],
 ];

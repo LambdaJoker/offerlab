@@ -106,6 +106,15 @@ export const radarRoutes: [string, string, Handler][] = [
     if (isErr(r)) return r;
     return ok(all("jd_targets").filter((j) => j.profile_id === p.pid).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((j) => ({ id: j.id, structured: j.structured_json, created_at: j.created_at })));
   }],
+  ["DELETE", "/api/profiles/:pid/jds/:jdId", ({ p }) => {
+    const r = profileOr404(p.pid);
+    if (isErr(r)) return r;
+    const jd = get("jd_targets", p.jdId);
+    if (!jd || jd.profile_id !== p.pid) return err(404, "JD not found");
+    remove("applications", (a) => a.profile_id === p.pid && a.jd_id === p.jdId);
+    remove("jd_targets", (x) => x.id === p.jdId);
+    return ok(undefined, 204);
+  }],
   ["GET", "/api/profiles/:pid/match/:jdId", ({ p }) => {
     const r = profileOr404(p.pid);
     if (isErr(r)) return r;
@@ -272,6 +281,13 @@ export const radarRoutes: [string, string, Handler][] = [
 
   ["DELETE", "/api/custom-resources/:rid", ({ p }) => {
     if (!get("custom_resources", p.rid)) return err(404, "自定义课程不存在");
+    for (const table of ["gap_items", "debrief_items"]) {
+      for (const item of all(table)) {
+        if (Array.isArray(item.resource_ids) && item.resource_ids.includes(p.rid)) {
+          item.resource_ids = item.resource_ids.filter((x: string) => x !== p.rid);
+        }
+      }
+    }
     remove("custom_resources", (r) => r.id === p.rid);
     return { status: 204 };
   }],

@@ -3,6 +3,56 @@ import { ask, toast } from "../../store/ui";
 
 const DATA_KEY = "offerlab-webdemo-v3";
 
+const DEMO_TABLES = [
+  "profiles", "resumes", "jd_targets", "grill_sessions", "grill_turns", "exam_points",
+  "interview_sessions", "skill_graph", "gap_items", "applications", "debrief_items",
+  "interview_tracks", "custom_resources",
+];
+
+interface LocalBundle {
+  profile?: { id?: string };
+  resumes?: Record<string, unknown>[];
+  jd_targets?: Record<string, unknown>[];
+  grill_sessions?: (Record<string, unknown> & {
+    id?: string;
+    turns?: Record<string, unknown>[];
+    points?: Record<string, unknown>[];
+  })[];
+  interview_sessions?: Record<string, unknown>[];
+  skill_graph?: Record<string, unknown>[];
+  gap_items?: Record<string, unknown>[];
+  applications?: Record<string, unknown>[];
+  debrief_items?: Record<string, unknown>[];
+  interview_tracks?: Record<string, unknown>[];
+}
+
+function convertLocalBackup(parsed: Record<string, unknown>): Record<string, unknown[]> | null {
+  const bundles = parsed.profiles;
+  if (!Array.isArray(bundles) || bundles.length === 0) return null;
+  const out: Record<string, unknown[]> = Object.fromEntries(DEMO_TABLES.map((t) => [t, []]));
+  if (Array.isArray(parsed.custom_resources)) out.custom_resources = parsed.custom_resources;
+  for (const b of bundles as LocalBundle[]) {
+    if (!b || typeof b !== "object" || !b.profile) continue;
+    const pid = b.profile.id || "";
+    out.profiles.push(b.profile);
+    for (const r of b.resumes || []) out.resumes.push({ profile_id: pid, ...r });
+    for (const j of b.jd_targets || []) out.jd_targets.push({ profile_id: pid, ...j });
+    for (const gs of b.grill_sessions || []) {
+      const { turns = [], points = [], ...sessionRow } = gs;
+      out.grill_sessions.push({ profile_id: pid, ...sessionRow });
+      for (const t of turns) out.grill_turns.push({ session_id: gs.id, ...t });
+      for (const p of points) out.exam_points.push({ session_id: gs.id, ...p });
+    }
+    for (const iv of b.interview_sessions || []) out.interview_sessions.push({ profile_id: pid, ...iv });
+    for (const sg of b.skill_graph || []) out.skill_graph.push({ profile_id: pid, ...sg });
+    for (const g of b.gap_items || []) out.gap_items.push({ profile_id: pid, ...g });
+    for (const a of b.applications || []) out.applications.push({ profile_id: pid, ...a });
+    for (const d of b.debrief_items || []) out.debrief_items.push({ profile_id: pid, ...d });
+    for (const trk of b.interview_tracks || []) out.interview_tracks.push({ profile_id: pid, ...trk });
+  }
+  return out.profiles.length ? out : null;
+}
+
 export default function BackupCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [stat, setStat] = useState("");
@@ -48,21 +98,24 @@ export default function BackupCard() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    let parsed: { app?: string; data?: unknown; exported_at?: string } | null = null;
+    let parsed: Record<string, unknown> | null = null;
     try {
       parsed = JSON.parse(await f.text());
     } catch {
       toast("文件不是有效的 JSON", { tone: "warn" });
       return;
     }
-    // 备份文件外面可能包一层 { app, data, exported_at }，也可能就是裸数据
-    const data: unknown = parsed?.app === "offerlab" && parsed?.data ? parsed.data : parsed;
+    // 兼容 webdemo-backup、裸表结构、以及本地完整版 offerlab-backup
+    let data: unknown = parsed?.app === "offerlab" && parsed?.data ? parsed.data : parsed;
+    if (parsed?.format === "offerlab-backup") {
+      data = convertLocalBackup(parsed);
+    }
     const profiles = (data as { profiles?: unknown } | null)?.profiles;
     if (!data || typeof data !== "object" || !Array.isArray(profiles) || profiles.length === 0) {
       toast("不是有效的 OfferLab 备份（缺少档案数据）", { tone: "warn" });
       return;
     }
-    const when = parsed?.exported_at ? new Date(parsed.exported_at).toLocaleString("zh-CN") : "未知时间";
+    const when = typeof parsed?.exported_at === "string" ? new Date(parsed.exported_at).toLocaleString("zh-CN") : "未知时间";
     const ok = await ask({
       title: "用这份备份覆盖当前数据？",
       body: `备份导出时间：${when}。导入后将覆盖此浏览器现有的档案、简历、台账与复盘，并刷新页面。建议先导出一份当前数据。`,
