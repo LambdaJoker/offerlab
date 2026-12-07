@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.profiles import new_id
+from app.automation.course_fetcher import inspect_bili_collection
 from app.db import get_session
 from app.grill.gaps import resource_dto
 from app.models import CustomResource, DebriefItem, GapItem, Resource
@@ -387,3 +388,14 @@ async def delete_custom_resource(rid: str, session: AsyncSession = Depends(get_s
                 item.resource_ids = [x for x in item.resource_ids if x != rid]
     await session.delete(row)
     await session.commit()
+
+
+class CollectionBody(BaseModel):
+    url: str = Field(min_length=8, max_length=500)
+
+
+@router.post("/inspect-collection")
+async def inspect_collection(body: CollectionBody, session: AsyncSession = Depends(get_session)):
+    """解析 B 站公开收藏夹或合集链接，返回全部已验真视频供一键批量导入。"""
+    existing = set((await _duplicate_index(session)).keys())
+    return await inspect_bili_collection(body.url, existing)

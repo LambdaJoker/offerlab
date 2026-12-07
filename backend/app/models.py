@@ -98,6 +98,7 @@ class Resource(Base):
     lang: Mapped[str] = mapped_column(String(8), default="zh", server_default="zh")
     author: Mapped[str] = mapped_column(String(80), default="", server_default="")
     episodes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    origin: Mapped[str] = mapped_column(String(20), default="curated", server_default="curated")
 
 
 class CustomResource(Base):
@@ -225,4 +226,14 @@ class InterviewTrack(Base):
     result: Mapped[str] = mapped_column(String(20), default="ongoing")
     note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class AppConfig(Base):
+    """本地应用自动化配置（如邮箱 IMAP 同步、JD 定时巡检开关）：仅留本机，不随备份导出。"""
+
+    __tablename__ = "app_configs"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value_json: Mapped[dict] = mapped_column(JSON, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

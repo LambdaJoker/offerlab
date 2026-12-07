@@ -76,7 +76,7 @@ async def seed_resources() -> None:
         changed = False
         keep = {r["id"] for r in rows}
         for rid, old in existing.items():
-            if rid not in keep:
+            if rid not in keep and getattr(old, "origin", "curated") == "curated":
                 await session.delete(old)
                 changed = True
         for r in rows:

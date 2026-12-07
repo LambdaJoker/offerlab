@@ -26,6 +26,7 @@ const PAGE_LOADERS = {
   portfolio: () => import("./pages/PortfolioPage"),
   debrief: () => import("./pages/DebriefPage"),
   generate: () => import("./pages/GeneratePage"),
+  ingest: () => import("./pages/IngestPage"),
   guide: () => import("./pages/GuidePage"),
   settings: () => import("./pages/SettingsPage"),
   about: () => import("./pages/AboutPage"),
@@ -46,6 +47,7 @@ const GrowthPage = lazy(PAGE_LOADERS.growth);
 const PortfolioPage = lazy(PAGE_LOADERS.portfolio);
 const DebriefPage = lazy(PAGE_LOADERS.debrief);
 const GeneratePage = lazy(PAGE_LOADERS.generate);
+const IngestPage = lazy(PAGE_LOADERS.ingest);
 const GuidePage = lazy(PAGE_LOADERS.guide);
 const SettingsPage = lazy(PAGE_LOADERS.settings);
 const AboutPage = lazy(PAGE_LOADERS.about);
@@ -407,6 +409,7 @@ function ProfileLayout() {
         <Route path="portfolio" element={<PortfolioPage />} />
         <Route path="debrief" element={<DebriefPage />} />
         <Route path="generate" element={<GeneratePage />} />
+        <Route path="ingest" element={<IngestPage />} />
         <Route path="*" element={<Navigate to="resume" replace />} />
       </Routes>
     </div>

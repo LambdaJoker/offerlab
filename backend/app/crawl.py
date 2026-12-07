@@ -20,6 +20,7 @@ SOURCES = {
     "alibaba": {"label": "阿里招聘", "home": "https://talent.alibaba.com", "region": "cn"},
     "netease": {"label": "网易招聘", "home": "https://hr.163.com", "region": "cn"},
     "shixiseng": {"label": "实习僧", "home": "https://www.shixiseng.com", "region": "cn"},
+    "v2ex": {"label": "V2EX 酷工作", "home": "https://www.v2ex.com/go/jobs", "region": "cn"},
     "remotive": {"label": "Remotive", "home": "https://remotive.com", "region": "global"},
     "remoteok": {"label": "Remote OK", "home": "https://remoteok.com", "region": "global"},
     "jobicy": {"label": "Jobicy", "home": "https://jobicy.com", "region": "global"},
@@ -322,8 +323,34 @@ async def _shixiseng(c: httpx.AsyncClient, tokens: list[str]) -> list[dict]:
     return [x for x in got if x]
 
 
+async def _v2ex(c: httpx.AsyncClient, tokens: list[str]) -> list[dict]:
+    r = await c.get("https://www.v2ex.com/api/topics/show.json", params={"node_name": "jobs"})
+    r.raise_for_status()
+    out = []
+    for t in r.json():
+        if not isinstance(t, dict) or not t.get("url"):
+            continue
+        title = str(t.get("title") or "").strip()
+        body = _text(t.get("content_rendered") or t.get("content") or "")
+        loc_m = re.search(r"(北京|上海|深圳|杭州|广州|成都|远程|南京|武汉|苏州|西安|天津)", f"{title} {body}")
+        sal_m = re.search(r"\d+\s*[kK千]\s*[-~至]\s*\d+\s*[kK千]", f"{title} {body}")
+        comp_m = re.search(r"[【\[]([^【\[\]】]{2,18})[】\]]", title)
+        company = comp_m.group(1).strip() if comp_m and not any(w in comp_m.group(1) for w in ("招聘", "内推", "远程", "急招")) else ""
+        if not company:
+            p = re.split(r"\s*[|｜\-—]\s*", title)
+            company = p[0].strip()[:24] if len(p) >= 2 else "V2EX直招"
+        row = _cn_row(
+            "v2ex", str(t["url"]), company, title[:120],
+            loc_m.group(1) if loc_m else "", sal_m.group(0) if sal_m else "",
+            body[:6000], t.get("created"),
+        )
+        if _match_query(row, tokens):
+            out.append(row)
+    return out[:30]
+
+
 _FETCHERS = {"tencent": _tencent, "alibaba": _alibaba, "netease": _netease, "shixiseng": _shixiseng,
-             "remotive": _remotive, "remoteok": _remoteok, "jobicy": _jobicy, "hn": _hn}
+             "v2ex": _v2ex, "remotive": _remotive, "remoteok": _remoteok, "jobicy": _jobicy, "hn": _hn}
 
 
 async def crawl(query: str, sources: list[str]) -> tuple[list[dict], list[dict]]:

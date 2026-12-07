@@ -1,4 +1,4 @@
-"""面试台账 API：时间序记录每家公司的每一轮面试（P3）。"""
+"""面试台账 API：时间序记录每家公司的每一轮面试 + 通知解析 / 邮箱 IMAP 只读同步。"""
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,13 +7,22 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.profiles import get_profile_or_404, new_id
+from app.automation.email_sync import (
+    default_imap_config,
+    fetch_recruitment_notices,
+    mask_imap_config,
+    test_imap_connection,
+)
+from app.automation.track_parser import merge_round_into_track, parse_notices
 from app.db import get_session
-from app.models import InterviewTrack
+from app.models import AppConfig, InterviewTrack
 
 router = APIRouter(prefix="/api/profiles", tags=["tracks"])
+automation_router = APIRouter(prefix="/api/automation", tags=["tracks"])
 
 RESULTS = {"ongoing", "offer", "rejected", "withdrawn"}
 ROUND_STATUS = {"scheduled", "pending", "passed", "failed"}
+_IMAP_KEY = "imap_config"
 
 
 class RoundIn(BaseModel):
@@ -131,3 +140,181 @@ async def delete_track(pid: str, tid: str, db: AsyncSession = Depends(get_sessio
         raise HTTPException(404, "记录不存在")
     await db.delete(t)
     await db.commit()
+
+
+class ParseNoticeIn(BaseModel):
+    text: str
+    default_channel: str = ""
+    source_url: str = ""
+    subject: str = ""
+
+
+class SyncItemIn(BaseModel):
+    company: str
+    role: str = ""
+    round_name: str = "一面"
+    round_status: str = "scheduled"
+    date: str = ""
+    result: str = "ongoing"
+    channel: str = ""
+    note: str = ""
+    matched_track_id: str | None = None
+
+
+class ApplySyncIn(BaseModel):
+    items: list[SyncItemIn]
+
+
+class ImapConfigIn(BaseModel):
+    preset: str = "qq"
+    host: str = "imap.qq.com"
+    port: int = 993
+    ssl: bool = True
+    username: str = ""
+    password: str | None = None
+    folder: str = "INBOX"
+    days: int = 14
+
+
+class EmailSyncIn(BaseModel):
+    days: int | None = None
+
+
+@router.post("/{pid}/tracks/parse-notice")
+async def parse_track_notice(pid: str, body: ParseNoticeIn, db: AsyncSession = Depends(get_session)):
+    await get_profile_or_404(db, pid)
+    if not body.text.strip():
+        raise HTTPException(422, "请先粘贴通知或页面正文")
+    existing = [_dto(r) for r in (await db.scalars(select(InterviewTrack).where(InterviewTrack.profile_id == pid))).all()]
+    items = parse_notices(
+        body.text,
+        subject=body.subject,
+        default_channel=body.default_channel,
+        source_url=body.source_url,
+        existing_tracks=existing,
+    )
+    return {"items": items}
+
+
+@router.post("/{pid}/tracks/apply-sync")
+async def apply_track_sync(pid: str, body: ApplySyncIn, db: AsyncSession = Depends(get_session)):
+    await get_profile_or_404(db, pid)
+    created = updated = 0
+    touched_rows: list[InterviewTrack] = []
+    now = datetime.now(timezone.utc)
+    for item in body.items:
+        comp = item.company.strip()
+        if not comp:
+            continue
+        rstatus = item.round_status if item.round_status in ROUND_STATUS else "scheduled"
+        res = item.result if item.result in RESULTS else "ongoing"
+        payload = {
+            "round_name": item.round_name,
+            "round_status": rstatus,
+            "date": item.date,
+            "note": item.note,
+        }
+        target = await db.get(InterviewTrack, item.matched_track_id) if item.matched_track_id else None
+        if target and target.profile_id == pid:
+            target.rounds = merge_round_into_track(target.rounds, payload)
+            if item.role and not target.role:
+                target.role = item.role[:120]
+            if item.channel and not target.channel:
+                target.channel = item.channel[:40]
+            if res in ("offer", "rejected") or target.result == "ongoing":
+                target.result = res
+            target.updated_at = now
+            updated += 1
+            touched_rows.append(target)
+        else:
+            rounds_init = merge_round_into_track([], payload)
+            tr = InterviewTrack(
+                id=new_id("tr"),
+                profile_id=pid,
+                company=comp[:120],
+                role=item.role[:120],
+                channel=(item.channel or "通知同步")[:40],
+                applied_at=_parse_date(item.date),
+                rounds=rounds_init,
+                result=res,
+                note=item.note[:200],
+            )
+            db.add(tr)
+            created += 1
+            touched_rows.append(tr)
+    await db.commit()
+    return {"created": created, "updated": updated, "tracks": [_dto(t) for t in touched_rows]}
+
+
+async def _load_imap_cfg(db: AsyncSession) -> dict:
+    row = await db.get(AppConfig, _IMAP_KEY)
+    return {**default_imap_config(), **(row.value_json if row else {})}
+
+
+async def _save_imap_cfg(db: AsyncSession, cfg: dict) -> dict:
+    row = await db.get(AppConfig, _IMAP_KEY)
+    if row is None:
+        row = AppConfig(key=_IMAP_KEY, value_json=cfg)
+        db.add(row)
+    else:
+        row.value_json = cfg
+    await db.commit()
+    return cfg
+
+
+@automation_router.get("/imap")
+async def get_imap_settings(db: AsyncSession = Depends(get_session)):
+    return mask_imap_config(await _load_imap_cfg(db))
+
+
+@automation_router.put("/imap")
+async def put_imap_settings(body: ImapConfigIn, db: AsyncSession = Depends(get_session)):
+    cur = await _load_imap_cfg(db)
+    next_cfg = {
+        **cur,
+        "preset": body.preset,
+        "host": body.host.strip(),
+        "port": max(1, min(65535, body.port)),
+        "ssl": body.ssl,
+        "username": body.username.strip(),
+        "folder": (body.folder or "INBOX").strip(),
+        "days": max(1, min(60, body.days)),
+        "last_error": "",
+    }
+    if body.password is not None and body.password.strip():
+        next_cfg["password"] = body.password.strip()
+    elif body.password == "":
+        next_cfg["password"] = ""
+    saved = await _save_imap_cfg(db, next_cfg)
+    return mask_imap_config(saved)
+
+
+@automation_router.post("/imap/test")
+async def test_imap(body: ImapConfigIn | None = None, db: AsyncSession = Depends(get_session)):
+    cur = await _load_imap_cfg(db)
+    cfg = {
+        **cur,
+        **(body.model_dump(exclude_none=True) if body else {}),
+    }
+    if body and (body.password is None or not body.password.strip()):
+        cfg["password"] = cur.get("password", "")
+    try:
+        return await test_imap_connection(cfg)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"邮箱连接失败：{e}") from e
+
+
+@router.post("/{pid}/tracks/sync-email")
+async def sync_tracks_from_email(pid: str, body: EmailSyncIn | None = None, db: AsyncSession = Depends(get_session)):
+    await get_profile_or_404(db, pid)
+    cfg = await _load_imap_cfg(db)
+    existing = [_dto(r) for r in (await db.scalars(select(InterviewTrack).where(InterviewTrack.profile_id == pid))).all()]
+    try:
+        res = await fetch_recruitment_notices(cfg, existing, days=body.days if body else None)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        await _save_imap_cfg(db, {**cfg, "last_error": str(e)[:160]})
+        raise HTTPException(400, f"邮箱同步失败：{e}") from e
+    await _save_imap_cfg(db, {**cfg, "last_sync_at": datetime.now(timezone.utc).isoformat(), "last_error": ""})
+    return res

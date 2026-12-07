@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { isWebDemo } from "../lib/mode";
 import EmptyState from "../components/EmptyState";
+import PoolAutomationBar, { type JdSchedule } from "../components/radar/PoolAutomationBar";
 import type { Resume } from "../lib/types";
 import { ask, toast } from "../store/ui";
 
@@ -13,6 +14,7 @@ interface App { id: string; jd_id: string; stage: string; note: string; title: s
 interface PoolJob {
   id: string; source: string; source_label: string; region: string; source_url: string; company: string; title: string;
   location: string; salary: string; tags: string[]; posted_at: string | null; fetched_at: string;
+  fit_score?: number; matched_skills?: string[];
 }
 interface SourceMeta { id: string; label: string; home: string; region: string }
 interface BlockedMeta { id: string; label: string; home: string; reason: string }
@@ -30,6 +32,7 @@ const SOURCE_TINT: Record<string, string> = {
   alibaba: "bg-warn/10 text-warn",
   netease: "bg-seal/10 text-seal",
   shixiseng: "bg-held/10 text-held",
+  v2ex: "bg-info/10 text-info",
   remotive: "bg-grape/10 text-grape",
   remoteok: "bg-info/10 text-info",
   jobicy: "bg-ink/10 text-ink",
@@ -60,7 +63,10 @@ export default function RadarPage() {
   const [crawlNote, setCrawlNote] = useState("");
   const [poolSource, setPoolSource] = useState("");
   const [poolRegion, setPoolRegion] = useState("");
+  const [poolSort, setPoolSort] = useState<"" | "fit">("");
   const [poolQ, setPoolQ] = useState("");
+  const [schedule, setSchedule] = useState<JdSchedule | null>(null);
+  const [showBookmarklet, setShowBookmarklet] = useState(false);
   const [adopting, setAdopting] = useState("");
   const [addingBoard, setAddingBoard] = useState(false);
   const [resume, setResume] = useState<Resume | null>(null);
@@ -74,11 +80,18 @@ export default function RadarPage() {
     try { setApps(await api.get<App[]>(`/profiles/${id}/applications`)); }
     catch { setApps([]); }
   };
-  const loadPool = async () => {
+  const loadPool = async (sortOverride?: "" | "fit") => {
     setPoolLoading(true);
     try {
-      const r = await api.get<{ sources: SourceMeta[]; blocked: BlockedMeta[]; total: number; jobs: PoolJob[]; snapshot_at?: string }>("/jd-pool");
+      const sort = sortOverride ?? poolSort;
+      const qs = new URLSearchParams({ profile_id: id || "" });
+      if (sort) qs.set("sort", sort);
+      const r = await api.get<{
+        sources: SourceMeta[]; blocked: BlockedMeta[]; schedule?: JdSchedule;
+        total: number; jobs: PoolJob[]; snapshot_at?: string;
+      }>(`/jd-pool?${qs.toString()}`);
       setSources(r.sources); setBlocked(r.blocked || []); setPool(r.jobs); setPoolTotal(r.total);
+      setSchedule(r.schedule || null);
       setSnapshotAt(r.snapshot_at || "");
       setPicked((p) => (p.size ? p : new Set(r.sources.filter((s) => s.region === "cn").map((s) => s.id))));
     } catch (e) {
@@ -246,7 +259,7 @@ export default function RadarPage() {
             <p className="mt-1 text-xs text-muted">
               {isWebDemo
                 ? "在线演示版的 JD 池是真实抓取快照（含来源与抓取时间），不支持浏览器实时抓取；粘贴 JD 全文照常可用。实时抓取请运行本地完整版。全部数据只存你的浏览器。"
-                : "国内直连腾讯 / 阿里 / 网易 / 实习僧公开接口；字节 / 美团 / 京东 / 百度 / 华为 / 小米 / 拼多多 / 快手 / 滴滴与 Boss直聘 / 智联 / 前程无忧 / 猎聘 / 拉勾需登录或风控，点带锁芯片看原因并粘贴导入。海外：Remotive / Remote OK / Jobicy / HN。全部只读公开页，不登录、不存 Cookie 到云端。"}
+                : "国内直连腾讯 / 阿里 / 网易 / 实习僧 / V2EX 公开接口；字节 / 美团 / 京东 / 百度 / 华为 / 小米 / 拼多多 / 快手 / 滴滴与 Boss直聘 / 智联 / 前程无忧 / 猎聘 / 拉勾需登录或风控，可用网页采集小书签或在下方粘贴 JD。海外：Remotive / Remote OK / Jobicy / HN。全部只读公开页，不传 Cookie 到云端。"}
             </p>
           </div>
           {isWebDemo ? (
@@ -294,7 +307,8 @@ export default function RadarPage() {
               <span className="text-[11px] font-semibold text-warn">{hint.label}</span>
               <span className="text-[11px] text-muted">{hint.reason}</span>
               <a href={hint.home} target="_blank" rel="noreferrer" className="text-[11px] text-accent hover:underline">官网 ↗</a>
-              <button onClick={focusPaste} className="btn-soft ml-auto text-[11px]">粘贴导入 →</button>
+              <button onClick={() => setShowBookmarklet(true)} className="btn-soft ml-auto text-[11px]">用小书签采集</button>
+              <button onClick={focusPaste} className="btn-soft text-[11px]">粘贴导入 →</button>
               <button onClick={() => setHint(null)} className="rounded-full px-1.5 text-[11px] text-muted transition hover:text-ink" aria-label="关闭">×</button>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
@@ -320,6 +334,18 @@ export default function RadarPage() {
           </div>
         )}
         {crawlNote && <p className="mt-2 text-xs text-accent">{crawlNote}</p>}
+        {id && (
+          <PoolAutomationBar
+            profileId={id}
+            schedule={schedule}
+            pickedSources={[...picked]}
+            showBookmarklet={showBookmarklet}
+            onToggleBookmarklet={() => setShowBookmarklet((v) => !v)}
+            onScheduleSaved={setSchedule}
+            onFillPaste={(text) => { setRaw(text); focusPaste(); }}
+            onAdopted={async (jdId) => { await loadJds(); setSel(jdId); }}
+          />
+        )}
       </div>
 
       <div className="card overflow-hidden">
@@ -329,6 +355,12 @@ export default function RadarPage() {
             {[{ id: "", label: "全部" }, { id: "cn", label: "国内" }, { id: "global", label: "海外" }].map((r) => (
               <button key={r.id} onClick={() => { setPoolRegion(r.id); setPoolSource(""); }}
                 className={`seg-item ${poolRegion === r.id ? "active" : ""}`}>{r.label}</button>
+            ))}
+          </div>
+          <div className="seg">
+            {([{ id: "", label: "最新抓取" }, { id: "fit", label: "按简历匹配度" }] as const).map((s) => (
+              <button key={s.id} onClick={() => { setPoolSort(s.id); void loadPool(s.id); }}
+                className={`seg-item ${poolSort === s.id ? "active" : ""}`}>{s.label}</button>
             ))}
           </div>
           <select value={poolSource} onChange={(e) => setPoolSource(e.target.value)} className="input w-auto py-1.5 text-xs">
@@ -364,6 +396,16 @@ export default function RadarPage() {
                   <td className="px-4 py-2.5 font-medium">{j.company || "—"}</td>
                   <td className="max-w-72 px-4 py-2.5">
                     <a href={j.source_url} target="_blank" rel="noreferrer" className="line-clamp-2 hover:text-accent hover:underline">{j.title}</a>
+                    {!!j.fit_score && j.fit_score > 0 && (
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${j.fit_score >= 60 ? "bg-held/10 text-held" : "bg-accent/10 text-accent"}`}>
+                          简历匹配 {j.fit_score}%
+                        </span>
+                        {(j.matched_skills || []).slice(0, 3).map((sk) => (
+                          <span key={sk} className="text-[10px] text-muted">{sk}</span>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-2.5 text-muted">{j.location || "—"}</td>
                   <td className="px-4 py-2.5 font-mono text-muted">{j.salary || "—"}</td>

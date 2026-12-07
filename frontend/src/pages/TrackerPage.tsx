@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import FunnelCard from "../components/tracker/FunnelCard";
+import SyncNoticePanel, { type SyncTab } from "../components/tracker/SyncNoticePanel";
 import TrackDrawer from "../components/tracker/TrackDrawer";
 import { buildBriefHtml } from "../lib/brief";
 import { api } from "../lib/api";
@@ -29,6 +30,7 @@ export default function TrackerPage() {
   const [views, setViews] = useState<View[]>([]);
   const [namingView, setNamingView] = useState(false);
   const [viewName, setViewName] = useState("");
+  const [syncPanel, setSyncPanel] = useState<SyncTab | null>(null);
 
   const viewKey = `offerlab-tracks-views-${id}`;
   useEffect(() => {
@@ -206,11 +208,26 @@ export default function TrackerPage() {
           <h1 className="text-2xl font-bold tracking-tight text-ink">面试台账</h1>
           <p className="mt-1 text-sm text-muted">以时间为序，一家公司一行：投了哪家、走到第几面、每轮结果与备注，一眼看全。</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setSyncPanel((p) => (p === "notice" ? null : "notice"))} className="btn-soft text-xs">
+            ✨ 智能识别通知
+          </button>
+          <button type="button" onClick={() => setSyncPanel((p) => (p === "email" ? null : "email"))} className="btn-soft text-xs">
+            ✉ 邮箱/书签同步
+          </button>
           <button onClick={exportCsv} className="btn-ghost text-xs">导出 CSV</button>
           <button onClick={() => { setDraft(emptyTrack()); setFocusRound(-1); }} className="btn-primary text-xs">+ 新增记录</button>
         </div>
       </div>
+
+      {syncPanel && id && (
+        <SyncNoticePanel
+          profileId={id}
+          initialTab={syncPanel}
+          onSynced={load}
+          onClose={() => setSyncPanel(null)}
+        />
+      )}
 
       {(reminders.length > 0 || overdueCount > 0 || stale.length > 0) && (
         <div className="card rise flex flex-wrap items-center gap-2 border-info/30 bg-info/5 px-4 py-3">

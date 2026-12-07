@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -17,16 +18,25 @@ from app.api.portfolio import router as portfolio_router
 from app.api.profiles import router as profiles_router
 from app.api.radar import router as radar_router
 from app.api.resources import router as resources_router
-from app.api.tracks import router as tracks_router
+from app.api.tracks import automation_router, router as tracks_router
+from app.automation.jd_scheduler import jd_scheduler_loop
 from app.core.config import BASE_DIR, settings
-from app.db import init_db
+from app.db import SessionLocal, init_db
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     (BASE_DIR / "data").mkdir(exist_ok=True)
     await init_db()
-    yield
+    scheduler = asyncio.create_task(jd_scheduler_loop(SessionLocal))
+    try:
+        yield
+    finally:
+        scheduler.cancel()
+        try:
+            await scheduler
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="OfferLab API", version="0.1.0", lifespan=lifespan)
@@ -55,6 +65,7 @@ app.include_router(portfolio_router)
 app.include_router(debrief_router)
 app.include_router(generate_router)
 app.include_router(tracks_router)
+app.include_router(automation_router)
 
 
 @app.get("/api/health")

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, useParams } from "react-router-dom";
 import ResourceLink, { LangBadge, PlatformBadge, type Resource } from "../components/ResourceLink";
 import EmptyState from "../components/EmptyState";
+import CourseDiscoverPanel from "../components/growth/CourseDiscoverPanel";
 import { api } from "../lib/api";
 import { toast } from "../store/ui";
 
@@ -79,6 +80,9 @@ export default function GrowthPage() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ title: "", url: "", hours: "2", tags: "", author: "", note: "" });
   const [showBatch, setShowBatch] = useState(false);
+  const [showDiscover, setShowDiscover] = useState(false);
+  const [colUrl, setColUrl] = useState("");
+  const [colBusy, setColBusy] = useState(false);
   const [batchText, setBatchText] = useState("");
   const [batching, setBatching] = useState(false);
   const [batchResult, setBatchResult] = useState<BatchResponse | null>(null);
@@ -358,6 +362,12 @@ export default function GrowthPage() {
   };
 
   const sorted = useMemo(() => [...skills].sort((a, b) => (delta(b) ?? -999) - (delta(a) ?? -999)), [skills]);
+  const discoverSuggestions = useMemo(() => {
+    const kws = new Set<string>();
+    gaps.filter((g) => g.status !== "done").forEach((g) => (g.search_keywords || []).forEach((k) => kws.add(k)));
+    sorted.filter((s) => (delta(s) ?? 0) > 0).forEach((s) => kws.add(s.name));
+    return [...kws].slice(0, 6);
+  }, [gaps, sorted]);
   const verified = skills.filter((s) => s.verifiedLevel).length;
   const over = skills.filter((s) => (delta(s) ?? 0) > 0).length;
   const openGaps = gaps.filter((g) => g.status !== "done");
@@ -576,14 +586,17 @@ export default function GrowthPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="seg">
-                {[{ id: "bilibili", label: "B站课程" }, { id: "docs", label: "文档" }, { id: "custom", label: "自定义" }, { id: "", label: "全部" }].map((p) => (
+                {[{ id: "bilibili", label: "B站课程" }, { id: "github", label: "GitHub" }, { id: "docs", label: "文档" }, { id: "custom", label: "自定义" }, { id: "", label: "全部" }].map((p) => (
                   <button key={p.id} onClick={() => setLibPlatform(p.id)} className={`seg-item ${libPlatform === p.id ? "active" : ""}`}>{p.label}</button>
                 ))}
               </div>
-              <button onClick={() => { setShowForm((v) => !v); setShowBatch(false); setEditing(null); }} className="btn-soft text-xs">
+              <button onClick={() => { setShowDiscover((v) => !v); setShowForm(false); setShowBatch(false); }} className="btn-soft text-xs">
+                {showDiscover ? "收起找课" : "🔍 自动找课"}
+              </button>
+              <button onClick={() => { setShowForm((v) => !v); setShowBatch(false); setShowDiscover(false); setEditing(null); }} className="btn-soft text-xs">
                 {showForm ? "收起表单" : "＋ 添加自定义课程"}
               </button>
-              <button onClick={() => { setShowBatch((v) => !v); setShowForm(false); }} className="btn-soft text-xs">
+              <button onClick={() => { setShowBatch((v) => !v); setShowForm(false); setShowDiscover(false); }} className="btn-soft text-xs">
                 {showBatch ? "收起批量导入" : "批量导入"}
               </button>
             </div>
@@ -621,8 +634,53 @@ export default function GrowthPage() {
             </span>
           </div>
         </div>
+        {showDiscover && (
+          <CourseDiscoverPanel
+            suggestions={discoverSuggestions}
+            onAdopted={async (target) => {
+              if (target === "custom") setLibPlatform("custom");
+              else if (libPlatform === "custom" || libPlatform === "bilibili") setLibPlatform("");
+              await Promise.all([loadLib(libQ.trim()), loadCustom(), loadGaps()]);
+            }}
+            onClose={() => setShowDiscover(false)}
+          />
+        )}
         {showBatch && (
             <div className="border-b border-line/50 bg-bg/75 px-5 py-4">
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line/60 bg-surface/60 px-3 py-2 text-[11px]">
+                <span className="shrink-0 font-medium text-ink">从 B 站公开收藏夹 / 合集一键拉取：</span>
+                <input
+                  value={colUrl}
+                  onChange={(e) => setColUrl(e.target.value)}
+                  placeholder="粘贴 B 站收藏夹链接（带 fid=）或合集视频链接（BV...）"
+                  className="input min-w-0 flex-1"
+                />
+                <button
+                  type="button"
+                  disabled={colBusy || !colUrl.trim()}
+                  onClick={async () => {
+                    setColBusy(true);
+                    try {
+                      const res = await api.post<{ ok: boolean; reason?: string; collection_title?: string; items?: { url: string; title: string; duplicate?: boolean }[] }>(
+                        "/custom-resources/inspect-collection",
+                        { url: colUrl.trim() },
+                      );
+                      if (!res.ok) { toast(res.reason || "拉取失败", { tone: "warn" }); return; }
+                      const lines = (res.items || []).filter((x) => !x.duplicate).map((x) => `${x.url} ${x.title}`);
+                      if (!lines.length) { toast("该列表中的视频都已在库内", { tone: "info" }); return; }
+                      setBatchText((prev) => [prev.trim(), ...lines].filter(Boolean).join("\n"));
+                      toast(`已从「${res.collection_title || "合集"}」拉出 ${lines.length} 条新视频，点「开始导入」即可入库`, { tone: "ok" });
+                    } catch (err) {
+                      toast((err as Error).message, { tone: "warn" });
+                    } finally {
+                      setColBusy(false);
+                    }
+                  }}
+                  className="btn-soft shrink-0 text-xs"
+                >
+                  {colBusy ? "拉取中…" : "一键解析合集"}
+                </button>
+              </div>
               <label className="block text-[11px] text-muted">
                 每行一个课程链接；B 站链接会自动识别课程名 / 讲师 / 学时，其它链接请在链接后面写上课程名
                 <textarea

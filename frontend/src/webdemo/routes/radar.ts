@@ -1,4 +1,4 @@
-import { gapContext, resourceDto, searchResources, sortByRank, tagsForGap } from "../gaps";
+import { gapContext, resourceDto, searchResources, sortByRank, tagsForGap, tagsForText } from "../gaps";
 import { extractJd } from "../jd";
 import { latestResume } from "../resume";
 import { all, commit, ensure, get, insert, newId, nowIso, remove, type Row } from "../store";
@@ -54,6 +54,7 @@ const SOURCES: Record<string, Row> = {
   alibaba: { label: "阿里招聘", home: "https://talent.alibaba.com", region: "cn" },
   netease: { label: "网易招聘", home: "https://hr.163.com", region: "cn" },
   shixiseng: { label: "实习僧", home: "https://www.shixiseng.com", region: "cn" },
+  v2ex: { label: "V2EX 酷工作", home: "https://www.v2ex.com/go/jobs", region: "cn" },
   remotive: { label: "Remotive", home: "https://remotive.com", region: "global" },
   remoteok: { label: "Remote OK", home: "https://remoteok.com", region: "global" },
   jobicy: { label: "Jobicy", home: "https://jobicy.com", region: "global" },
@@ -351,22 +352,146 @@ export const radarRoutes: [string, string, Handler][] = [
     if (source) rows = rows.filter((r) => r.source === source);
     const ql = (q.get("q") || "").toLowerCase();
     if (ql) rows = rows.filter((r) => `${r.title} ${r.company} ${(r.tags || []).join(" ")}`.toLowerCase().includes(ql));
+    const pid = q.get("profile_id") || "";
+    const tokens: string[] = [];
+    if (pid) {
+      const res = latestResume(pid);
+      for (const s of res?.json?.skills || []) {
+        const n = String(s.name || "").trim().toLowerCase();
+        if (n) tokens.push(n);
+        n.split(/[/、,，\s]+/).forEach((p) => { if (p.length >= 2) tokens.push(p); });
+      }
+      for (const pr of res?.json?.projects || []) {
+        for (const st of pr.stack || []) {
+          const s = String(st).trim().toLowerCase();
+          if (s.length >= 2) tokens.push(s);
+        }
+      }
+    }
+    const uniqTokens = [...new Set(tokens)];
     const limit = Number(q.get("limit") || 200);
     const snapshotAt = all("jd_pool").reduce((m, r) => (r.fetched_at > m ? r.fetched_at : m), "");
-    return ok({
-      sources: Object.entries(SOURCES).map(([id, v]) => ({ id, ...v })),
-      blocked: Object.entries(BLOCKED).map(([id, v]) => ({ id, ...v })),
-      total: rows.length,
-      snapshot_at: snapshotAt,
-      webdemo: true,
-      jobs: rows.slice(0, limit).map((r) => ({
+    const jobs = rows.map((r) => {
+      const tags = ((r.tags || []) as string[]).map((t) => String(t).toLowerCase());
+      const hay = `${r.title} ${tags.join(" ")} ${String(r.raw_text || "").slice(0, 1500)}`.toLowerCase();
+      const matched = uniqTokens.filter((t) => tags.includes(t) || hay.includes(t));
+      const denom = Math.max(3, Math.min(8, tags.length || 5));
+      const fitScore = uniqTokens.length ? Math.min(100, Math.round((matched.length * 100) / denom)) : 0;
+      return {
         id: r.id, source: r.source, source_label: SOURCES[r.source]?.label || r.source,
         region: SOURCES[r.source]?.region || "global", source_url: r.source_url, company: r.company,
         title: r.title, location: r.location, salary: r.salary, tags: r.tags,
         posted_at: r.posted_at || null, fetched_at: r.fetched_at,
-      })),
+        fit_score: fitScore, matched_skills: matched.slice(0, 6),
+      };
+    });
+    if (q.get("sort") === "fit" && uniqTokens.length) {
+      jobs.sort((a, b) => b.fit_score - a.fit_score || String(b.fetched_at).localeCompare(String(a.fetched_at)));
+    }
+    return ok({
+      sources: Object.entries(SOURCES).map(([id, v]) => ({ id, ...v })),
+      blocked: Object.entries(BLOCKED).map(([id, v]) => ({ id, ...v })),
+      schedule: { enabled: false, interval_hours: 12, query: "ai llm agent", sources: Object.keys(SOURCES), last_run_at: snapshotAt || null, last_added: 0, last_updated: 0, last_error: "" },
+      total: jobs.length,
+      snapshot_at: snapshotAt,
+      webdemo: true,
+      jobs: jobs.slice(0, limit),
     });
   }],
+  ["GET", "/api/jd-pool/schedule", () =>
+    ok({ enabled: false, interval_hours: 12, query: "ai llm agent", sources: Object.keys(SOURCES), last_run_at: null, last_added: 0, last_updated: 0, last_error: "", webdemo: true })],
+  ["PUT", "/api/jd-pool/schedule", () =>
+    err(400, "在线演示版不支持后台定时巡检（浏览器无后台常驻进程）；请运行本地完整版启用定时抓 JD")],
+  ["POST", "/api/jd-pool/fetch-url", ({ body }) =>
+    ok({
+      ok: false,
+      url: String(body?.url || ""),
+      reason: "在线演示版受浏览器跨域（CORS）限制无法直连目标招聘站点",
+      hint: "可用下方「网页采集小书签」在目标页面一键采入，或直接粘贴 JD 正文导入。",
+    })],
+  ["POST", "/api/resources/discover", async ({ body }) => {
+    const query = String(body?.query || "").trim();
+    if (!query) return err(422, "请输入搜索关键词");
+    const existingUrls = new Set([...all("resources"), ...all("custom_resources")].map((r) => normalizeUrl(r.url)));
+    const items: Row[] = [];
+    if (body?.include_github !== false) {
+      try {
+        const resp = await fetch(
+          `https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&sort=stars&order=desc&per_page=6`,
+          { headers: { Accept: "application/vnd.github+json" } },
+        );
+        if (resp.ok) {
+          const j = await resp.json() as { items?: { id: number; full_name: string; description?: string; html_url: string; stargazers_count: number; topics?: string[]; owner?: { login?: string } }[] };
+          for (const repo of j.items || []) {
+            if ((repo.stargazers_count || 0) < 50) continue;
+            const desc = repo.description || "";
+            const url = repo.html_url || "";
+            items.push({
+              id: `gh-${repo.id}`,
+              title: desc ? `${repo.full_name}：${desc.slice(0, 80)}` : repo.full_name,
+              url,
+              type: "practice",
+              skill_tags: tagsForText(`${repo.full_name} ${desc} ${(repo.topics || []).join(" ")} ${query}`).slice(0, 6),
+              quality_tier: repo.stargazers_count >= 1000 ? "A" : "B",
+              est_hours: 4,
+              platform: "github",
+              lang: /[\u4e00-\u9fff]/.test(desc) ? "zh" : "en",
+              author: repo.owner?.login || "",
+              episodes: 0,
+              views: repo.stargazers_count,
+              stars: repo.stargazers_count,
+              in_library: existingUrls.has(normalizeUrl(url)),
+            });
+          }
+        }
+      } catch { /* GitHub API unavailable in offline mode */ }
+    }
+    return ok({
+      query,
+      items,
+      note: body?.include_bilibili !== false
+        ? "在线演示版受浏览器跨域限制已实时检索 GitHub 开源教程；如需同步自动检索并验真 B 站视频，请使用本地完整版。"
+        : "",
+    });
+  }],
+  ["POST", "/api/resources/discover/adopt", ({ body }) => {
+    const items = Array.isArray(body?.items) ? body.items : [];
+    const target = body?.target === "custom" ? "custom_resources" : "resources";
+    const existing = new Set(all(target).map((r) => normalizeUrl(r.url)));
+    let added = 0;
+    let skipped = 0;
+    const created: Row[] = [];
+    for (const item of items) {
+      const url = normalizeUrl(String(item?.url || ""));
+      if (!url || existing.has(url)) { skipped += 1; continue; }
+      const row = insert(target, {
+        id: target === "custom_resources" ? newId("cus") : String(item.id || newId("res")),
+        title: String(item.title || "").slice(0, 120),
+        url,
+        type: item.type || "practice",
+        skill_tags: (item.skill_tags || []).slice(0, 6),
+        quality_tier: target === "custom_resources" ? "custom" : (item.quality_tier || "B"),
+        est_hours: Number(item.est_hours) || 2,
+        platform: target === "custom_resources" ? "custom" : (item.platform || "github"),
+        lang: item.lang || "zh",
+        author: String(item.author || ""),
+        episodes: Number(item.episodes) || 0,
+        note: target === "custom_resources" ? "自动发现验真入库" : undefined,
+        created_at: target === "custom_resources" ? nowIso() : undefined,
+      });
+      existing.add(url);
+      added += 1;
+      created.push(resourceDto(row));
+    }
+    return ok({ added, skipped, items: created }, 201);
+  }],
+  ["POST", "/api/custom-resources/inspect-collection", ({ body }) =>
+    ok({
+      ok: false,
+      reason: "在线演示版受浏览器跨域限制无法拉取 B 站收藏夹/合集列表，请在下方「批量导入」按行粘贴 BV 链接 + 课程名，或使用本地完整版。",
+      items: [],
+      url: String(body?.url || ""),
+    })],
   ["POST", "/api/jd-pool/crawl", async ({ body }) => {
     await ensure("jd_pool");
     const wanted: string[] = body.sources?.length ? body.sources : Object.keys(SOURCES);

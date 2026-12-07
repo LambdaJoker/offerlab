@@ -47,11 +47,12 @@ const FAQ = [
 const BUILT = [
   "实时拷打与简历击穿标记",
   "一轮/二轮试拷打体验沙盒",
-  "自定义课程与去重 B 站补课清单",
-  "雷达 JD ↔ 文案 / 拷打 / 面试 / 台账跨模块直达",
+  "自动抓 JD 定时巡检与单链接导入",
+  "零幻觉自动找课 / B 站收藏夹抓课",
+  "投递状态智能解析 / IMAP 邮箱同步 / 采集小书签",
   "双端全量 JSON 备份互通与单页体检",
 ];
-const NEXT = ["多模态简历附件导入", "自动投递状态抓取"];
+const NEXT = ["多模态简历附件导入（PDF / 图片直接识别）"];
 
 function SectionHead({ title, hint }: { title: string; hint?: string }) {
   return (

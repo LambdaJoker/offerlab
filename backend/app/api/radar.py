@@ -7,7 +7,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.profiles import get_profile_or_404, latest_resume, new_id
-from app.crawl import BLOCKED, SOURCES, crawl
+from app.automation.jd_scheduler import (
+    crawl_and_store,
+    fetch_jd_from_url,
+    get_jd_schedule,
+    resume_skill_tokens,
+    save_jd_schedule,
+    score_pool_job,
+)
+from app.crawl import BLOCKED, SOURCES
 from app.db import get_session
 from app.llm.jd import extract_jd
 from app.models import Application, JdPool, JdTarget
@@ -147,21 +155,37 @@ class CrawlRequest(BaseModel):
     sources: list[str] = []
 
 
+class SchedulePatch(BaseModel):
+    enabled: bool | None = None
+    interval_hours: int | None = None
+    query: str | None = None
+    sources: list[str] | None = None
+
+
+class FetchUrlRequest(BaseModel):
+    url: str
+    profile_id: str | None = None
+    adopt: bool = False
+
+
 class AdoptRequest(BaseModel):
     profile_id: str
 
 
-def _pool_dto(r: JdPool) -> dict:
+def _pool_dto(r: JdPool, tokens: list[str] | None = None) -> dict:
     meta = SOURCES.get(r.source, {})
+    score, matched = score_pool_job(r, tokens or [])
     return {"id": r.id, "source": r.source, "source_label": meta.get("label", r.source),
             "region": meta.get("region", "global"),
             "source_url": r.source_url, "company": r.company, "title": r.title, "location": r.location,
             "salary": r.salary, "tags": r.tags, "posted_at": r.posted_at.isoformat() if r.posted_at else None,
-            "fetched_at": r.fetched_at.isoformat()}
+            "fetched_at": r.fetched_at.isoformat(),
+            "fit_score": score, "matched_skills": matched}
 
 
 @router.get("/api/jd-pool")
-async def list_pool(source: str = "", q: str = "", limit: int = 200, db: AsyncSession = Depends(get_session)):
+async def list_pool(source: str = "", q: str = "", profile_id: str = "", sort: str = "",
+                    limit: int = 200, db: AsyncSession = Depends(get_session)):
     stmt = select(JdPool).order_by(JdPool.fetched_at.desc(), JdPool.posted_at.desc().nullslast())
     if source:
         stmt = stmt.where(JdPool.source == source)
@@ -169,31 +193,67 @@ async def list_pool(source: str = "", q: str = "", limit: int = 200, db: AsyncSe
     if q:
         ql = q.lower()
         rows = [r for r in rows if ql in f"{r.title} {r.company} {' '.join(r.tags)}".lower()]
+    tokens: list[str] = []
+    if profile_id:
+        res_row = await latest_resume(db, profile_id)
+        tokens = resume_skill_tokens(res_row.json if res_row else None)
+    dtos = [_pool_dto(r, tokens) for r in rows]
+    if sort == "fit" and tokens:
+        dtos.sort(key=lambda d: (-d["fit_score"], d["fetched_at"] or ""), reverse=False)
+    schedule = await get_jd_schedule(db)
     return {"sources": [{"id": k, **v} for k, v in SOURCES.items()],
             "blocked": [{"id": k, **v} for k, v in BLOCKED.items()],
-            "total": len(rows), "jobs": [_pool_dto(r) for r in rows[:limit]]}
+            "schedule": schedule,
+            "total": len(dtos), "jobs": dtos[:limit]}
 
 
 @router.post("/api/jd-pool/crawl")
 async def crawl_pool(body: CrawlRequest, db: AsyncSession = Depends(get_session)):
-    rows, statuses = await crawl(body.query, body.sources)
-    existing = {r.source_url: r for r in (await db.scalars(select(JdPool))).all()}
-    added = updated = 0
-    for row in rows:
-        old = existing.get(row["source_url"])
-        if old is None:
-            db.add(JdPool(id=new_id("jp"), **row))
-            added += 1
-        else:
-            old.tags = row["tags"]
-            old.salary = row["salary"] or old.salary
-            old.location = row["location"] or old.location
-            old.raw_text = row["raw_text"] or old.raw_text
-            old.fetched_at = datetime.now(timezone.utc)
-            updated += 1
-    await db.commit()
-    count = len((await db.scalars(select(JdPool.id))).all())
-    return {"added": added, "updated": updated, "total": count, "statuses": statuses}
+    res = await crawl_and_store(db, body.query, body.sources)
+    await save_jd_schedule(db, {
+        "last_run_at": datetime.now(timezone.utc).isoformat(),
+        "last_added": res["added"],
+        "last_updated": res["updated"],
+        "last_error": "",
+    })
+    return res
+
+
+@router.get("/api/jd-pool/schedule")
+async def read_schedule(db: AsyncSession = Depends(get_session)):
+    return await get_jd_schedule(db)
+
+
+@router.put("/api/jd-pool/schedule")
+async def update_schedule(body: SchedulePatch, db: AsyncSession = Depends(get_session)):
+    return await save_jd_schedule(db, body.model_dump(exclude_none=True))
+
+
+@router.post("/api/jd-pool/fetch-url")
+async def fetch_pool_url(body: FetchUrlRequest, db: AsyncSession = Depends(get_session)):
+    try:
+        res = await fetch_jd_from_url(body.url)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "reason": f"抓取失败：{e}", "url": body.url}
+    if not res.get("ok"):
+        return res
+    if body.adopt and body.profile_id:
+        await get_profile_or_404(db, body.profile_id)
+        structured = await extract_jd(res["raw_text"])
+        if res.get("title") and not structured.get("title"):
+            structured["title"] = res["title"]
+        if res.get("company") and not structured.get("company"):
+            structured["company"] = res["company"]
+        row = JdTarget(
+            id=new_id("jd"), profile_id=body.profile_id,
+            raw_text=res["raw_text"], structured_json=structured,
+        )
+        db.add(row)
+        await db.commit()
+        return {**res, "jd_id": row.id, "structured": structured}
+    return res
 
 
 @router.post("/api/jd-pool/{jid}/adopt")
