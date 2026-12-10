@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ResumeDocument from "../components/resume/ResumeDocument";
+import ResumeImportDialog from "../components/resume/ResumeImportDialog";
 import ResumeModulesDialog from "../components/resume/ResumeModulesDialog";
 import TemplateDialog from "../components/resume/TemplateDialog";
 import { useFocusTrap } from "../components/useFocusTrap";
@@ -15,7 +16,7 @@ import {
   PAPERS, PAPER_LIMITS, CUSTOM_PAPER, fmtMm, loadPaper, paperFileTag, paperLabel, paperWidth, savePaper,
 } from "../lib/paper";
 import type { PaperChoice, PaperPreset } from "../lib/paper";
-import type { Resume, ResumeVersion } from "../lib/types";
+import { newBullet, nextId, type Resume, type ResumeVersion } from "../lib/types";
 
 function FieldErrors() {
   const errors = useResumeStore((s) => s.fieldErrors);
@@ -30,50 +31,6 @@ function FieldErrors() {
       <ul className="mt-1 space-y-0.5 font-mono text-[12px] text-seal">
         {errors.map((e, i) => <li key={i}>{e.loc.join(".")} → {e.msg}</li>)}
       </ul>
-    </div>
-  );
-}
-
-function ImportDialog({ onClose }: { onClose: () => void }) {
-  const importText = useResumeStore((s) => s.importText);
-  const clearErrors = useResumeStore((s) => s.clearErrors);
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, true, onClose);
-  useEffect(() => () => clearErrors(), [clearErrors]);
-
-  const submit = async () => {
-    setBusy(true);
-    const ok = await importText(text);
-    setBusy(false);
-    if (ok) {
-      toast("简历 JSON 导入成功");
-      onClose();
-    }
-  };
-  return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="导入简历 JSON" tabIndex={-1}
-        onClick={(e) => e.stopPropagation()} className="card rise w-full max-w-2xl p-5 outline-none">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold tracking-tight">导入简历 JSON</h3>
-          <button onClick={onClose} aria-label="关闭导入弹窗" className="text-muted hover:text-ink">✕</button>
-        </div>
-        <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)}
-          className="input mt-3 font-mono text-[12px]"
-          placeholder='{ "basics": { "name": "..." }, ... }' />
-        <div className="mt-3 flex items-center gap-2">
-          <input ref={fileRef} type="file" accept=".json,application/json" className="hidden"
-            onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
-          <button onClick={() => fileRef.current?.click()} className="btn-ghost">选择 .json 文件</button>
-          <button onClick={submit} disabled={busy || !text.trim()} className="btn-primary ml-auto">
-            {busy ? "校验中…" : "校验并导入"}
-          </button>
-        </div>
-        <div className="mt-3"><FieldErrors /></div>
-      </div>
     </div>
   );
 }
@@ -343,8 +300,9 @@ function PdfPreviewDialog({
 
 export default function ResumeWorkshop() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { draft, dirty, saving, version, load, save } = useResumeStore();
+  const { draft, dirty, saving, version, load, save, setDraft, importResume } = useResumeStore();
   const [view, setView] = useState<"doc" | "json">("doc");
   const [showImport, setShowImport] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -355,6 +313,8 @@ export default function ResumeWorkshop() {
   const [paper, setPaper] = useState<PaperChoice>(loadPaper);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdf, setPdf] = useState<{ url: string; pages: number; previews: string[]; name: string } | null>(null);
+  const [loadedId, setLoadedId] = useState("");
+  const handledProjRef = useRef("");
   const pdfUrl = useRef<string | null>(null);
   useEffect(() => { savePaper(paper); }, [paper]);
   useEffect(() => () => {
@@ -363,8 +323,43 @@ export default function ResumeWorkshop() {
 
   useEffect(() => {
     if (!id) return;
-    load(id).catch((err) => toast(`简历加载失败：${(err as Error).message}`, { tone: "warn" }));
+    let alive = true;
+    setLoadedId("");
+    load(id)
+      .then(() => { if (alive) setLoadedId(id); })
+      .catch((err) => toast(`简历加载失败：${(err as Error).message}`, { tone: "warn" }));
+    return () => { alive = false; };
   }, [id, load]);
+  useEffect(() => {
+    const rawProj = searchParams.get("add_project");
+    if (!rawProj || !id || loadedId !== id || !draft || draft["x-meta"].profileId !== id) return;
+    if (handledProjRef.current === rawProj) return;
+    handledProjRef.current = rawProj;
+    setSearchParams({}, { replace: true });
+    try {
+      const parsed = JSON.parse(rawProj) as { name?: string; stack?: string[]; acceptance?: string };
+      const pname = (parsed.name || "").trim();
+      if (!pname) return;
+      if (draft.projects.some((p) => p.name === pname)) {
+        toast(`项目「${pname}」已在当前简历中`, { tone: "info" });
+        return;
+      }
+      const pid = nextId("pr", draft.projects.map((p) => p.id));
+      const b1 = newBullet(pid, []);
+      b1.text = `完成「${pname}」核心模块搭建与验证（请补充压测 QPS / 延迟 / 召回率等实测数据）`;
+      const b2 = newBullet(pid, [b1]);
+      b2.text = parsed.acceptance ? `验收口径：${parsed.acceptance}` : "完成关键边界处理与自动化回归验证";
+      setDraft((r) => ({
+        ...r,
+        projects: [
+          ...r.projects,
+          { id: pid, name: pname, stack: (parsed.stack || []).slice(0, 6), link: "", bullets: [b1, b2] },
+        ],
+      }));
+      toast(`已将「${pname}」加入简历草稿，请补充实测数据后点击保存`, { tone: "ok" });
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent("resume-edit-item", { detail: b1.id })), 200);
+    } catch { /* ignore malformed query */ }
+  }, [draft, id, loadedId, searchParams, setDraft, setSearchParams]);
   useEffect(() => { if (id) setTemplate(loadTemplate(id)); }, [id]);
   useEffect(() => {
     if (!dirty) return;
@@ -572,7 +567,7 @@ export default function ResumeWorkshop() {
         <>
           {isEmpty && (
             <div className="no-print mx-auto mb-3 max-w-[820px] rounded-xl border border-dashed border-line bg-bg px-4 py-2.5 text-xs leading-relaxed text-muted">
-              纸面还是空的：点击任意区块即可就地编辑，模块标题右侧的「＋」可新增条目；也可以点上方「导入」粘贴已有简历 JSON。填完记得保存，再去拷打室接受检验。
+              纸面还是空的：点击任意区块即可就地编辑，模块标题右侧的「＋」可新增条目；也可以点上方「导入」直接上传 PDF / Word / 图片 / Markdown 或 JSON 简历。填完记得保存，再去拷打室接受检验。
             </div>
           )}
           <ResumeDocument width={paperWidth(paper)} template={template} />
@@ -585,7 +580,17 @@ export default function ResumeWorkshop() {
         </>
       ) : <JsonView />}
 
-      {showImport && <ImportDialog onClose={() => setShowImport(false)} />}
+      {showImport && (
+        <ResumeImportDialog
+          profileId={id || ""}
+          onConfirm={async (r) => {
+            const ok = await importResume(r);
+            if (ok) toast("已导入简历并生成新版本快照（可随时在右上角版本记录回滚）", { tone: "ok" });
+            return ok;
+          }}
+          onClose={() => setShowImport(false)}
+        />
+      )}
       {showVersions && <VersionsDialog onClose={() => setShowVersions(false)} />}
       {showPaper && <PaperDialog value={paper} onApply={(p) => { setPaper(p); setShowPaper(false); }} onClose={() => setShowPaper(false)} />}
       {showModules && <ResumeModulesDialog onClose={() => setShowModules(false)} />}

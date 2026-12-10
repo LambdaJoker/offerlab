@@ -150,6 +150,7 @@ export default function GrillRoom() {
       sidRef.current = res.session_id;
       setMessages([]); setOsFeed([]); setSuspicion(0); setReport(null); setApplied({}); setWaitingAi(true); setStreaming(false);
       setStage("play");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       loadSessions();
 
       const es = openStream(`/api/grill/sessions/${res.session_id}/stream`);
@@ -181,6 +182,7 @@ export default function GrillRoom() {
           const rep = await api.get<Report>(`/grill/sessions/${sidRef.current}/report`);
           setReport(rep);
           setStage("report");
+          window.scrollTo({ top: 0, behavior: "smooth" });
           await loadGaps();
           loadSessions();
         } catch (err) {

@@ -1,12 +1,15 @@
+import base64
 import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
+from app.llm.resume_parse import extract_docx_bytes, normalize_parsed_resume, parse_multimodal_resume
 from app.models import (
     Application,
     DebriefItem,
@@ -26,6 +29,7 @@ from app.schemas.resume import Resume as ResumeSchema
 from app.schemas.resume import empty_resume
 
 router = APIRouter(prefix="/api/profiles", tags=["profiles"])
+resume_parse_router = APIRouter(prefix="/api/resumes", tags=["profiles"])
 
 
 def new_id(prefix: str) -> str:
@@ -215,3 +219,33 @@ async def rollback_resume(profile_id: str, body: RollbackRequest, session: Async
         raise HTTPException(404, f"版本不存在: {body.version_id}")
     row = await save_resume_version(session, profile_id, target.json)
     return {"version": row.version, "resume": row.json}
+
+
+class ResumeParseRequest(BaseModel):
+    text: str = ""
+    images: list[str] = []
+    raw_json: dict | None = None
+    docx_base64: str = ""
+    profile_id: str = ""
+
+
+@resume_parse_router.post("/parse")
+async def parse_resume_attachment(body: ResumeParseRequest):
+    if body.raw_json and isinstance(body.raw_json, dict):
+        try:
+            normalized = normalize_parsed_resume(body.raw_json, profile_id=body.profile_id)
+            return {"resume": normalized, "mode": "json", "note": "已解析并校验 JSON 简历结构"}
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(422, f"JSON 简历结构无效：{e}") from e
+
+    text = body.text.strip()
+    if not text and body.docx_base64:
+        try:
+            text = extract_docx_bytes(base64.b64decode(body.docx_base64))
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(422, str(e)) from e
+
+    try:
+        return await parse_multimodal_resume(text=text, images=body.images, profile_id=body.profile_id)
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(400, str(e)) from e

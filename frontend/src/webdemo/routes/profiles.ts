@@ -1,6 +1,8 @@
+import { RESUME_PARSE_SYSTEM, heuristicParseResume, normalizeParsedResume } from "../../lib/resumeParser";
 import { generateExamPoints } from "../exam";
 import { prepareFocusItems } from "../grill";
 import { gapContext, resourceDto, searchResources, sortByRank, tagsForGap } from "../gaps";
+import { chatJson, chatStream, llmCfg } from "../llm";
 import { emptyResume, hydrateResumeSkills, interrogatableItems, latestResume, normalizeResume, saveResumeVersion, validateResume } from "../resume";
 import { all, commit, get, insert, newId, nowIso, remove, type Row } from "../store";
 import { err, isErr, ok, profileOr404, type Handler, type Res } from "./shared";
@@ -197,6 +199,9 @@ function mockGenerate(kind: string, resume: Row, jd: Row | null): string {
   const company = jd ? jd.company : "";
   if (kind === "self_intro") {
     return `面试官好，我是${name}，应聘${label}。我熟悉${skillStr}。代表性成果：${highlight}。这段经历让我具备了岗位所需的核心能力，希望有机会加入团队，把经验转化为实际价值。`;
+  }
+  if (kind === "greeting") {
+    return `您好！看到贵司在招${label}，我非常感兴趣。我是${name}，熟悉${skillStr}，过往曾落地：${highlight}。和岗位方向很贴合，方便发一份完整简历给您看看吗？`;
   }
   return `尊敬的${company || "招聘团队"}：\n\n您好！我是${name}，诚挚应聘${label}一职。我熟悉${skillStr}，与岗位要求高度契合。\n\n在过往实践中，${highlight}。这些成果证明我具备岗位所需的技术深度与落地能力。\n\n期待能加入贵团队，以量化成果持续创造价值。感谢您的时间，盼复。\n\n${name}`;
 }
@@ -404,11 +409,66 @@ export const profileRoutes: [string, string, Handler][] = [
     return ok({ applied: body.action, target: p.sid, updated_text: newText, version: saved.version, resume: data });
   }],
 
-  ["POST", "/api/profiles/:pid/generate", ({ p, body }) => {
+  ["POST", "/api/resumes/parse", async ({ body }) => {
+    const pid = String(body?.profile_id || "");
+    if (body?.raw_json && typeof body.raw_json === "object" && !Array.isArray(body.raw_json)) {
+      const resume = normalizeParsedResume(body.raw_json as Record<string, unknown>, pid);
+      return ok({ resume, mode: "json", note: "已解析并校验 JSON 简历结构" });
+    }
+    const text = String(body?.text || "").trim();
+    const images: string[] = Array.isArray(body?.images)
+      ? body.images.filter((u: unknown): u is string => typeof u === "string" && u.startsWith("data:image/")).slice(0, 3)
+      : [];
+    const cfg = llmCfg();
+
+    if (images.length && !text) {
+      if (!cfg) {
+        return err(400, "识别图片/扫描版 PDF 简历需先在「设置 → 模型服务」启用支持视觉的模型（如 gpt-4o-mini / qwen-vl-plus / glm-4v-flash）");
+      }
+      try {
+        const parsed = await chatJson<Record<string, unknown>>(cfg, [
+          { role: "system", content: RESUME_PARSE_SYSTEM },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "请完整识别图片中的中文/英文简历信息并输出结构化 JSON。" },
+              ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+            ],
+          },
+        ], 60000);
+        return ok({ resume: normalizeParsedResume(parsed, pid), mode: "vision_llm", note: "已由浏览器直连视觉模型识别结构化" });
+      } catch (e) {
+        return err(400, `视觉模型识别失败：${(e as Error).message}`);
+      }
+    }
+
+    if (!text) return err(400, "未提取到有效简历文本，请检查文件是否为空");
+
+    if (cfg) {
+      try {
+        const parsed = await chatJson<Record<string, unknown>>(cfg, [
+          { role: "system", content: RESUME_PARSE_SYSTEM },
+          { role: "user", content: text.slice(0, 12000) },
+        ], 50000);
+        return ok({ resume: normalizeParsedResume(parsed, pid), mode: "llm", note: "已由真实大模型完成精准字段拆解" });
+      } catch {
+        // 真实模型超时或被 CORS 拦截时无缝回退本地离线规则
+      }
+    }
+    const raw = heuristicParseResume(text);
+    return ok({
+      resume: normalizeParsedResume(raw, pid),
+      mode: "heuristic",
+      note: "已由浏览器离线规则引擎完成解析（在设置页接入真实模型可进一步提升细粒度拆分）",
+    });
+  }],
+
+  ["POST", "/api/profiles/:pid/generate", async ({ p, body }) => {
     const r = profileOr404(p.pid);
     if (isErr(r)) return r;
-    const KINDS: Record<string, string> = { self_intro: "自我介绍", cover_letter: "求职信" };
-    if (!KINDS[body.kind || "self_intro"]) return err(422, `kind must be one of ${Object.keys(KINDS)}`);
+    const KINDS: Record<string, string> = { self_intro: "自我介绍", cover_letter: "求职信", greeting: "打招呼语" };
+    const kind = body.kind || "self_intro";
+    if (!KINDS[kind]) return err(422, `kind must be one of ${Object.keys(KINDS)}`);
     const row = latestResume(p.pid);
     if (!row) return err(404, "该档案还没有简历");
     let jd: Row | null = null;
@@ -416,7 +476,23 @@ export const profileRoutes: [string, string, Handler][] = [
       const j = get("jd_targets", body.jd_id);
       if (j && j.profile_id === p.pid && j.structured_json) jd = j.structured_json;
     }
-    const kind = body.kind || "self_intro";
+    const cfg = llmCfg();
+    if (cfg) {
+      try {
+        const jdDesc = jd
+          ? `\n目标JD：${jd.title || ""} @ ${jd.company || ""}，要求技能：${(jd.required_skills || []).join(", ")}`
+          : "";
+        const expBullets = (row.json.experience || []).flatMap((e: Row) => (e.bullets || []).map((b: Row) => b.text));
+        const projBullets = (row.json.projects || []).flatMap((pr: Row) => (pr.bullets || []).map((b: Row) => b.text));
+        const sys = "你是求职文案Agent。基于候选人简历与目标JD撰写中文文案。自我介绍约150字口语化STAR结构；求职信约300字突出量化匹配；打招呼语80-120字用于Boss直聘/内推首条开场白（岗位+技能+1条硬核量化成果+礼貌邀约）。只输出正文，所有成果必须来自简历，严禁编造。";
+        const user = `候选人信息：${JSON.stringify(row.json.basics || {})}\n技能：${(row.json.skills || []).map((s: Row) => s.name).join("、")}\n工作/实习成果：${expBullets.join("；")}\n项目成果：${projBullets.join("；")}${jdDesc}\n\n请撰写：${KINDS[kind]}`;
+        let out = "";
+        for await (const tk of chatStream(cfg, [{ role: "system", content: sys }, { role: "user", content: user }], 0.6)) {
+          out += tk;
+        }
+        if (out.trim()) return ok({ kind, label: KINDS[kind], text: out.trim(), jd_id: body.jd_id ?? null });
+      } catch { /* 回退离线模板 */ }
+    }
     return ok({ kind, label: KINDS[kind], text: mockGenerate(kind, row.json, jd).trim(), jd_id: body.jd_id ?? null });
   }],
 ];

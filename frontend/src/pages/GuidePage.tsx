@@ -4,15 +4,15 @@ import { useNavStore } from "../store/nav";
 import { useProfileStore } from "../store/profile";
 
 const MODULES = [
-  { key: "resume", label: "简历工坊", desc: "结构化编辑每段经历，支持一寸照、自定义纸张与模块，导出 PDF / JSON。" },
+  { key: "resume", label: "简历工坊", desc: "支持 PDF / Word / 图片 / Markdown / JSON 导入，结构化编辑与一寸照，导出 PDF / JSON。" },
   { key: "grill", label: "简历拷打室", desc: "AI 面试官按简历条目逐条追问，按怀疑度与考点结算守住、击穿与存疑。" },
-  { key: "radar", label: "实习雷达", desc: "JD 粘贴或快照入库，双匹配分对照「自评 vs 实测」，一键收进投递看板。" },
-  { key: "tracker", label: "面试台账", desc: "一家公司一行，记录走到第几面、每轮结果与备注，支持 CSV 导出。" },
+  { key: "radar", label: "实习雷达", desc: "公开源定时巡检 + 单条 URL 抓取 + 小书签采入，双匹配分对照「自评 vs 实测」。" },
+  { key: "tracker", label: "面试台账", desc: "通知文本智能解析、邮箱 IMAP 只读同步与采集小书签三路入账，支持 CSV 导出。" },
   { key: "interview", label: "模拟面试", desc: "自我介绍 → 项目深挖 → 技术基础 → 场景题 → 反问，答不实会被继续追问。" },
-  { key: "growth", label: "成长档案", desc: "自评与实测差值图谱，按落差排序的补课清单，课程以 B站中文精品课为主。" },
-  { key: "portfolio", label: "作品集顾问", desc: "按实测缺口或目标 JD 推荐能补洞的项目，附验收口径与精选教程。" },
-  { key: "debrief", label: "面试复盘", desc: "录入真实面试被问倒的题，自动匹配精选库补课；库外只给搜索关键词。" },
-  { key: "generate", label: "文案生成", desc: "基于简历 + JD 生成自我介绍 / 求职信，STAR 结构 + 量化，只引用简历素材。" },
+  { key: "growth", label: "成长档案", desc: "自评与实测差值图谱，支持按缺口零幻觉自动找课与 B 站合集/收藏夹抓课。" },
+  { key: "portfolio", label: "作品集顾问", desc: "按实测缺口或目标 JD 推荐补洞项目，一键带入简历草稿并附验收口径与教程。" },
+  { key: "debrief", label: "面试复盘", desc: "录入真实面试被问倒的题，自动匹配精选库补课；库外一键跳转自动找课验真。" },
+  { key: "generate", label: "文案生成", desc: "基于简历 + JD 一键生成自我介绍 / 求职信 / Boss直聘打招呼语，支持在线微调与导出。" },
 ];
 
 const FAQ = [
@@ -47,12 +47,15 @@ const FAQ = [
 const BUILT = [
   "实时拷打与简历击穿标记",
   "一轮/二轮试拷打体验沙盒",
-  "自动抓 JD 定时巡检与单链接导入",
-  "零幻觉自动找课 / B 站收藏夹抓课",
-  "投递状态智能解析 / IMAP 邮箱同步 / 采集小书签",
+  "多模态简历附件导入（PDF / Word / 图片 / Markdown / JSON）与上传一键建档",
+  "本地完整版可视化模型热配置（支持百炼 / DeepSeek / Kimi / GLM / Ollama）",
+  "自动抓 JD 定时巡检、V2EX 源、单链接抓取与简历匹配度排序",
+  "零幻觉自动找课 / B 站收藏夹与合集抓课",
+  "投递状态智能解析 / IMAP 邮箱只读同步 / 网页采集小书签",
+  "作品集一键带入简历草稿与 Boss直聘打招呼语生成",
   "双端全量 JSON 备份互通与单页体检",
 ];
-const NEXT = ["多模态简历附件导入（PDF / 图片直接识别）"];
+const NEXT: string[] = [];
 
 function SectionHead({ title, hint }: { title: string; hint?: string }) {
   return (
@@ -132,7 +135,7 @@ export default function GuidePage() {
             在设置页填入任意 OpenAI 兼容服务商的地址、Key 与模型后，由浏览器直连并流式输出；Key 只存此浏览器的 localStorage。
           </p>
           <p className="mt-2 text-[12px] leading-relaxed text-muted">
-            本地完整版则把 Key 放在后端 <code className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px]">backend/app/.env</code>，浏览器不接触密钥。
+            本地完整版同样可在「设置 → 模型服务」直接热切换百炼 / DeepSeek / Kimi / GLM / SiliconFlow / Ollama（免改 <code className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px]">.env</code> 与重启，密钥仅存本机 SQLite 且脱敏不导出），也兼容原有的 <code className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px]">backend/app/.env</code>。
           </p>
           <Link to="/settings" className="btn-soft mt-4">去设置模型服务</Link>
         </div>
@@ -156,8 +159,10 @@ export default function GuidePage() {
       <section className="mt-9">
         <details className="card px-4 py-3">
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 marker:hidden [&::-webkit-details-marker]:hidden">
-            <span className="text-[13px] font-medium">后续规划</span>
-            <span className="text-[11px] text-muted">已落地 {BUILT.length} · 规划中 {NEXT.length}</span>
+            <span className="text-[13px] font-medium">能力清单与进度</span>
+            <span className="text-[11px] text-held">
+              {NEXT.length > 0 ? `已落地 ${BUILT.length} · 规划中 ${NEXT.length}` : `已全部落地 ${BUILT.length} 项`}
+            </span>
             <span className="ml-auto text-[11px] text-muted details-when-closed">展开查看</span>
             <span className="details-caret text-[12px] text-muted">＋</span>
           </summary>

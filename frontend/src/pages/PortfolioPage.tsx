@@ -35,7 +35,16 @@ function ProjectCard({ p, pid }: { p: Proj; pid?: string }) {
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-medium text-muted">参考教程</span>
           {pid && (
-            <Link to={`/p/${pid}/resume`} className="text-[10.5px] font-medium text-accent hover:underline">写进简历 ›</Link>
+            <Link
+              to={`/p/${pid}/resume?add_project=${encodeURIComponent(JSON.stringify({
+                name: p.title,
+                stack: p.covers_skills.slice(0, 6),
+                acceptance: p.acceptance,
+              }))}`}
+              className="text-[10.5px] font-medium text-accent hover:underline"
+            >
+              带入简历草稿 ›
+            </Link>
           )}
         </div>
         <ul className="mt-1.5 space-y-2">

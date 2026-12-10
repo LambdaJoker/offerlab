@@ -8,10 +8,11 @@ import Logo from "./components/Logo";
 import LlmModeBadge from "./components/LlmModeBadge";
 import ProfileCard from "./components/ProfileCard";
 import ProfileSwitcher from "./components/ProfileSwitcher";
+import ResumeImportDialog from "./components/resume/ResumeImportDialog";
 import SiteFooter from "./components/SiteFooter";
 import { api } from "./lib/api";
 import { isWebDemo } from "./lib/mode";
-import type { Overview } from "./lib/types";
+import type { Overview, Resume } from "./lib/types";
 import { useProfileStore } from "./store/profile";
 import { useNavStore } from "./store/nav";
 import { ask, toast } from "./store/ui";
@@ -206,6 +207,7 @@ function Hall() {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [creating, setCreating] = useState(false);
+  const [showImportCreate, setShowImportCreate] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -253,6 +255,21 @@ function Hall() {
     } catch (err) {
       toast(`建档失败：${(err as Error).message}`, { tone: "warn" });
     } finally { setCreating(false); }
+  };
+
+  const onCreateFromResume = async (parsed: Resume) => {
+    const baseName = parsed.basics.name?.trim() || "我的档案";
+    const targetRole = parsed.basics.label?.trim() || "";
+    const profileName = targetRole && !baseName.includes(targetRole) ? `${baseName} · ${targetRole.slice(0, 14)}` : baseName;
+    const p = await createProfile(profileName, targetRole);
+    await api.post(`/profiles/${p.id}/resume/import`, {
+      ...parsed,
+      "x-meta": { ...parsed["x-meta"], profileId: p.id, updatedAt: new Date().toISOString() },
+    });
+    toast(`已根据简历创建档案「${p.name}」并自动填好内容`, { tone: "ok" });
+    await load();
+    navigate(`/p/${p.id}/resume`);
+    return true;
   };
 
   const onDelete = async (id: string, pname: string) => {
@@ -349,9 +366,14 @@ function Hall() {
 
           <form id="new-profile" onSubmit={onCreate}
             className="card rise mt-4 flex flex-wrap items-end gap-3 p-5 sm:p-6" style={{ animationDelay: "220ms" }}>
-            <div className="w-full">
-              <h3 className="text-[15px] font-semibold tracking-tight">新建求职档案</h3>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">{isWebDemo ? "无登录、无账号，数据只存你的浏览器（localStorage），简历可随时导出 JSON 带走。" : "无登录、无账号，数据只存本地 SQLite，简历可随时导出 JSON 带走。"}</p>
+            <div className="flex w-full flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="text-[15px] font-semibold tracking-tight">新建求职档案</h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted">{isWebDemo ? "无登录、无账号，数据只存你的浏览器（localStorage），支持上传 PDF / Word / 图片 / JSON 一键建档。" : "无登录、无账号，数据只存本地 SQLite，支持上传 PDF / Word / 图片 / JSON 一键建档。"}</p>
+              </div>
+              <button type="button" onClick={() => setShowImportCreate(true)} className="btn-soft text-xs">
+                📄 上传简历一键建档
+              </button>
             </div>
             <label className="flex min-w-48 flex-1 flex-col gap-1.5">
               <span className="label">档案名称</span>
@@ -365,6 +387,15 @@ function Hall() {
               {creating ? "建档中…" : "+ 新建档案"}
             </button>
           </form>
+
+          {showImportCreate && (
+            <ResumeImportDialog
+              title="上传简历一键建档（PDF / Word / 图片 / MD / JSON）"
+              confirmLabel="创建档案并写入简历"
+              onConfirm={onCreateFromResume}
+              onClose={() => setShowImportCreate(false)}
+            />
+          )}
 
           <LibraryBand lib={ov.library} />
         </>

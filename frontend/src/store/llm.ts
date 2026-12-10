@@ -42,6 +42,11 @@ export const PROVIDERS: ProviderPreset[] = [
     keyHint: "OpenAI Platform → API keys", consoleUrl: "https://platform.openai.com/",
   },
   {
+    id: "ollama", name: "Ollama 本地模型",
+    baseUrl: "http://127.0.0.1:11434/v1", model: "qwen2.5:7b",
+    keyHint: "本机运行 ollama serve（需开启 OLLAMA_ORIGINS=*），Key 可随便填如 ollama", consoleUrl: "https://ollama.com/",
+  },
+  {
     id: "custom", name: "自定义（OpenAI 兼容）",
     baseUrl: "", model: "",
     keyHint: "任何兼容 /chat/completions 与 /models 的服务", consoleUrl: "",

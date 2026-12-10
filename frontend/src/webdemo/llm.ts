@@ -4,12 +4,15 @@ import { toast } from "../store/ui";
 import { streamMock } from "./manager";
 
 export interface LlmCfg { baseUrl: string; apiKey: string; model: string }
-export type Msg = { role: "system" | "user" | "assistant"; content: string };
+export type MsgContent = string | Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }>;
+export type Msg = { role: "system" | "user" | "assistant"; content: MsgContent };
 
 export function llmCfg(): LlmCfg | null {
   const s = useLlmStore.getState();
-  if (!s.enabled || !s.apiKey.trim() || !s.model.trim() || !s.baseUrl.trim()) return null;
-  return { baseUrl: s.baseUrl.trim().replace(/\/+$/, ""), apiKey: s.apiKey.trim(), model: s.model.trim() };
+  const base = s.baseUrl.trim().replace(/\/+$/, "");
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(base);
+  if (!s.enabled || (!s.apiKey.trim() && !isLocal) || !s.model.trim() || !base) return null;
+  return { baseUrl: base, apiKey: s.apiKey.trim() || "ollama", model: s.model.trim() };
 }
 
 export type ErrKind = "network" | "auth" | "notfound" | "rate" | "http" | "parse";

@@ -9,7 +9,11 @@ interface ResumeLite {
   projects: { id: string; name: string; bullets: { id: string; text: string }[] }[];
   experience: { id: string; org: string; bullets: { id: string; text: string }[] }[];
 }
-const KINDS = [["self_intro", "自我介绍"], ["cover_letter", "求职信"]] as const;
+const KINDS = [
+  ["self_intro", "自我介绍"],
+  ["cover_letter", "求职信"],
+  ["greeting", "打招呼语"],
+] as const;
 
 export default function GeneratePage() {
   const { id } = useParams();
@@ -61,6 +65,17 @@ export default function GeneratePage() {
     } catch {
       toast("浏览器拒绝自动复制，请手动全选文案复制", { tone: "warn" });
     }
+  };
+
+  const downloadTxt = () => {
+    const label = KINDS.find(([v]) => v === kind)?.[1] || kind;
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${label}-${id || "offerlab"}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(`已导出 ${label}.txt`);
   };
 
   return (
@@ -123,14 +138,25 @@ export default function GeneratePage() {
 
       {text ? (
         <div className="card rise p-5">
-          <div className="flex items-center justify-between border-b border-line/50 pb-3">
-            <span className="text-sm font-semibold">{KINDS.find(([v]) => v === kind)?.[1]}</span>
-            <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold">{KINDS.find(([v]) => v === kind)?.[1]}</span>
+              <span className="rounded-full bg-bg px-2 py-0.5 font-mono text-[11px] text-muted">{text.replace(/\s+/g, "").length} 字</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
               <button onClick={copy} className="btn-soft text-xs">{copied ? "已复制 ✓" : "复制"}</button>
+              <button onClick={downloadTxt} className="btn-ghost text-xs">导出 .txt</button>
               <button onClick={generate} disabled={busy} className="btn-ghost text-xs disabled:opacity-50">再生成</button>
             </div>
           </div>
-          <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-relaxed">{text}</pre>
+          <textarea
+            value={text}
+            onChange={(e) => setResults((prev) => ({ ...prev, [kind]: e.target.value }))}
+            rows={kind === "greeting" ? 5 : 9}
+            aria-label="编辑生成的求职文案"
+            className="input mt-3 w-full resize-y font-sans text-sm leading-relaxed"
+          />
+          <p className="mt-1.5 text-[11px] text-muted">可直接在线微调措辞后再复制投递。</p>
         </div>
       ) : (
         <div className="card flex flex-col items-center border-dashed px-6 py-10 text-center">

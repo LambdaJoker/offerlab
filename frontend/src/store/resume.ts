@@ -15,6 +15,7 @@ interface ResumeState {
   setDraft: (fn: (r: Resume) => Resume) => void;
   save: () => Promise<void>;
   importText: (text: string) => Promise<boolean>;
+  importResume: (resume: Resume) => Promise<boolean>;
   rollback: (versionId: string) => Promise<void>;
   loadVersions: () => Promise<void>;
   fetchVersionResume: (versionId: string) => Promise<Resume>;
@@ -110,6 +111,26 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     } catch (e) {
       if (e instanceof ApiError && Array.isArray(e.detail)) set({ fieldErrors: e.detail as FieldError[] });
       else set({ fieldErrors: [{ loc: ["json"], msg: String(e) }] });
+      return false;
+    }
+  },
+
+  importResume: async (resume) => {
+    const { profileId } = get();
+    set({ fieldErrors: [] });
+    try {
+      const res = await api.post<{ version: number; resume: Resume }>(`/profiles/${profileId}/resume/import`, resume);
+      set({
+        draft: res.resume,
+        savedJson: JSON.stringify(res.resume),
+        version: res.version,
+        dirty: false,
+      });
+      await get().loadVersions();
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && Array.isArray(e.detail)) set({ fieldErrors: e.detail as FieldError[] });
+      else set({ fieldErrors: [{ loc: ["resume"], msg: (e as Error).message || String(e) }] });
       return false;
     }
   },

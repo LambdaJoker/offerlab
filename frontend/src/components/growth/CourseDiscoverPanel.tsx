@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { toast } from "../../store/ui";
 
@@ -20,13 +20,14 @@ interface DiscoveredCourse {
 }
 
 interface Props {
+  initialQuery?: string;
   suggestions: string[];
   onAdopted: (target: "library" | "custom") => Promise<void> | void;
   onClose: () => void;
 }
 
-export default function CourseDiscoverPanel({ suggestions, onAdopted, onClose }: Props) {
-  const [query, setQuery] = useState(suggestions[0] || "LangGraph Agent");
+export default function CourseDiscoverPanel({ initialQuery = "", suggestions, onAdopted, onClose }: Props) {
+  const [query, setQuery] = useState(initialQuery || suggestions[0] || "LangGraph Agent");
   const [includeBili, setIncludeBili] = useState(true);
   const [includeGithub, setIncludeGithub] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -34,6 +35,7 @@ export default function CourseDiscoverPanel({ suggestions, onAdopted, onClose }:
   const [items, setItems] = useState<DiscoveredCourse[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [adopting, setAdopting] = useState(false);
+  const autoSearchedRef = useRef("");
 
   const search = async (kw?: string) => {
     const q = (kw ?? query).trim();
@@ -61,6 +63,15 @@ export default function CourseDiscoverPanel({ suggestions, onAdopted, onClose }:
       setSearching(false);
     }
   };
+
+  useEffect(() => {
+    const kw = initialQuery.trim();
+    if (!kw || autoSearchedRef.current === kw) return;
+    autoSearchedRef.current = kw;
+    void search(kw);
+    // 仅在外部传入的新 initialQuery 变化时自动执行一次检索
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   const adopt = async (target: "library" | "custom") => {
     const selected = items.filter((x) => picked.has(x.id));

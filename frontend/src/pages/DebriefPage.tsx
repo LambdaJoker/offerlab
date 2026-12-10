@@ -142,7 +142,16 @@ export default function DebriefPage() {
                     <div className="mt-2 space-y-2">
                       {it.resources.map((r) => <ResourceLink key={r.id} r={r} />)}
                       {it.resources.length === 0 && it.search_keywords.length > 0 && (
-                        <p className="text-xs text-muted">库外缺口，搜索关键词：{it.search_keywords.join(" / ")}</p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                          <span>库外缺口，搜索关键词：{it.search_keywords.join(" / ")}</span>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/p/${id}/growth?discover=${encodeURIComponent(it.search_keywords.slice(0, 2).join(" "))}`)}
+                            className="font-medium text-accent hover:underline"
+                          >
+                            去自动找课验真 ›
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>

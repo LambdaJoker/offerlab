@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import ResourceLink, { LangBadge, PlatformBadge, type Resource } from "../components/ResourceLink";
 import EmptyState from "../components/EmptyState";
 import CourseDiscoverPanel from "../components/growth/CourseDiscoverPanel";
@@ -57,6 +57,7 @@ function DeltaBadge({ s }: { s: Skill }) {
 
 export default function GrowthPage() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [skills, setSkills] = useState<Skill[]>([]);
   const [gaps, setGaps] = useState<Gap[]>([]);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
@@ -81,6 +82,7 @@ export default function GrowthPage() {
   const [form, setForm] = useState({ title: "", url: "", hours: "2", tags: "", author: "", note: "" });
   const [showBatch, setShowBatch] = useState(false);
   const [showDiscover, setShowDiscover] = useState(false);
+  const [discoverInitQ, setDiscoverInitQ] = useState("");
   const [colUrl, setColUrl] = useState("");
   const [colBusy, setColBusy] = useState(false);
   const [batchText, setBatchText] = useState("");
@@ -145,6 +147,16 @@ export default function GrowthPage() {
     loadGaps();
     loadCustom();
   }, [id, loadGaps, loadCustom]);
+  useEffect(() => {
+    const kw = searchParams.get("discover")?.trim();
+    if (!kw) return;
+    setDiscoverInitQ(kw);
+    setShowDiscover(true);
+    setShowForm(false);
+    setShowBatch(false);
+    setSearchParams({}, { replace: true });
+    window.setTimeout(() => libSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }, [searchParams, setSearchParams]);
 
   const inspectLink = (url: string) =>
     api.post<InspectResult>("/custom-resources/inspect", { url, exclude_id: editing?.id ?? null });
@@ -555,7 +567,24 @@ export default function GrowthPage() {
                     {g.resources.map((r) => <li key={r.id}><ResourceLink r={r} /></li>)}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-xs text-muted">库内暂无对应课，搜索关键词：{g.search_keywords.join("、")}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <span>库内暂无对应课，搜索关键词：{g.search_keywords.join("、")}</span>
+                    {g.search_keywords.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDiscoverInitQ(g.search_keywords.slice(0, 2).join(" "));
+                          setShowDiscover(true);
+                          setShowForm(false);
+                          setShowBatch(false);
+                          window.setTimeout(() => libSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+                        }}
+                        className="font-medium text-accent hover:underline"
+                      >
+                        去自动找课验真 ›
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
@@ -636,6 +665,7 @@ export default function GrowthPage() {
         </div>
         {showDiscover && (
           <CourseDiscoverPanel
+            initialQuery={discoverInitQ}
             suggestions={discoverSuggestions}
             onAdopted={async (target) => {
               if (target === "custom") setLibPlatform("custom");
